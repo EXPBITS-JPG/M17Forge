@@ -16,6 +16,7 @@ import { dstarKind } from "./mode_dstar.js";
 import { ysfKind } from "./mode_ysf.js";
 import { m17Kind } from "./mode_m17.js";
 import { tetraDmoKind, tetraTmoKind, tetraSystem } from "./mode_tetra.js";
+import { nxdnTypeCKind, nxdnTypeCSystem } from "./mode_nxdn_type_c.js";
 
 // id, the C token, the short name the radio shows, the feature that runs it, its module
 export const KINDS = [
@@ -30,6 +31,7 @@ export const KINDS = [
 	{ id: 12, token: "POCSAG", short: "POCSAG", feature: "POCSAG", module: pocsagKind },
 	{ id: 13, token: "TETRA_DMO", short: "TETRA DMO", feature: "TETRA", module: tetraDmoKind },
 	{ id: 14, token: "TETRA_TMO", short: "TETRA TMO", feature: "TETRA", module: tetraTmoKind },
+	{ id: 15, token: "NXDN_TRUNK_C", short: "NXDNC", feature: "NXDN_TRUNK_C", module: nxdnTypeCKind },
 ];
 
 export const SYSTEM_TYPES = [
@@ -39,6 +41,7 @@ export const SYSTEM_TYPES = [
 	{ id: 4, token: "NXDN", short: "NXDN", feature: "NXDN", module: nxdnSystem },
 	{ id: 5, token: "DMR_AES", short: "AES", feature: "DMR_AES", module: aesSystem },
 	{ id: 14, token: "TETRA", short: "TETRA", feature: "TETRA", module: tetraSystem },
+	{ id: 15, token: "NXDN_TRUNK_C", short: "NXDNC", feature: "NXDN_TRUNK_C", module: nxdnTypeCSystem },
 ];
 
 export const kindRow = (id) => KINDS.find((k) => k.id === id) ?? null;

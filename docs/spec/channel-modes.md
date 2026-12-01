@@ -157,6 +157,7 @@ Ids are only appended and never reused. A kind and a system type that belong tog
 | 12 | POCSAG paging | POCSAG | `CONFIG_POCSAG` and a board whose air interface receives 1200-symbol/s two-level FSK (`radio_pocsag_fits`) | [pocsag.md](pocsag.md). No parameter block: the stand-in record (DMR, receive only) holds the RIC in its DMR ID field (0 = every page). Transmits only with the tag's TX flag, simplex, and only pages written in the message composer |
 | 13 | TETRA direct mode | TETRA DMO | `CONFIG_TETRA` and a board with the wide discriminator tap (`radio_tetra_fits`) | [tetra.md](tetra.md), Channels. No parameter block; receive only whatever the tag's TX flag says. lyra XE1POC's fork has the same id |
 | 14 | TETRA network carrier | TETRA TMO | As 13 | [tetra.md](tetra.md), Channels. As 13. lyra's fork has this kind at 12, which is POCSAG here: such a channel doesn't move between the two |
+| 15 | NXDN Trunking (Type C) | NXDNC | `CONFIG_NXDN_TRUNK_C` and a board with NXDN receive | [nxdn-type-c-codeplug.md](nxdn-type-c-codeplug.md) |
 
 | System type | Name | Short | Built when | Spec |
 |---|---|---|---|---|
@@ -166,6 +167,7 @@ Ids are only appended and never reused. A kind and a system type that belong tog
 | 4 | NXDN conventional system | NXDN | `CONFIG_NXDN` | [nxdn-codeplug.md](nxdn-codeplug.md) |
 | 5 | Conventional DMR AES-256 or ARC4 | AES | `CONFIG_DMR_AES` | See below |
 | 14 | TETRA network keys | TETRA | `CONFIG_TETRA` | [tetra.md](tetra.md), Air interface encryption. No channel names it: the radio picks the system by the cell's MCC and MNC |
+| 15 | NXDN Trunking (Type C) | NXDNC | `CONFIG_NXDN_TRUNK_C` and a board with NXDN receive | [nxdn-type-c-codeplug.md](nxdn-type-c-codeplug.md) |
 
 A conventional AES channel uses the normal DMR frequencies, contact, color code and timeslot. Its base record is receive-only.
 The type 5 system block starts with one identity byte. Provision each traffic key in the traffic-key family with its

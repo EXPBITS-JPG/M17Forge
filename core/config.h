@@ -470,6 +470,10 @@
 #ifndef CONFIG_M17
 #define CONFIG_M17			0
 #endif
+// NXDN Type-C trunking, receive only (docs/spec/nxdn-type-c-codeplug.md)
+#ifndef CONFIG_NXDN_TRUNK_C
+#define CONFIG_NXDN_TRUNK_C		0
+#endif
 #ifndef CONFIG_AIR
 #define CONFIG_AIR			(CONFIG_P25 || CONFIG_NXDN || CONFIG_M17 || CONFIG_DSTAR || CONFIG_YSF)
 #endif

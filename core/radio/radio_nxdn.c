@@ -18,6 +18,10 @@
 #include "radio/radio_aes.h"
 #include "radio/radio.h"
 #endif
+#if CONFIG_NXDN_TRUNK_C
+#include "hal_time.h"
+#include "board.h"
+#endif
 
 // The 72-bit voice frame NXDN carries is the one the DMR side's voice path takes and gives (nxdn.md 5): the
 // standard's second FEC test frame (7.2.1) is the DMR side's AMBE+2 silence frame
@@ -45,6 +49,34 @@ static radio_nxdn_stats_t stats;
 static nxdn_call_stats_t call_base;	// the call layer's counters already counted (they restart with the engine)
 static air_session_stats_t air_base;
 static uint32_t rx_calls_base, tx_calls_base, filler_base, rejects_base;
+#if CONFIG_NXDN_TRUNK_C
+#define NXDN_FOLLOW_WAIT_MS 2000u
+
+static struct {
+	nxdn_trunk_system_t system_cfg;
+	nxdn_trunk_control_t control;
+	uint32_t traffic_hz, seen, sites_at_tune, until, control_sites;
+	uint32_t follows, returns;
+	uint16_t channel, group;
+	uint16_t groups[CODEPLUG_LIST_LEN + 1];
+	uint8_t system, group_count;
+	int control_entry;
+	bool all_groups;
+} follow;
+
+static bool rx_frequency(uint32_t hz)
+{
+	return hz && board_in_band(hz, false) && !radio_listen_band(hz);
+}
+
+static bool next_control(uint8_t system, const nxdn_trunk_system_t *cfg, int *at, nxdn_trunk_control_t *control)
+{
+	while (nxdn_trunk_control(system, cfg, at, control))
+		if (rx_frequency(control->hz) && (radio_nxdn_fit(control->rate9600) & AIR_FIT_RX))
+			return true;
+	return false;
+}
+#endif
 
 void radio_nxdn_init(void)
 {
@@ -103,8 +135,28 @@ bool radio_nxdn_fits(void)
 	return ((radio_nxdn_fit(false) | radio_nxdn_fit(true)) & (AIR_FIT_RX | AIR_FIT_TX)) != 0;
 }
 
+#if CONFIG_NXDN_TRUNK_C
+bool radio_nxdn_trunk_fits(void)
+{
+	return ((radio_nxdn_fit(false) | radio_nxdn_fit(true)) & AIR_FIT_RX) != 0;
+}
+#endif
+
 bool radio_nxdn_take(channel_t *ch)
 {
+#if CONFIG_NXDN_TRUNK_C
+	if (ch->kind == CODEPLUG_KIND_NXDN_TRUNK_C) {
+		nxdn_trunk_system_t cfg;
+		nxdn_trunk_control_t control;
+		int at = -1;
+
+		if (!radio_nxdn_trunk_fits() || !nxdn_trunk_system(ch, &cfg) ||
+		    !next_control(ch->system, &cfg, &at, &control))
+			return false;
+		ch->rx_hz = control.hz;
+		ch->rx_only = true;
+	} else
+#endif
 	if (ch->kind != CODEPLUG_KIND_NXDN || !radio_nxdn_fits() || radio_listen_band(ch->rx_hz))
 		return false;
 	ch->mode = RADIO_MODE_NXDN;
@@ -117,6 +169,10 @@ bool radio_nxdn_receives(const channel_t *ch, uint16_t number)
 	uint32_t slow = radio_nxdn_fit(false) & AIR_FIT_RX, fast = radio_nxdn_fit(true) & AIR_FIT_RX;
 	nxdn_conv_cfg_t cc;
 
+#if CONFIG_NXDN_TRUNK_C
+	if (ch->kind == CODEPLUG_KIND_NXDN_TRUNK_C)
+		return false;
+#endif
 	if (slow == fast)
 		return slow != 0;	// the rate doesn't matter: no channel record to read
 	return (number != 0 && nxdn_conv_load(number, ch, &cc) ? cc.conv.rate9600 : set.rate9600) ? fast != 0 : slow != 0;
@@ -307,6 +363,38 @@ bool radio_nxdn_begin(const channel_t *ch, uint16_t number)
 	radio_nxdn_end();
 	stats.begins++;
 	params(ch, number, &cfg);
+#if CONFIG_NXDN_TRUNK_C
+	memset(&follow, 0, sizeof follow);
+	if (ch->kind == CODEPLUG_KIND_NXDN_TRUNK_C) {
+		uint8_t b[1 + CODEPLUG_TAG_HEAD_MAX];
+		int len = codeplug_tag_params(number, ch, b, 1);
+
+		follow.system = ch->system;
+		follow.control_entry = -1;
+		if (len < 0 || !nxdn_trunk_system(ch, &follow.system_cfg) ||
+		    !next_control(follow.system, &follow.system_cfg, &follow.control_entry, &follow.control)) {
+			stats.begin_fails++;
+			return false;
+		}
+		follow.all_groups = len >= 1 && (b[0] & 1) != 0;
+		follow.group_count = (uint8_t)nxdn_trunk_groups(ch, follow.groups);
+		follow.until = hal_millis() + NXDN_FOLLOW_WAIT_MS;
+		cfg.trunk = cfg.tx_inhibit = true;
+#if CONFIG_DPMR
+		cfg.dpmr = false;	// the settings' dPMR is for the VFO
+#endif
+		cfg.rate9600 = follow.control.rate9600;
+		cfg.unit_id = follow.system_cfg.unit_id;
+		cfg.rx_gid = 0;	// the traffic receiver matches the destination in the grant
+		cfg.tx_dst = follow.group_count ? follow.groups[0] : 0;
+		cfg.tx_call_type = NXDN_CALL_GROUP;
+		if (ch->rx_hz != follow.control.hz) {
+			const subtone_t no_tone = { TONE_NONE, 0 };
+
+			board.radio->rx(follow.control.hz, RADIO_BW_12K5, &no_tone);
+		}
+	}
+#endif
 	radio_nxdn_mem_t *m = mem_get();
 	eng = m != NULL ? &m->eng : NULL;
 	if (eng == NULL || board.air == NULL || cfg_fit(&cfg) == 0) {
@@ -364,6 +452,10 @@ void radio_nxdn_apply(const channel_t *ch, uint16_t number)
 
 	if (eng == NULL || nxdn_engine_tx_state(eng) != AIR_TX_IDLE)
 		return;
+#if CONFIG_NXDN_TRUNK_C
+	if (eng->cfg.trunk)
+		return;
+#endif
 	params(ch, number, &cfg);
 #if CONFIG_NXDN_SCRAMBLER || CONFIG_NXDN_AES
 	// The keys are the session's: another system, or key to transmit with, is a new session
@@ -435,6 +527,110 @@ static void count(const nxdn_engine_view_t *ev)
 	air_base = *a;
 }
 
+#if CONFIG_NXDN_TRUNK_C
+static bool follow_tune(uint32_t hz, uint16_t dst, bool individual)
+{
+	static const subtone_t no_tone = { TONE_NONE, 0 };
+
+	nxdn_engine_end(eng);
+	board.radio->rx(hz, RADIO_BW_12K5, &no_tone);
+	memset(&call_base, 0, sizeof call_base);
+	memset(&air_base, 0, sizeof air_base);
+	rejects_base = 0;
+	return nxdn_engine_rcch_open(eng, board.air, follow.control.rate9600, follow.control.ran, dst, individual);
+}
+
+static void follow_control(const nxdn_rcch_view_t *rcch, uint32_t now, bool hunt)
+{
+	if (hunt && !next_control(follow.system, &follow.system_cfg, &follow.control_entry, &follow.control)) {
+		follow.control_entry = -1;
+		if (!next_control(follow.system, &follow.system_cfg, &follow.control_entry, &follow.control)) {
+			stats.begin_fails++;
+			radio_nxdn_end();
+			return;
+		}
+	}
+	if (follow.traffic_hz)
+		follow.returns++;
+	follow.traffic_hz = 0;
+	follow.channel = follow.group = 0;
+	follow.sites_at_tune = follow.control_sites = rcch->sites;
+	follow.seen = rcch->grants;
+	follow.until = now + NXDN_FOLLOW_WAIT_MS;
+	if (!follow_tune(follow.control.hz, 0, false)) {
+		stats.begin_fails++;
+		radio_nxdn_end();
+	}
+}
+
+static bool wanted_grant(const nxdn_rcch_grant_t *grant)
+{
+	if (!grant->dst)
+		return false;
+	if (grant->call_type == NXDN_CALL_INDIVIDUAL)
+		return grant->dst == follow.system_cfg.unit_id;
+	if (grant->call_type != NXDN_CALL_GROUP && grant->call_type != NXDN_CALL_BROADCAST)
+		return false;
+	if (follow.all_groups || grant->dst == NXDN_ID_ALL)
+		return true;
+	for (uint8_t i = 0; i < follow.group_count; i++)
+		if (follow.groups[i] == grant->dst)
+			return true;
+	return false;
+}
+
+static void follow_tick(const nxdn_engine_view_t *ev, uint32_t now)
+{
+	const nxdn_rcch_view_t *rcch = &ev->rcch;
+
+	if (follow.traffic_hz) {
+		if (ev->rx_active && ev->rx.have_vcall && ev->rx.vcall.dst == follow.group)
+			follow.until = now + NXDN_FOLLOW_WAIT_MS;
+		if (eng->rx.traffic_disc || (int32_t)(now - follow.until) >= 0)
+			follow_control(rcch, now, false);
+		return;
+	}
+
+	uint32_t pending = rcch->grants - follow.seen;
+	follow.seen = rcch->grants;
+	bool site_ok = rcch->location == follow.control.location && rcch->site_ran == follow.control.ran &&
+		       rcch->sites != follow.sites_at_tune;
+	if (site_ok && rcch->sites != follow.control_sites) {
+		follow.control_sites = rcch->sites;
+		follow.until = now + NXDN_FOLLOW_WAIT_MS;
+	}
+	if ((int32_t)(now - follow.until) >= 0) {
+		follow_control(rcch, now, true);
+		return;
+	}
+	if (!site_ok || follow.control.direct)
+		return;
+	if (pending > NXDN_RCCH_GRANT_LOG)
+		pending = NXDN_RCCH_GRANT_LOG;
+	for (uint32_t i = pending; i > 0; i--) {
+		const nxdn_rcch_grant_t *grant = &rcch->grant[(rcch->grants - i) % NXDN_RCCH_GRANT_LOG];
+
+		uint8_t voice_mode = follow.control.rate9600 ? NXDN_VOICE_9600_EHR : NXDN_VOICE_4800_EHR;
+		if (grant->ran != rcch->site_ran || grant->voice_mode != voice_mode || !wanted_grant(grant))
+			continue;
+
+		uint32_t hz = nxdn_trunk_downlink(follow.system, follow.control.group, grant->channel);
+		if (!rx_frequency(hz))
+			continue;
+		follow.traffic_hz = hz;
+		if (!follow_tune(hz, grant->dst, grant->call_type == NXDN_CALL_INDIVIDUAL)) {
+			follow_control(rcch, now, false);
+			return;
+		}
+		follow.channel = grant->channel;
+		follow.group = grant->dst;
+		follow.until = now + NXDN_FOLLOW_WAIT_MS;
+		follow.follows++;
+		return;
+	}
+}
+#endif
+
 // The engine's configuration as settings: what the screen, the view and the debug link show
 static void cfg_settings(const nxdn_engine_cfg_t *c, radio_nxdn_settings_t *out)
 {
@@ -505,8 +701,17 @@ bool radio_nxdn_poll(radio_nxdn_view_t *v)
 	} else {
 		nxdn_engine_view(eng, &ev);
 		count(&ev);
+#if CONFIG_NXDN_TRUNK_C
+		if (eng->cfg.trunk) {
+			follow_tick(&ev, hal_millis());
+			if (eng)
+				nxdn_engine_view(eng, &ev);
+			else
+				ev.rx_active = ev.rx_played = false;
+		}
+#endif
 		memset(&n, 0, sizeof(n));
-		n.flags = RADIO_NXDN_ON;
+		n.flags = eng ? RADIO_NXDN_ON : 0;
 		if (ev.rx_active) {
 			n.flags |= RADIO_NXDN_RX;
 			if (ev.rx_played)
@@ -540,7 +745,19 @@ bool radio_nxdn_poll(radio_nxdn_view_t *v)
 				n.dpmr_dst[0] = 0;
 		}
 #endif
+#if CONFIG_NXDN_TRUNK_C
+		n.rcch = ev.rcch;
+#endif
 	}
+#if CONFIG_NXDN_TRUNK_C
+	n.follow_location = follow.control.location;
+	n.follow_control_hz = follow.control.hz;
+	n.follow_hz = eng ? follow.traffic_hz : 0;
+	n.follow_channel = follow.channel;
+	n.follow_group = follow.group;
+	n.follows = follow.follows;
+	n.returns = follow.returns;
+#endif
 	settings_view(&n);
 #if CONFIG_NXDN_AES_TX
 	n.tx_enc = eng != NULL && eng->cfg.tx_cipher == NXDN_CIPHER_AES;
@@ -555,6 +772,10 @@ static bool nxdn_no_tx(void)
 #if CONFIG_DPMR
 	if (eng != NULL && eng->cfg.dpmr && eng->cfg.dpmr_tx.calling == 0)
 		return true;	// no own ID that maps to a dPMR address
+#endif
+#if CONFIG_NXDN_TRUNK_C
+	if (eng != NULL && eng->cfg.trunk)
+		return true;
 #endif
 	return eng != NULL && (eng->session.fit & AIR_FIT_TX) == 0;
 }

@@ -599,13 +599,17 @@ radioCoreTestP25T2Lend: $(RCP25T2) $(wildcard $(CORE)/radio/*.h) $(wildcard $(CO
 
 # The same with NXDN conventional (CONFIG_NXDN): the far end is an NXDN engine on the fake board.air; the voice goes
 # through the DMR side's vocoder path. No vocoder lends memory (as on the STM32 platform)
-TESTS   += radioCoreTestNxdn radioCoreTestP25Nxdn
+TESTS   += radioCoreTestNxdn radioCoreTestNxdnTrunk radioCoreTestP25Nxdn
 RCNXDN  := $(RCORE) $(CORE)/nxdn/nxdn_aes.c $(CORE)/nxdn/dpmr_aes.c $(CORE)/radio/radio_nxdn.c $(CORE)/radio/radio_air_mem.c $(CORE)/radio/voice_play.c $(CORE)/nxdn/nxdn_engine.c $(CORE)/nxdn/nxdn_scramble.c $(NXDN) $(CORE)/air/air_session.c \
            $(CORE)/air/air_framer.c $(FEC) $(CORE)/debuglink/debuglink_view_nxdn.c $(CORE)/hostlink/build_info.c
 radioCoreTestNxdn: $(RCNXDN) $(wildcard $(CORE)/radio/*.h) $(wildcard $(CORE)/dmr/call/*.h) $(CORE)/dmr/dmrDataService.h \
                    $(CORE)/ui/ui_svc.h $(wildcard $(CORE)/nxdn/*.h) $(wildcard $(CORE)/air/*.h) $(wildcard $(CORE)/dmr/ambe/*.h)
 	$(CC) $(CFLAGS) $(CORE_HAL) -I. -DDMR_RX_TRACE=0 -DCONFIG_DMR_IP_GATEWAY=0 -DCONFIG_SFR=1 -DCONFIG_APRS=0 \
 		-DCONFIG_NXDN=1 -DCONFIG_NXDN_SCRAMBLER=1 -DCONFIG_NXDN_AES=1 -DCONFIG_NXDN_AES_TX=1 -DCONFIG_DPMR=1 -DCONFIG_DPMR_AES=1 -DCONFIG_AIR_RAW=1 -o $@ $(RCNXDN) -lm
+radioCoreTestNxdnTrunk: $(RCNXDN) $(CORE)/nxdn/nxdn_trunk_codeplug.c nxdnRcchVectors.h $(wildcard $(CORE)/nxdn/*.h)
+	$(CC) $(CFLAGS) $(CORE_HAL) -I. -DDMR_RX_TRACE=0 -DCONFIG_DMR_IP_GATEWAY=0 -DCONFIG_SFR=1 -DCONFIG_APRS=0 \
+		-DCONFIG_NXDN=1 -DCONFIG_NXDN_SCRAMBLER=1 -DCONFIG_NXDN_AES=1 -DCONFIG_NXDN_AES_TX=1 -DCONFIG_DPMR=1 -DCONFIG_DPMR_AES=1 -DCONFIG_NXDN_TRUNK_C=1 -DCONFIG_AIR_RAW=1 \
+		-o $@ $(RCNXDN) $(CORE)/nxdn/nxdn_trunk_codeplug.c -lm
 
 # P25 and NXDN together, no lending vocoder: one engine at a time, NXDN in the memory P25 keeps for itself. With the
 # detour (CONFIG_RADIO_DETOUR, docs/spec/debuglink.md 7.4), whose return covers the P25 and NXDN settings too
@@ -761,7 +765,7 @@ boardBandTest: boardBandTest.c $(ROOT)/hal/board.h
 	$(CC) $(CFLAGS) -I$(ROOT)/hal -Wshadow -o $@ boardBandTest.c
 
 run: run-core
-run-core: radioCoreTest radioCoreDvTest radioCoreTestNoVfoDmr radioCoreTestNoAm radioCoreTestP25 radioCoreTestPocsag radioCoreTestP25T radioCoreTestP25T2 radioCoreTestP25T2Lend radioCoreTestNxdn radioCoreTestP25Nxdn radioCoreTestHsYsf radioCoreTestAprs radioCoreTestAprsDmr radioFeaturesTest radioFeaturesTestNoDual roamTest radioListenBandsTest inputTest switchFollowTest aprsRadioTest quadratureTest serialmicTest miclevelTest resampleTest \
+run-core: radioCoreTest radioCoreDvTest radioCoreTestNoVfoDmr radioCoreTestNoAm radioCoreTestP25 radioCoreTestPocsag radioCoreTestP25T radioCoreTestP25T2 radioCoreTestP25T2Lend radioCoreTestNxdn radioCoreTestNxdnTrunk radioCoreTestP25Nxdn radioCoreTestHsYsf radioCoreTestAprs radioCoreTestAprsDmr radioFeaturesTest radioFeaturesTestNoDual roamTest radioListenBandsTest inputTest switchFollowTest aprsRadioTest quadratureTest serialmicTest miclevelTest resampleTest \
           rx2LinkTest keyassignTest volumePotTest powerSwitchTest powerKeyTest boardBandTest batteryTest
 	./aprsRadioTest
 	./radioCoreTest
@@ -771,6 +775,7 @@ run-core: radioCoreTest radioCoreDvTest radioCoreTestNoVfoDmr radioCoreTestNoAm 
 	./radioCoreTestP25
 	./radioCoreTestPocsag
 	./radioCoreTestNxdn
+	./radioCoreTestNxdnTrunk
 	./radioCoreTestP25Nxdn
 	./radioCoreTestHsYsf
 	./radioCoreTestP25T

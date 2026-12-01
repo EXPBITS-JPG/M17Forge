@@ -367,6 +367,9 @@ CONFIG_DPMR ?= $(CONFIG_NXDN)
 # AES-256 voice on dPMR, receive and transmit (core/nxdn/dpmr_aes.h, docs/spec/dpmr.md 5): DMR's scheme in the fields the
 # standard leaves to the manufacturer, between radios with this firmware. Keys, IVs and channel settings are NXDN AES's
 CONFIG_DPMR_AES ?= $(if $(filter y,$(CONFIG_DPMR)),$(CONFIG_NXDN_AES_TX),n)
+# NXDN Type-C trunking, receive only (docs/spec/nxdn-type-c-codeplug.md): the control channel of a stored system held, the
+# wanted groups' calls followed to their traffic channels
+CONFIG_NXDN_TRUNK_C ?= n
 # The 2400 bit/s MBE voice codec (core/mbe/mbe2400*, docs/spec/mbe-2400.md), compatible with D-STAR's voice frames:
 # the encoder, the decoder and the frame's FEC on the MBE core. D-STAR turns it on
 # D-STAR DV voice (core/dstar, docs/spec/dstar.md): lyra XE1POC's frames, slow data and engine (GPL-3.0-or-later) on the
@@ -457,7 +460,7 @@ CONFIG_SATELLITE_TLE ?= $(if $(filter y,$(CONFIG_DEBUGLINK)),y,n)
 
 FEATURES := USB_SERIAL_REQUEST FM SUBTONE DMR DMR_PRIVACY DMR_AES DMR_ARC4 DMR_TALKER_ALIAS DMR_GPS DMR_SMS DMR_TMS DMR_ARS DMR_LRRP DMR_SIGNALING DMR_EMERGENCY DMR_ROAMING DMR_TRUNK DMR_TRUNK_KEYS DMR_TRUNK_TX DMR_TRUNK_SUPL DMR_TRUNK_GW VOICE_CAPTURE DMR_IP_GATEWAY ZONE_SHARE DMR_UDP_COMPRESS NET_TCP NET_KISS NET_HTTP NET_HTTP_GZIP NET_WEBCTL NET_RIGCTL NET_APRSIS NET_USRP MDNS TFTP TFTP_IDDB IDDB_COMPACT DMR_CONTROL_STATION SNMP SFR SFR_DUALPATH_RX SFR_CWID TASK_STACKS \
 	USB HOSTLINK USB_NETWORK NET_PPP HOTSPOT HOTSPOT_SPLIT HOTSPOT_YSF DSTAR_COMMANDS HOTSPOT_HISTORY HOME_HISTORY DEBUGLINK DEBUGLINK_DMRIP CPS_OPENFW CPS_FAST VFO VFO_FM VFO_DMR DIAG BACKLIGHT_TEST FONT_XL FONT_AA FONT_BIG LANG_ES LANG_IT LANG_FR LANG_PT LANG_ZH CJK_GLYPHS LANG_DEFAULT_ES LANG_DEFAULT_IT LANG_DEFAULT_FR LANG_DEFAULT_PT LANG_DEFAULT_ZH UI_COLOR UI_SETTINGS POWER_PIN SCAN DUAL_WATCH BEEP SIG_TONES AUTO_MODE FM_TX_TONES DTMF \
-	RX_EXT VOX REF_TRIM BATTERY_SAVE VIBRATE GPS AUDIO_PROBE STUB_ENTRY NAND_STORAGE CRASH_LOG CRASH_SCREEN CRASH_REPORT WATCHDOG SUPPORT_INFO FAULT_TRACE AM_RX BCAST_FM FM_RADIO APRS APRS_AFSK APRS_DMR APRS_RX APRS_RX_SOFT APRS_IGATE GPS_SKY SATELLITE_TLE KEY_ASSIGN CHANNEL_LIST CHANNEL_EDIT ZONE_EDIT CONTACT_EDIT VOLUME_BAR P25 P25_TRUNK P25_PHASE2 P25_AES P25_AES_TX NXDN NXDN_SCRAMBLER NXDN_AES NXDN_AES_TX DPMR DPMR_AES M17 DSTAR YSF OOK LORA_TX CLOCK DMR_MONITOR PANORAMA APPS SSTV TETRA POCSAG AIR_RAW DATA9600 MBE2400
+	RX_EXT VOX REF_TRIM BATTERY_SAVE VIBRATE GPS AUDIO_PROBE STUB_ENTRY NAND_STORAGE CRASH_LOG CRASH_SCREEN CRASH_REPORT WATCHDOG SUPPORT_INFO FAULT_TRACE AM_RX BCAST_FM FM_RADIO APRS APRS_AFSK APRS_DMR APRS_RX APRS_RX_SOFT APRS_IGATE GPS_SKY SATELLITE_TLE KEY_ASSIGN CHANNEL_LIST CHANNEL_EDIT ZONE_EDIT CONTACT_EDIT VOLUME_BAR P25 P25_TRUNK P25_PHASE2 P25_AES P25_AES_TX NXDN NXDN_SCRAMBLER NXDN_TRUNK_C NXDN_AES NXDN_AES_TX DPMR DPMR_AES M17 DSTAR YSF OOK LORA_TX CLOCK DMR_MONITOR PANORAMA APPS SSTV TETRA POCSAG AIR_RAW DATA9600 MBE2400
 
 # The panel's width in pixels: the display class the board's board.toml names (hardware.gallery = "160x128", the width
 # first). Empty when it names none, which counts as a narrow panel
@@ -538,6 +541,7 @@ $(if $(and $(call feature_on,DPMR_AES),$(if $(and $(call feature_on,DPMR),$(call
 $(if $(and $(call feature_on,NXDN_AES),$(if $(call feature_on,NXDN),,x)),$(error CONFIG_NXDN_AES=y needs CONFIG_NXDN=y))
 $(if $(and $(call feature_on,NXDN_AES_TX),$(if $(and $(call feature_on,NXDN_AES),$(call feature_on,DMR_AES)),,x)),$(error CONFIG_NXDN_AES_TX=y needs CONFIG_NXDN_AES=y and CONFIG_DMR_AES=y))
 $(if $(and $(call feature_on,NXDN_SCRAMBLER),$(if $(call feature_on,NXDN),,x)),$(error CONFIG_NXDN_SCRAMBLER=y needs CONFIG_NXDN=y))
+$(if $(and $(call feature_on,NXDN_TRUNK_C),$(if $(call feature_on,NXDN),,x)),$(error CONFIG_NXDN_TRUNK_C=y needs CONFIG_NXDN=y))
 $(if $(and $(call feature_on,AIR_RAW),$(if $(call feature_on,AIR),,x)),$(error CONFIG_AIR_RAW=y needs CONFIG_P25=y or CONFIG_NXDN=y (an air-framed mode)))
 $(if $(and $(call feature_on,DSTAR),$(if $(call feature_on,MBE2400),,x)),$(error CONFIG_DSTAR=y needs CONFIG_MBE2400=y (its voice codec)))
 $(if $(and $(call feature_on,YSF),$(if $(call feature_on,DMR),,x)),$(error CONFIG_YSF=y needs CONFIG_DMR=y (its voice is the DMR vocoder's)))

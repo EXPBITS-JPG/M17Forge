@@ -30,6 +30,12 @@ bool radio_nxdn_fits(void);
 #else
 #define CODEPLUG_RUNS_NXDN	0
 #endif
+#if CONFIG_NXDN_TRUNK_C
+bool radio_nxdn_trunk_fits(void);
+#define CODEPLUG_RUNS_NXDN_TRUNK_C radio_nxdn_trunk_fits()
+#else
+#define CODEPLUG_RUNS_NXDN_TRUNK_C 0
+#endif
 
 // What runs POCSAG paging: the build (CONFIG_POCSAG) and a board whose air interface carries it (radio_pocsag.c)
 #if CONFIG_POCSAG
@@ -83,7 +89,8 @@ bool radio_tetra_fits(void);
 	X(9, DSTAR, "D-STAR", CODEPLUG_RUNS_DSTAR)	/* D-STAR DV: UR, RPT1, RPT2 in the tag (core/dstar/dstar_codeplug.c, radio_dstar.c) */ \
 	X(12, POCSAG, "POCSAG", CODEPLUG_RUNS_POCSAG)	/* POCSAG paging: pages to the inbox, messages sent as pages (radio_pocsag.c) */ \
 	X(13, TETRA_DMO, "TETRA DMO", CODEPLUG_RUNS_TETRA)	/* TETRA direct mode, receive only (radio_tetra.c); lyra XE1POC's id */ \
-	X(14, TETRA_TMO, "TETRA TMO", CODEPLUG_RUNS_TETRA)	/* a TETRA network's carrier, receive only (radio_tetra.c) */
+	X(14, TETRA_TMO, "TETRA TMO", CODEPLUG_RUNS_TETRA)	/* a TETRA network's carrier, receive only (radio_tetra.c) */ \
+	X(15, NXDN_TRUNK_C, "NXDNC", CODEPLUG_RUNS_NXDN_TRUNK_C)
 
 // System types: the first byte of a system record
 #define CODEPLUG_SYSTEM_TYPES(X) \
@@ -92,7 +99,8 @@ bool radio_tetra_fits(void);
 	X(3, P25_TRUNK, "P25T", CONFIG_P25_TRUNK)	/* a P25 trunked system */ \
 	X(4, NXDN, "NXDN", CODEPLUG_RUNS_NXDN) /* NXDN conventional identity and traffic keys */ \
 	X(5, DMR_AES, "AES", CONFIG_DMR_AES) \
-	X(14, TETRA, "TETRA", CONFIG_TETRA)	/* a TETRA network's air interface keys, by its MCC and MNC */
+	X(14, TETRA, "TETRA", CONFIG_TETRA)	/* a TETRA network's air interface keys, by its MCC and MNC */ \
+	X(15, NXDN_TRUNK_C, "NXDNC", CODEPLUG_RUNS_NXDN_TRUNK_C)
 
 // A test (or a build that adds a mode out of tree) may append rows of its own, defined before this header
 #ifndef CODEPLUG_KINDS_EXTRA
@@ -135,7 +143,7 @@ static inline bool codeplug_kind_built(uint8_t kind)
 // A kind whose channel follows its system (a control channel, the grants): never a scan stop or a dual watch channel
 static inline bool codeplug_kind_trunked(uint8_t kind)
 {
-	return kind == CODEPLUG_KIND_DMR_TRUNK || kind == CODEPLUG_KIND_P25_TRUNK;
+	return kind == CODEPLUG_KIND_DMR_TRUNK || kind == CODEPLUG_KIND_P25_TRUNK || kind == CODEPLUG_KIND_NXDN_TRUNK_C;
 }
 
 static inline bool codeplug_kind_tetra(uint8_t kind)
