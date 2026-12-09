@@ -485,6 +485,7 @@ clock`; ? = not known yet). No driver reads the clock yet ([radio-features.md](s
 | Split duplex repeater (two radios, one duplex modem) | `HOTSPOT_SPLIT` | 18,356 | — | MD-380: HR_C6000-only glue. DM-1701, DM-32UV, DM-1801 Pro: each half checked alone on the SDR bench; one pair (DM-1801 Pro TX, DM-32UV RX) with a subscriber: 29 of 31 calls on the right slot |
 | Debug link | `DEBUGLINK` | 88,944 | 80,128 |  |
 | Task stacks in the debug link view | `TASK_STACKS` | 976 | 944 | Each task's least free stack, the `tasks` view section ([debuglink](spec/debuglink.md) 3.7) |
+| Memory and pin access on the debug link | `DEBUG_MEM` | 928 | 664 | Reads of any address and, armed with a key, writes, bit changes and GPIO pin changes ([debuglink](spec/debuglink.md) 3.24) |
 | Open-firmware CPS protocol (qdmr) | `CPS_OPENFW` | 6,696 | 6,840 |  |
 | Fast codeplug protocol (debug link CODEPLUG) | `CPS_FAST` | 3,348 | 3,428 | Changed 4 KB blocks only, LZ4 both ways, staged commit ([cps-fast.md](spec/cps-fast.md)). |
 | Loader hand-over (stub entry, command 0x1A) | `STUB_ENTRY` | 1,224 | 392 | Updates and backups over the radio's own link without the bootloader key press: the web flasher and `stub/stubtool.py`. On by default on every radio, with or without the debug link ([stub-entry.md](spec/stub-entry.md)); on the STM32 radios a RAM flash stub that also takes 8 KB of RAM ([stub-stm32f4.md](spec/stub-stm32f4.md)) (the DM-1701's RAM is 95 % used with it on) |
