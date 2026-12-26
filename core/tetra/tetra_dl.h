@@ -87,6 +87,10 @@ typedef struct {
 	uint8_t key_sure;		// TETRA_KEY_SURE: the key is believed, and what it decrypts is acted on
 	bool key_wrong;			// it got to TETRA_KEY_BAD: not the cell's key, until it is back to 0
 
+	// The caller can leave symbols out (tetra_iq_rest). rest: how many of the next ones nobody needs, for it to clear
+	bool can_rest;
+	uint16_t rest;
+
 	// Private from here on
 	uint64_t sr;
 	uint32_t w, since, pending;
@@ -108,6 +112,7 @@ typedef struct {
 	uint32_t aach[TETRA_AACH_SEEN];	// access assignments received without an error
 	uint8_t aach_at;
 	uint8_t only_um;		// on_slot only for this usage marker, 0: all
+	uint8_t rests;			// timeslots left out and not counted yet
 	uint8_t talk_um, talk_tn, fills;	// the call on_slot gets, its timeslot, those filled in a row
 	bool aach_ok;			// the last access assignment had no error
 	uint8_t seq[54];		// the cell's scrambling sequence

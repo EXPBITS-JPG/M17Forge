@@ -15,7 +15,7 @@
 #define LOST_ERR	130u		// noise and other signals settle at 120 to 260
 #define LOST_SYMS	400u
 #define SURE_SHIFT	11		// a cost's difference (2^16: the signal's power) to TETRA_SURE's scale
-#define DEPTH		9		// how old the symbol given out is
+#define DEPTH		((int)TETRA_IQ_DEPTH)
 #define STEER		(TETRA_IQ_KEEP - 1u)
 #define INSTANTS	8u
 #define TURNS		8u		// the phase, within the 90 degrees the symbols' grid leaves
@@ -35,6 +35,18 @@ static const int16_t quarter[65] = {
 	3349, 3406, 3461, 3513, 3564, 3612, 3659, 3703, 3745, 3784, 3822, 3857, 3889,
 	3920, 3948, 3973, 3996, 4017, 4036, 4052, 4065, 4076, 4085, 4091, 4095, 4096,
 };
+
+// No symbol known yet
+static void paths_start(tetra_iq_t *m)
+{
+	memset(m->cost, 0, sizeof m->cost);
+	for (unsigned s = 0; s < TETRA_IQ_STATES; s++)
+		m->path[0][s] = s;
+	memset(m->merge, 0, sizeof m->merge);
+	m->sure = m->low = m->best = 0;
+	memset(m->ny, 0, sizeof m->ny);
+	m->now = m->at = 0;
+}
 
 // The next guess: the instants first, then the phase, then the offset from the last known one outwards
 static void try_start(tetra_iq_t *m)
@@ -58,13 +70,8 @@ static void try_start(tetra_iq_t *m)
 	m->t = DECIDE - 0x10000 + (int32_t)((h % INSTANTS) * (0x10000u / INSTANTS));
 	m->th = turn * (0x40000000u / TURNS);
 	m->om = om_of_hz(m->off_hz) + m->off + om_of_hz(hz);
-	memset(m->cost, 0, sizeof m->cost);
-	for (unsigned s = 0; s < TETRA_IQ_STATES; s++)
-		m->path[0][s] = s;
-	memset(m->merge, 0, sizeof m->merge);
-	m->sure = m->low = m->best = 0;
-	memset(m->ny, 0, sizeof m->ny);
-	m->now = m->at = 0;
+	paths_start(m);
+	m->rest = m->fresh = 0;
 	m->n = 0;
 	m->err = 0;
 }
@@ -276,7 +283,9 @@ static void decide(tetra_iq_t *m)
 	m->low = low;
 	m->best = npath[best];
 	m->now ^= 1u;
-	if (m->n >= SETTLE && ny) {
+	if (m->fresh) {
+		m->fresh--;
+	} else if (m->n >= SETTLE && ny) {
 		int32_t e = (int32_t)(ny == 1u ? low : low >> 1) >> 4;	// Q12
 		unsigned k = m->n >= TRY_SYMS ? m->n - TRY_SYMS : m->n - SETTLE;
 
@@ -418,6 +427,12 @@ static void judge(tetra_iq_t *m)
 	}
 }
 
+void tetra_iq_rest(tetra_iq_t *m, uint16_t n)
+{
+	if (m->locked)
+		m->rest = n;
+}
+
 uint16_t tetra_iq_rx(tetra_iq_t *m, const int16_t *x, uint16_t n, uint8_t *out)
 {
 	// A step of one, two, three quarters less the grid's eighth: 45, 135, -135, -45 degrees
@@ -425,8 +440,23 @@ uint16_t tetra_iq_rx(tetra_iq_t *m, const int16_t *x, uint16_t n, uint8_t *out)
 	uint16_t no = 0;
 
 	for (uint16_t i = 0; i < n; i++) {
-		int32_t v = x[i] - (m->dc >> 8);
+		int32_t v;
 
+		if (m->rest) {
+			m->t += (int32_t)m->step;
+			if (m->t >= DECIDE) {
+				m->t -= 0x10000;
+				m->th += (uint32_t)m->om;
+				m->odd ^= 1u;
+				out[no++] = 0;
+				if (--m->rest == 0) {
+					paths_start(m);
+					m->fresh = SETTLE;
+				}
+			}
+			continue;
+		}
+		v = x[i] - (m->dc >> 8);
 		m->dc += v / 4;
 		m->level += (uint32_t)(v < 0 ? -v : v);
 		if (++m->level_n >= (m->gain ? LEVEL_N : LEVEL_N / 4u)) {

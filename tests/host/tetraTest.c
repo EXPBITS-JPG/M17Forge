@@ -219,6 +219,75 @@ static void receive_from(bool raw, double counts, double off_hz, double noise, b
 	CHECK(abs(got - (int)off_hz) < 150, "offset %d for %.0f Hz", got, off_hz);
 }
 
+// A call heard with the timeslots nobody needs left out (tetra_dl_t.rest, tetra_iq_rest): its speech must come as without
+static struct { unsigned n; uint8_t slot[BURSTS][54]; } said[2], sent;
+static unsigned said_at;
+
+static void on_said(void *ctx, uint8_t um, const uint8_t slot[54], const uint8_t *sure, bool stolen)
+{
+	(void)ctx;
+	(void)sure;
+	(void)stolen;
+	if (um == MARKER && slot && said[said_at].n < BURSTS)
+		memcpy(said[said_at].slot[said[said_at].n++], slot, 54);
+}
+
+static void receive_rest(double off_hz, double snr_db, double ppm)
+{
+	static int16_t pulse[HAL_RAW_PULSE_N][2], pcm[BURSTS * 510];
+	static const hal_baseband_raw_t desc = { .off_hz = 3370, .pulse = pulse };
+	static tetra_iq_t iq;
+	static tetra_dl_t dl;
+	unsigned n = modulate_raw(tx, ntx, pcm, 3370 + off_hz, snr_db, ppm), left = 0, all = 0, wrong[2] = { 0 }, bad[2];
+
+	raw_pulse(pulse, HAL_RAW_PULSE_N);
+	for (said_at = 0; said_at < 2; said_at++) {
+		uint8_t d[64];
+
+		said[said_at].n = 0;
+		CHECK(tetra_iq_open(&iq, 32000, &desc), "open raw");
+		tetra_dl_init(&dl, on_res, NULL);
+		dl.on_slot = on_said;
+		dl.only_um = MARKER;
+		dl.can_rest = said_at == 1;
+		for (unsigned i = 0; i + 64 <= n; i += 64) {
+			unsigned k = tetra_iq_rx(&iq, pcm + i, 64, d);
+
+			for (unsigned j = 0; j < k; j++) {
+				tetra_dl_rx(&dl, d[j]);
+				if (dl.rest) {
+					unsigned ahead = TETRA_IQ_DEPTH + TETRA_IQ_LEAD + (k - 1 - j);
+
+					tetra_iq_rest(&iq, (uint16_t)(dl.rest - ahead));
+					left += dl.rest - ahead;
+					dl.rest = 0;
+				}
+			}
+			all += k;
+		}
+		bad[said_at] = dl.crc_bad;
+		CHECK(iq.locked && dl.synced && dl.time_ok, "in step at the end");
+	}
+	CHECK(said[0].n > 50 && said[0].n - said[1].n < 3, "speech in %u timeslots, %u with a rest", said[0].n, said[1].n);
+	for (unsigned r = 0; r < 2 && sent.n; r++)
+		for (unsigned i = 0; i < said[r].n; i++) {	// against the sent one it is nearest
+			unsigned best = 432;
+
+			for (unsigned j = 0; j < sent.n; j++) {
+				unsigned e = 0;
+
+				for (unsigned k = 0; k < 54; k++)
+					e += tetra_pop32(said[r].slot[i][k] ^ sent.slot[j][k]);
+				best = e < best ? e : best;
+			}
+			wrong[r] += best;
+		}
+	CHECK(wrong[1] <= wrong[0] + 432, "%u bits wrong, %u with a rest", wrong[0], wrong[1]);
+	CHECK(left * 100 / (all / 2 + 1) > 25, "only %u of %u symbols left out", left, all / 2);
+	printf("rest: off %.0f snr %.0f ppm %.0f: %u %% left out, %u/%u slots, wrong bits %u/%u, crc bad %u/%u\n", off_hz, snr_db, ppm,
+	       left * 200 / all, said[0].n, said[1].n, wrong[0], wrong[1], bad[0], bad[1]);
+}
+
 static void receive(double counts, double off_hz, double noise, bool good)
 {
 	receive_from(false, counts, off_hz, noise, good);
@@ -825,6 +894,14 @@ int main(void)
 	testFragments();
 	testRm3014();
 	testCarriers();
+	build();
+	receive_rest(0, 60, 0);
+	sent = said[0];
+	receive_rest(-50, 40, 0);
+	receive_rest(150, 26, 5);
+	receive_rest(-250, 26, -5);
+	receive_rest(0, 20, 2);
+	receive_rest(0, 18, 2);
 	printf("tetraTest: %d checks, %d failed\n", checks, failures);
 	return failures ? 1 : 0;
 }

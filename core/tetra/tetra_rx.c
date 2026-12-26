@@ -316,6 +316,8 @@ void tetra_rx_samples(tetra_rx_t *m, const int16_t *x, uint16_t n)
 	if (m->follow.stale) {
 		m->follow.stale = false;
 		m->skip = (uint16_t)(m->rate_hz * STALE_MS / 1000u);
+		if (m->raw && m->iq.rest)
+			tetra_iq_rest(&m->iq, 1);	// that was for the last carrier's timeslots
 	}
 	if (m->skip) {
 		uint16_t k = m->skip < n ? m->skip : n;
@@ -324,12 +326,21 @@ void tetra_rx_samples(tetra_rx_t *m, const int16_t *x, uint16_t n)
 		x += k;
 		n = (uint16_t)(n - k);
 	}
+	m->dl.can_rest = m->raw != NULL;	// the discriminator's symbols cost much less
 	while (n) {
 		uint16_t k = n < 64 ? n : 64, s;
 
 		s = m->raw ? tetra_iq_rx(&m->iq, x, k, d) : tetra_fm_rx(&m->fm, x, k, d);	// at 24 kHz and up, fewer symbols than samples
-		for (uint16_t i = 0; i < s; i++)
+		for (uint16_t i = 0; i < s; i++) {
 			tetra_dl_rx(&m->dl, d[i]);
+			if (m->dl.rest) {	// the detector is ahead by the symbols it holds and the ones still here
+				unsigned ahead = TETRA_IQ_DEPTH + TETRA_IQ_LEAD + (s - 1u - i);
+
+				if (m->dl.rest > ahead)
+					tetra_iq_rest(&m->iq, (uint16_t)(m->dl.rest - ahead));
+				m->dl.rest = 0;
+			}
+		}
 		x += k;
 		n = (uint16_t)(n - k);
 	}

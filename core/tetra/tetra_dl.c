@@ -698,6 +698,33 @@ static void next_slot(tetra_dl_t *m)
 	}
 }
 
+// While a call is heard: timeslot tn of frame fn brings nothing for it, nor is it the cell's control channel. One frame in
+// six is taken whole, so that the other calls' markers (340 ms apart: the follower gives them 400) and what changes on the
+// carrier are still seen
+static bool needless(const tetra_dl_t *m, uint8_t tn, uint8_t fn)
+{
+	return tn != m->talk_tn && fn % 6u != 0 && (tn != 1 || m->hz) && !(m->frag_on && m->frag_tn == tn);
+}
+
+// A timeslot has just ended: the ones after it that needn't be received
+static void rest(tetra_dl_t *m)
+{
+	uint8_t tn = m->tn, fn = m->fn, n = 0;
+
+	if (!m->can_rest || !m->time_ok || m->missed || !m->talk_um || m->talk_um != m->only_um)
+		return;
+	for (; n < 3; n++) {
+		if (++tn > 4) {
+			tn = 1;
+			fn++;
+		}
+		if (!needless(m, tn, fn))
+			break;
+	}
+	m->rests = n;
+	m->rest = (uint16_t)(n * (BURST_BITS / 2));
+}
+
 static void rx_bit(tetra_dl_t *m, unsigned bit, unsigned sure)
 {
 	uint32_t t22, end = 0;
@@ -752,6 +779,7 @@ static void rx_bit(tetra_dl_t *m, unsigned bit, unsigned sure)
 		m->synced = true;
 		m->missed = 0;
 		m->since = end;
+		m->rests = 0;
 		m->bursts++;
 		if (!same)
 			next_slot(m);
@@ -765,7 +793,9 @@ static void rx_bit(tetra_dl_t *m, unsigned bit, unsigned sure)
 	} else if (m->synced && m->since > BURST_BITS + N_END + 2) {
 		m->since -= BURST_BITS;		// not seen: the cadence holds for a few
 		next_slot(m);
-		if (++m->missed > COAST_MAX) {
+		if (m->rests) {
+			m->rests--;
+		} else if (++m->missed > COAST_MAX) {
 			m->synced = false;
 			m->time_ok = false;
 			memset(m->slot, 0xFF, sizeof m->slot);
@@ -789,6 +819,7 @@ static void rx_bit(tetra_dl_t *m, unsigned bit, unsigned sure)
 	if (m->have_pend && m->w - m->pending >= BURST_BITS) {
 		m->have_pend = false;
 		burst(m);
+		rest(m);
 	}
 }
 
@@ -825,6 +856,8 @@ void tetra_dl_retune(tetra_dl_t *m, bool same_cell)
 	}
 	m->synced = m->have_pend = m->time_ok = m->frag_on = false;
 	m->talk_um = 0;
+	m->rests = 0;
+	m->rest = 0;
 	m->missed = m->sb_count = 0;
 	memset(m->slot, 0xFF, sizeof m->slot);
 }
