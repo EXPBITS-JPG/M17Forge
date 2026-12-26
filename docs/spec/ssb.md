@@ -43,8 +43,8 @@ The amateurs' teletype: 45.45 baud, two tones 170 Hz apart, ITA2's five bits, 1 
 | Space | Back to letters, so a shift lost spoils one word |
 
 In the host test: tuned up to 50 Hz off, either way up; 10 of 10 messages at +8 dB in the filter; noise alone wrote 12
-characters in a minute. Upside down, the first words may be lost. Not heard on air yet. The idea of RTTY on this radio is
-from DM32Mayhem (Sarah Rose); the decoder is another one, as hers is for the tones on FM.
+characters in a minute. Upside down, the first words may be lost. Not heard on air yet. The idea of RTTY in a handheld is
+from Sarah Rose's Mayhem port; the decoder is another one, as hers is for the tones on FM.
 
 ## 4. Checked
 
