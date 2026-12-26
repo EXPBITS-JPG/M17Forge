@@ -1,0 +1,6 @@
+DM-32UV con set-up B: durante las llamadas TETRA el procesador iba al límite (menús lentos, audio entrecortado); ahora trabaja menos. Aún sin probar en una B real: se agradece confirmación
+DM-32UV: herramientas nuevas en la memoria externa: sensores meteorológicos 433, barcos AIS, aviones ACARS y DSC marino
+DM-32UV: recepción de SSB y CW con memorias, y FT8 con registro; aún sin escuchar estaciones reales
+DM-32UV: el instalador web carga las herramientas al final; no desconectar el cable hasta que termine
+Web: página para arrancar antes el GPS y otra para descargar las imágenes SSTV y el registro FT8
+Todas las herramientas son solo de recepción
