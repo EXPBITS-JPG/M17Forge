@@ -99,6 +99,47 @@ static bool sent(const char *msg, double wpm, double off, double amp, double noi
 	return ok;
 }
 
+// RTTY: msg with the mark off Hz from the dial, stop bits of `stop` bits, upside down or not
+static bool typed(const char *msg, double off, double amp, double noise, bool reverse, double stop, const char *want)
+{
+	static const char ltrs[] = "\001E\nA SIU\rDRJNFCKTZLWHYPQOBG\001MXV", figs[] = "\0013\n- '87\r$4\001,!:(5\")2#6019?&\001./;";
+	ssb_rx_t r;
+	int16_t in[64], out[17];
+	double ph = 0, t = 0;
+	int fill = 0;
+	bool fig = false;
+
+	ntext = 0;
+	text[0] = 0;
+	ssb_init(&r, SSB_RTTY, 6000, on_char, NULL);
+#define BIT(mark, bits) for (t += (bits) * 32000 / 45.45; t > 0; t--) { \
+		ph += 2 * M_PI * (6000 + off - (((mark) != 0) != reverse ? 0 : 170)) / 32000; \
+		in[fill++] = (int16_t)lrint(amp * sin(ph) + noise * gauss()); \
+		if (fill == 64) { ssb_feed(&r, in, 64, out); fill = 0; } }
+#define CODE(c) do { BIT(0, 1) for (int b = 0; b < 5; b++) BIT((c) >> b & 1, 1) BIT(1, stop) } while (0)
+	BIT(1, 30)
+	CODE(31);
+	CODE(31);
+	for (const char *p = msg; *p; p++) {
+		const char *l = strchr(ltrs, *p), *f = strchr(figs, *p);
+
+		if (l == NULL && !fig)
+			CODE(27);
+		if (f == NULL && fig)
+			CODE(31);
+		fig = l == NULL ? true : f == NULL ? false : fig;
+		CODE((int)(fig ? f - figs : l - ltrs));
+		if (*p == ' ' && fig)
+			CODE(27);		// the shift again after a space, as many do
+	}
+	BIT(1, 20)
+	bool ok = strstr(text, want) != NULL;
+
+	if (!ok)
+		printf("  rtty off %g noise %g reverse %d stop %g: '%s'\n", off, noise, reverse, stop, text);
+	return ok;
+}
+
 int main(void)
 {
 	// The wanted sideband flat, its edges, the other one gone
@@ -151,6 +192,29 @@ int main(void)
 		}
 		printf("noise, 30 s: %u characters '%s'\n", ntext, text);
 		CHECK(ntext < 20);
+	}
+	const char *q = "RYRYRY CQ CQ DE C31AG C31AG 599 001 TEST K";
+	for (int k = 0; k < 4; k++)
+		for (double o = -50; o <= 50; o += 25)
+			CHECK(typed(q, o, 3000, 100, k & 1, k & 2 ? 1 : 1.5, q + (k & 1 ? 16 : 7)));	// upside down, RY and a word go by first
+	good = 0;
+	for (int k = 0; k < 10; k++)
+		good += typed(q, k * 6 - 27, 1200, 2000, false, 1.5, "C31AG 599 001");
+	printf("rtty weak: %d of 10\n", good);
+	CHECK(good >= 8);
+	{
+		ssb_rx_t r;
+		int16_t in[64], out[17];
+
+		ntext = 0;
+		ssb_init(&r, SSB_RTTY, 6000, on_char, NULL);
+		for (int i = 0; i < 32000 * 60 / 64; i++) {
+			for (int k = 0; k < 64; k++)
+				in[k] = (int16_t)lrint(2000 * gauss());
+			ssb_feed(&r, in, 64, out);
+		}
+		printf("rtty noise, 60 s: %u characters '%s'\n", ntext, text);
+		CHECK(ntext < 60);
 	}
 	printf("ssbTest: %d checks, %d failures\n", checks, fails);
 	return fails != 0;

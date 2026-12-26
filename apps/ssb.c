@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (c) 2026 M17Forge contributors
-// Tools > SSB and CW (docs/spec/ssb.md): single sideband voice in the speaker, and Morse also as text. Receive only, and
+// Tools > SSB and CW (docs/spec/ssb.md): single sideband voice in the speaker, Morse and RTTY also as text. Receive only, and
 // an app only (docs/spec/apps.md).
 #include <string.h>
 #include "FreeRTOS.h"
@@ -31,7 +31,7 @@
 #define LOW_HZ		10000000u	// digits: three of MHz, then the rest
 
 static const uint16_t steps[] = { 10, 100, 1000, 5000 };
-static const char *const mode_names[SSB_MODES] = { "USB", "LSB", "CW" };
+static const char *const mode_names[SSB_MODES] = { "USB", "LSB", "CW", "RTTY" };
 
 static ssb_rx_t rx;
 static volatile uint32_t dial;
@@ -45,7 +45,7 @@ static int16_t ring[RING];
 static volatile uint32_t head, tail;	// the receiver's task writes, the audio task reads
 static volatile uint32_t dry, full;
 static bool primed;
-static char text[TEXT];			// a ring of what was sent in Morse
+static char text[TEXT];			// a ring of what was sent in Morse or RTTY
 static volatile uint32_t ntext;
 static volatile uint32_t busy_us, span_us;
 static uint32_t since_us, work_us;
@@ -61,7 +61,7 @@ static const struct {
 	uint32_t m;
 	const char *name;
 } usual[] = {
-	{ AT(27555000u, SSB_USB), "CB DX" }, { AT(28060000u, SSB_CW), "10 m QRP" }, { AT(28200000u, SSB_CW), "NCDXF" },
+	{ AT(27555000u, SSB_USB), "CB DX" }, { AT(28060000u, SSB_CW), "10 m QRP" }, { AT(28085000u, SSB_RTTY), "10 m" }, { AT(28200000u, SSB_CW), "NCDXF" },
 	{ AT(28360000u, SSB_USB), "10 m QRP" }, { AT(28500000u, SSB_USB), "10 m" }, { AT(50090000u, SSB_CW), "6 m" },
 	{ AT(50110000u, SSB_USB), "6 m DX" }, { AT(50150000u, SSB_USB), "6 m" }, { AT(144050000u, SSB_CW), "2 m" },
 	{ AT(144300000u, SSB_USB), "2 m" }, { AT(432050000u, SSB_CW), "70 cm" }, { AT(432200000u, SSB_USB), "70 cm" },
@@ -343,7 +343,7 @@ static void draw(void)
 	y += f->h + 4;
 	if (listed) {
 		list_draw(y, end);
-	} else if (mode == SSB_CW) {
+	} else if (mode == SSB_CW || mode == SSB_RTTY) {
 		unsigned cols = (unsigned)(gfx_width() / f->w), rows = (unsigned)((end - y) / f->h) - 1u;
 		uint32_t n = ntext, room = cols * rows, from;
 
@@ -351,7 +351,15 @@ static void draw(void)
 		from = n > room ? (n - room + cols - 1u) / cols * cols : 0;
 		cols = cols < sizeof buf ? cols : (unsigned)sizeof buf - 1u;
 		sb_init(&b, buf, sizeof buf);
-		if (cw_wpm(&rx.cw) != 0) {
+		if (mode == SSB_RTTY && rx.mode == SSB_RTTY) {
+			int off = rtty_off_hz(&rx.rtty);
+
+			if (rtty_reading(&rx.rtty)) {
+				sb_str(&b, off < 0 ? "45  " : "45  +");		// from the dial, to tune by
+				sb_i32(&b, off);
+				sb_str(&b, " Hz");
+			}
+		} else if (rx.mode == SSB_CW && cw_wpm(&rx.cw) != 0) {
 			sb_u32(&b, cw_wpm(&rx.cw), 1);
 			sb_str(&b, " WPM");
 		}

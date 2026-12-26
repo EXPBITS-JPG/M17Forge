@@ -7,6 +7,7 @@
 
 #include <stdbool.h>
 #include <stdint.h>
+#include "ssb/rtty.h"
 
 #define SSB_RATE_HZ	32000u		// in
 #define SSB_DECIM	4u		// to 8 kHz, what comes out
@@ -15,7 +16,7 @@
 #define SSB_PITCH_HZ	700u		// of a Morse carrier on the frequency
 #define CW_MARKS	8u
 
-typedef enum { SSB_USB, SSB_LSB, SSB_CW, SSB_MODES } ssb_mode_t;
+typedef enum { SSB_USB, SSB_LSB, SSB_CW, SSB_RTTY, SSB_MODES } ssb_mode_t;
 
 // Morse to text
 typedef void (*cw_char_t)(char c, void *ctx);
@@ -45,13 +46,20 @@ typedef struct {
 	int16_t pre_fir[SSB_PRE / 2u], fir[SSB_TAPS / 2u];
 	uint32_t env;			// what the gain follows, x 256
 	uint16_t hang;
-	cw_rx_t cw;
+	union {
+		cw_rx_t cw;
+		rtty_rx_t rtty;
+	};
+	int32_t tty[2];			// four samples' sum
+	uint8_t ntty;
 } ssb_rx_t;
 
 void ssb_init(ssb_rx_t *r, ssb_mode_t mode, uint32_t if_hz, cw_char_t fn, void *ctx);
 void ssb_tune(ssb_rx_t *r, uint32_t if_hz);	// where the dial's frequency is in the samples; any task
 // n samples in, at most n / SSB_DECIM + 1 out, at 8 kHz; returns how many
 uint16_t ssb_feed(ssb_rx_t *r, const int16_t *s, uint16_t n, int16_t *out);
+
+int32_t ssb_sin(uint32_t turn);		// Q14, a turn is 2^32
 
 void cw_init(cw_rx_t *c, cw_char_t fn, void *ctx);
 void cw_feed(cw_rx_t *c, uint32_t level);	// the carrier's size, 8000 a second

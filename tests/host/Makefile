@@ -365,8 +365,8 @@ TESTS   += ssbTest
 run: run-ssb
 run-ssb: ssbTest
 	./ssbTest
-ssbTest: ssbTest.c $(CORE)/ssb/ssb.c $(CORE)/ssb/ssb.h
-	$(CC) $(CFLAGS) -O2 -U_FORTIFY_SOURCE -Wshadow -o $@ ssbTest.c $(CORE)/ssb/ssb.c -lm
+ssbTest: ssbTest.c $(CORE)/ssb/ssb.c $(CORE)/ssb/rtty.c $(CORE)/ssb/ssb.h $(CORE)/ssb/rtty.h
+	$(CC) $(CFLAGS) -O2 -U_FORTIFY_SOURCE -Wshadow -o $@ ssbTest.c $(CORE)/ssb/ssb.c $(CORE)/ssb/rtty.c -lm
 
 TESTS   += ft8Test
 run: run-ft8

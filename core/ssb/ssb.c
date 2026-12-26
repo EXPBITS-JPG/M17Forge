@@ -9,6 +9,8 @@
 #define MIDDLE_HZ	1500u		// 200 to 2800 Hz
 #define HALF_HZ		1300u
 #define CW_HALF_HZ	180u
+#define RTTY_HALF_HZ	210u
+#define RTTY_PITCH_HZ	1000u		// of the middle between the tones
 #define TARGET		9000		// the voice's peaks
 #define ENV_MIN		(6u << 8)	// no more gain than this asks for
 #define HANG		2400u		// 0.3 s
@@ -27,12 +29,14 @@ static int32_t point(unsigned i)	// 256 a turn
 	return i <= 64u ? quarter[i] : i <= 128u ? quarter[128u - i] : i <= 192u ? -quarter[i - 128u] : -quarter[256u - i];
 }
 
-static int32_t sinq(uint32_t turn)	// Q14, between the points by a line
+static int32_t sinq(uint32_t turn)	// between the points by a line
 {
 	int32_t a = point(turn >> 24), b = point((turn >> 24) + 1u);
 
 	return a + ((b - a) * (int32_t)(turn >> 16 & 0xFFu) >> 8);
 }
+
+int32_t ssb_sin(uint32_t turn) { return sinq(turn); }
 
 static uint32_t cosine(uint32_t turn) { return turn + 0x40000000u; }
 
@@ -77,7 +81,8 @@ static uint32_t root(uint32_t v)
 
 void ssb_tune(ssb_rx_t *r, uint32_t if_hz)
 {
-	uint32_t hz = r->mode == SSB_USB ? if_hz + MIDDLE_HZ : r->mode == SSB_LSB ? if_hz - MIDDLE_HZ : if_hz;
+	uint32_t hz = r->mode == SSB_USB ? if_hz + MIDDLE_HZ : r->mode == SSB_LSB ? if_hz - MIDDLE_HZ :
+		      r->mode == SSB_RTTY ? if_hz - RTTY_SHIFT_HZ / 2u : if_hz;	// the dial on the upper tone, mark
 
 	r->step = step_of(hz, SSB_RATE_HZ);
 }
@@ -87,10 +92,13 @@ void ssb_init(ssb_rx_t *r, ssb_mode_t mode, uint32_t if_hz, cw_char_t fn, void *
 	memset(r, 0, sizeof *r);
 	r->mode = mode;
 	r->env = ENV_MIN;
-	r->step2 = step_of(mode == SSB_CW ? SSB_PITCH_HZ : MIDDLE_HZ, OUT_HZ);
+	r->step2 = step_of(mode == SSB_CW ? SSB_PITCH_HZ : mode == SSB_RTTY ? RTTY_PITCH_HZ : MIDDLE_HZ, OUT_HZ);
 	low_pass(r->pre_fir, SSB_PRE, 2800, SSB_RATE_HZ);
-	low_pass(r->fir, SSB_TAPS, mode == SSB_CW ? CW_HALF_HZ : HALF_HZ, OUT_HZ);
-	cw_init(&r->cw, fn, ctx);
+	low_pass(r->fir, SSB_TAPS, mode == SSB_CW ? CW_HALF_HZ : mode == SSB_RTTY ? RTTY_HALF_HZ : HALF_HZ, OUT_HZ);
+	if (mode == SSB_RTTY)
+		rtty_init(&r->rtty, fn, ctx);
+	else
+		cw_init(&r->cw, fn, ctx);
 	ssb_tune(r, if_hz);
 }
 
@@ -152,6 +160,15 @@ uint16_t ssb_feed(ssb_rx_t *r, const int16_t *s, uint16_t n, int16_t *out)
 			int32_t x = re >> 4, y = im >> 4;
 
 			cw_feed(&r->cw, root((uint32_t)(x * x) + (uint32_t)(y * y)));
+		}
+		if (r->mode == SSB_RTTY) {
+			r->tty[0] += re;
+			r->tty[1] += im;
+			if (++r->ntty == OUT_HZ / RTTY_RATE_HZ) {
+				rtty_feed(&r->rtty, r->tty[0] >> 4, r->tty[1] >> 4);
+				r->tty[0] = r->tty[1] = 0;
+				r->ntty = 0;
+			}
 		}
 		if (r->mode == SSB_LSB)
 			im = -im;
