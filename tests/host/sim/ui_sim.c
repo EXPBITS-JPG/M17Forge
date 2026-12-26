@@ -544,6 +544,16 @@ static bool pin_erase_fails;
 #if !CONFIG_APPS		// apps_sim.c has it
 uint32_t hal_micros(void) { return now_ms * 1000u + 7u; }
 #endif
+uint32_t storage_crc32(uint32_t crc, const void *buf, uint32_t len)	// core/storage/storage.c, for the PIN's check
+{
+	crc = ~crc;
+	for (const uint8_t *p = buf; len-- > 0; p++) {
+		crc ^= *p;
+		for (int k = 0; k < 8; k++)
+			crc = (crc >> 1) ^ (0xEDB88320u & (0u - (crc & 1u)));
+	}
+	return ~crc;
+}
 settings_t *settings_begin(void) { return &pin_settings; }
 void settings_end(uint32_t ms) { (void)ms; }
 uint32_t settings_read_field(size_t offset, size_t size)

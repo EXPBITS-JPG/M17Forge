@@ -274,6 +274,7 @@ typedef struct {
 #define SETTINGS_PIN_HASH	8u
 	uint8_t pin_hash[SETTINGS_PIN_HASH];
 	uint8_t pin_code[SETTINGS_PIN_HASH];
+	uint32_t pin_check;		// CRC-32 of the three before it: another firmware's fields here aren't taken for a PIN
 } settings_t;
 #define SETTINGS_M17_STORED	0x80u
 // m17_can: D-STAR's TX tone Flat (0 = Treble, the default: an older record reads Treble); not tied to

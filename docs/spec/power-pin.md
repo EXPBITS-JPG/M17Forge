@@ -28,6 +28,11 @@ In `settings_t` ([settings-store.md](settings-store.md)), never in the codeplug,
 | `pin_salt` | 4 | 0: no PIN |
 | `pin_hash` | 8 | the PIN's hash |
 | `pin_code` | 8 | the recovery code's hash |
+| `pin_check` | 4 | CRC-32 of the 20 bytes above, started from "M17F" |
+
+Without the right `pin_check` there is no PIN. Firmwares from the same base keep their settings in the same region, with the same
+magic and layout, and other fields after the common ones; an update from one of them keeps the record. v26.12.28 had no such check, so
+those fields could be taken for a PIN nobody knew. A PIN set with v26.12.28 is dropped by a later version and has to be set again.
 
 The hash is SHA-256 of the salt and the ASCII digits, then 255 more times of the salt and the result; its first 8 bytes are kept.
 
@@ -51,5 +56,5 @@ a power cut in the middle leaves the radio locked and the erase can be repeated.
 
 ## 5. Checked
 
-Host tests: the store, the erase with a power cut (`powerPinTest`), the screens (`uiFlowTest`, "PIN"). On a DM-32UV: set, asked at power-on, opened and turned
+Host tests: the store, another firmware's fields in its place, the erase with a power cut (`powerPinTest`), the screens (`uiFlowTest`, "PIN"). On one radio: set, asked at power-on, opened and turned
 off, and the debug link unanswered while it was asked. The erase has not run on a radio.

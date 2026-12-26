@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (c) 2026 M17Forge contributors
 // The power-on PIN's store and the codeplug erase behind it (docs/spec/power-pin.md), on a simulated flash
+#include <stddef.h>
 #include <stdio.h>
 #include <string.h>
 #include "board.h"
@@ -66,6 +67,26 @@ int main(void)
 	power_pin_store("2580", code, 4);
 	settings_read(&s);
 	CHECK(s.pin_salt != salt);
+
+	// Another firmware's fields where the PIN goes, and a PIN of v26.12.28 (no check): neither locks the radio
+	settings_t mine = s, *w;
+	for (int k = 0; k < 2; k++) {
+		w = settings_begin();
+		if (k == 0)
+			memcpy((uint8_t *)w + offsetof(settings_t, pin_salt), "CQ CQ CQ DE N0CALL PSE K", 24);
+		else
+			w->pin_check = 0;
+		settings_end(now);
+		CHECK(settings_flush());
+		boot();
+		CHECK(!power_pin_locked() && !power_pin_stored() && power_pin_check("2580") == POWER_PIN_WRONG);
+		w = settings_begin();
+		*w = mine;
+		settings_end(now);
+	}
+	CHECK(settings_flush());
+	boot();
+	CHECK(power_pin_locked());
 
 	// The erase: the codeplug's own range and nothing else, and a power cut in it leaves the PIN asked
 	memset(sim_flash_data, 0x11, 0x10000);
