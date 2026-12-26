@@ -1,0 +1,5 @@
+DM-32UV con set-up B: al cerrar SSB, FT8, ACARS o Meteo 433 el receptor quedaba casi sordo hasta apagar y encender; corregido, aún sin probar en una B real
+PIN opcional al encender (Ajustes > Bloq. teclas), con código de recuperación. Atención: sin el PIN ni el código solo se entra borrando el codeplug
+DMR: las llamadas Capacity Plus se oyen con el monitor digital; aún sin probar en el aire
+NXDN: 4800 o 9600 en el VFO con * y 8
+D-STAR: enlazar y desenlazar reflectores desde la radio con * y 3; aún sin probar con una pasarela real

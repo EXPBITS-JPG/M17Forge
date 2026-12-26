@@ -51,4 +51,5 @@ a power cut in the middle leaves the radio locked and the erase can be repeated.
 
 ## 5. Checked
 
-Host tests: the store, the erase with a power cut (`powerPinTest`), the screens (`uiFlowTest`, "PIN"). Not tried on a radio yet.
+Host tests: the store, the erase with a power cut (`powerPinTest`), the screens (`uiFlowTest`, "PIN"). On a DM-32UV: set, asked at power-on, opened and turned
+off, and the debug link unanswered while it was asked. The erase has not run on a radio.

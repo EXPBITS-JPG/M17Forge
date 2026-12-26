@@ -185,7 +185,7 @@ When the keys lock by themselves and what still works while they are locked ([Ke
 | Auto lock | Off, 30 s, 1 min, 5 min | Off | Locks the keys after this time without a key press | Works |
 | Lock PTT | On, Off | Off | On: while the keys are locked, **PTT** and VOX don't transmit until you unlock. Off: they still do | Works |
 | Knob when locked | On, Off | On | On radios whose volume follows a knob the firmware reads only (the row is not shown on the others; see the [feature matrix](../feature-matrix.md)). Whether the volume knob works while the keys are locked. Off: turning it does nothing and shows the unlock hint, and when you unlock, the volume goes straight to where the knob is | Works |
-| Power-on PIN | Off, 4 to 6 digits | Off | Asks for a PIN each time the radio is switched on. Read [the power-on PIN](05-keys-and-navigation.md#power-on-pin) before you turn it on | Not tried on a radio yet |
+| Power-on PIN | Off, 4 to 6 digits | Off | Asks for a PIN each time the radio is switched on. Read [the power-on PIN](05-keys-and-navigation.md#power-on-pin) before you turn it on | Works. The erase for a lost PIN has not been tried on a radio |
 
 ### My radio (key 0)
 
