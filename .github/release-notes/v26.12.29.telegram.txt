@@ -1,0 +1,3 @@
+Corrige el PIN de encendido de la v26.12.28: al venir de otro firmware basado en RadioFoundry (DM32Mayhem, P32), la radio podía pedir un PIN que nadie había puesto
+Si te ha pasado, pon la radio en modo de actualización e instala esta versión: deja de pedirlo, sin usar el borrado de la pantalla del PIN
+Si pusiste un PIN con la v26.12.28, vuelve a ponerlo: esta versión no reconoce el anterior
