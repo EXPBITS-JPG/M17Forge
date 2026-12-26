@@ -30,6 +30,7 @@ bool radio_tetra_channel(const channel_t *ch)
 }
 void radio_tetra_end(void) { tet_on = tet_channel = false; }
 bool radio_tetra_running(void) { return tet_on; }
+bool radio_tetra_costly(void) { return false; }
 bool radio_tetra_on_channel(void) { return tet_channel; }
 bool radio_tetra_heard(void) { return tet_on && tet_heard; }
 bool radio_tetra_streaming(void) { return false; }

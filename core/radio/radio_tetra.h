@@ -18,6 +18,7 @@
 bool radio_tetra_begin(void);
 void radio_tetra_end(void);
 bool radio_tetra_running(void);
+bool radio_tetra_costly(void);	// running, with the detector that leaves the other tasks little CPU (tetra_iq.c)
 
 // A TETRA channel (channel-modes.md 4, kinds 13 and 14): the mode set on a channel just read, false when it isn't one
 // or this radio can't; the receiver on ch, until radio_tetra_end; whether it runs for a channel, not for Tools > TETRA;

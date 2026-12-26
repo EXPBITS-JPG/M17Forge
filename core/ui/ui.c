@@ -19,6 +19,7 @@
 #include "ui_svc.h"
 #include "input/input.h"
 #include "radio/radio.h"
+#include "radio/radio_tetra.h"
 #include "config.h"
 #include "settings/power_pin.h"
 #include "ui_pin.h"
@@ -173,7 +174,7 @@ static void ui_task(void *arg)
 
 	uint32_t serial = radio_view_serial() - 1u;
 	uint32_t last_draw = 0;
-	uint32_t frame_ms = FRAME_MIN_MS;	// from one frame to the next: longer when little CPU is left (FRAME_REST_MS)
+	uint32_t frame_ms = FRAME_MIN_MS;	// from one frame to the next: longer when TETRA leaves little CPU (FRAME_REST_MS)
 	uint32_t rested = hal_millis();	// the last time this task waited
 	bool dirty = true;
 	radio_active_ms = hal_millis();
@@ -229,13 +230,15 @@ static void ui_task(void *arg)
 			gfx_frame_begin();
 			ui_app_draw();
 			gfx_flush();
-			// As long a rest as the frame took: one drawn in what a receiver leaves of the CPU takes long, and
-			// drawing on and on left the idle task no turn, so TETRA gave up samples (radio_tetra.c overloaded)
+#if CONFIG_TETRA
+			// As long a rest as the frame took: one drawn in what that receiver leaves of the CPU takes long, and
+			// drawing on and on left the idle task no turn, so it gave up samples (radio_tetra.c overloaded).
 			// A key doesn't wait for it
 			uint32_t took = hal_millis() - now;
 			frame_ms = took + (took < FRAME_REST_MS ? took : FRAME_REST_MS);
-			if (frame_ms < FRAME_MIN_MS)
+			if (frame_ms < FRAME_MIN_MS || !radio_tetra_costly())
 				frame_ms = FRAME_MIN_MS;
+#endif
 		} else if (!have_fb) {
 			dirty = false;
 		}

@@ -64,6 +64,7 @@ static uint16_t snap_n;
 static uint32_t snap_ms;
 static volatile uint32_t head, tail;
 static volatile bool stop, stopped;
+static volatile bool costly;		// running on the branch's samples (tetra_iq.c)
 static volatile uint32_t tune_hz;
 static volatile int16_t level = -130;
 static SemaphoreHandle_t lock;		// the receiver: its task and the UI's calls
@@ -430,7 +431,7 @@ static void run(void *arg)
 			uint32_t t = tail, t0 = hal_micros();
 
 			if (overloaded()) {
-				if (head - t >= RING / 2) {	// until then they wait: the ring holds them
+				if (!costly || head - t >= RING / 2) {	// costly: until then they wait, the ring holds them
 					tail = t + (head - t) / BLOCK * BLOCK;
 					st.rests++;
 				}
@@ -492,6 +493,7 @@ static void tetra_task(void *arg)
 }
 
 bool radio_tetra_running(void) { return mem != NULL; }
+bool radio_tetra_costly(void) { return costly; }
 uint32_t radio_tetra_hz(void) { return tune_hz; }
 
 // The radio task, every poll
@@ -586,6 +588,7 @@ bool radio_tetra_begin(void)
 		goto fail;
 	}
 	mem = m;
+	costly = raw != NULL;
 	if (!bb->rx_wide_start(on_samples, m)) {
 		radio_tetra_end();
 		goto fail;
@@ -619,6 +622,7 @@ void radio_tetra_end(void)
 	if (own.on)
 		note_heard(&mem->rx);	// the tool saves its own on closing
 	mem = NULL;
+	costly = false;
 	task = NULL;
 	own_back();
 	xSemaphoreGive(lock);
