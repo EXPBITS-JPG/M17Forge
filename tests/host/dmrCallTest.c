@@ -2326,6 +2326,47 @@ static void test_rx_group_callback(void)
 	CHECK(sink_log.begins == 1);
 }
 
+// Capacity Plus: the header and the terminator say FLCO 4 (group) or 7 (unit) with FID 0x10, and carry the rest
+// channel in the source's first octet; the embedded LC is the plain one. One call, by its header
+static void test_motorola_lc(void)
+{
+	dmr_call_config_t c = base_cfg();
+	uint8_t head[9], emb[9], lc[9];
+	unsigned frame = 1;
+
+	setup(&c);
+	mk_lc(emb, 0, TG_TALK, 4711);
+	emb[1] = 0x10;
+	memcpy(head, emb, 9);
+	head[0] = 0x04;
+	head[6] = 0x13;
+	rx_header(head, 1, 0, DMR_SYNC_MS, false);
+	run_ms(60);
+	rx_header(head, 1, 0, DMR_SYNC_MS, false);
+	run_ms(60);
+	rx_call(emb, 1, false, 0, 2, false, &frame);
+	CHECK(sink_log.begins == 1 && !sink_log.caller.late_entry && sink_log.caller.group);
+	CHECK(sink_log.caller.src == 4711 && sink_log.caller.dst == TG_TALK);
+	CHECK(sink_log.frames == 36 && sink_log.losts == 0);
+	rx_header(head, 1, 0, DMR_SYNC_MS, true);
+	run_ms(60);
+	CHECK(sink_log.ends == 1);
+	run_ms(500);
+
+	static const struct { uint8_t flco, fid; bool full; uint8_t want, src0; } t[] = {
+		{ 0x04, 0x10, true, 0x00, 0 }, { 0x07, 0x10, true, 0x03, 0 }, { 0x04, 0x10, false, 0x04, 0x13 },
+		{ 0x20, 0x10, false, 0x00, 0x13 }, { 0x23, 0x10, false, 0x03, 0x13 }, { 0x04, 0x00, true, 0x04, 0x13 },
+		{ 0x20, 0x00, false, 0x20, 0x13 }, { 0x03, 0x10, true, 0x03, 0x13 }, { 0x05, 0x10, true, 0x05, 0x13 },
+	};
+	for (size_t i = 0; i < sizeof t / sizeof t[0]; i++) {
+		memcpy(lc, head, 9);
+		lc[0] = 0x80u | t[i].flco;
+		lc[1] = t[i].fid;
+		dmr_lc_plain(lc, t[i].full);
+		CHECK(lc[0] == (0x80u | t[i].want) && lc[6] == t[i].src0);
+	}
+}
+
 static void test_late_entry(void)
 {
 	dmr_call_config_t c = base_cfg();
@@ -4014,6 +4055,7 @@ int main(void)
 	test_rx_own_id_parrot();
 	test_rx_resumed_call();
 	test_late_entry();
+	test_motorola_lc();
 	test_alias_and_privacy();
 	test_privacy_hook();
 	test_emergency_tx();

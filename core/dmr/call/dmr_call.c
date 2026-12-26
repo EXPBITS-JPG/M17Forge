@@ -1134,6 +1134,7 @@ static bool rx_header_lc(const dmr_burst_t *b, uint8_t mask, uint8_t lc[DMR_LC_B
 		if (!full) {
 			memcpy(lc, b->lc, DMR_LC_BYTES);
 		}
+		dmr_lc_plain(lc, true);
 		return true;
 	}
 	// The channel's Accept invalid CRC: an LC that fails its check is taken when the same LC failed lately (a system
@@ -1143,6 +1144,7 @@ static bool rx_header_lc(const dmr_burst_t *b, uint8_t mask, uint8_t lc[DMR_LC_B
 		return false;
 	}
 	memcpy(lc, raw, DMR_LC_BYTES);
+	dmr_lc_plain(lc, true);
 	stats.rx_lc_taken++;
 	return true;
 }

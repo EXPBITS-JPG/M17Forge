@@ -62,6 +62,24 @@ typedef struct {
 	uint8_t lc[9];		// full LC without CRC
 } dmr_burst_t;
 
+// Motorola's own forms of a voice call's LC (FID 0x10), made the standard ones, FLCO 0 (group) and 3 (unit). Capacity
+// Plus sends 4 and 7 in the header and the terminator, with the rest channel in the source's first octet; 4 and 7 in an
+// embedded LC are talker alias blocks, left alone. Systems with restricted access send 0x20 and 0x23 embedded.
+// docs/spec/dmr-voice.md
+static inline void dmr_lc_plain(uint8_t lc[9], bool full)
+{
+	uint8_t flco = lc[0] & 0x3Fu;
+
+	if (lc[1] != 0x10u)
+		return;
+	if (full && (flco == 0x04u || flco == 0x07u)) {
+		lc[0] &= 0xC3u;
+		lc[6] = 0;
+	} else if (flco == 0x20u || flco == 0x23u) {
+		lc[0] &= 0xC3u;
+	}
+}
+
 typedef enum {
 	DMR_EV_SLOT_TICK,	// arg = slot counter; ts = TS if known
 	// burst = the burst heard; arg = the slot counter (as in DMR_EV_SLOT_TICK, never 0) when it was heard, 0 if the

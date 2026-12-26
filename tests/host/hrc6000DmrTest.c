@@ -2091,6 +2091,73 @@ static void test_rx_bs_idles(void)
 	CHECK(eng.st.rx_csbk == c0 + 1 && eng.st.rx_dup_repeat == d0 + 1);
 }
 
+// Capacity Plus: a call on each slot, their headers with Motorola's FLCO 4 and the rest channel in the source, their
+// embedded LCs plain. The second call's LC is handed over with its first superframe, and neither slot gets the other's
+static void two_motorola_calls(int second)
+{
+	const int start[2] = { 10, second };	// frames before each call's first header
+	static const uint8_t emb[2][9] = { { 0, 0x10, 0, 0, 0, 101, 0, 0x12, 0x34 }, { 0, 0x10, 0, 0, 0, 202, 0, 0x56, 0x78 } };
+	int first[2] = { -1, -1 }, voices[2] = { 0, 0 }, wrong = 0, heads = 0, slot_of[2] = { 0, 0 };
+	uint32_t t = 21000000;
+
+	fresh_engine();
+	dmr_config_t cfg = { .own_id = 1, .cc = 1, .access = DMR_ACCESS_POLITE_CC, .repeater = true };
+	hrc6000_dmr_configure(&eng, &cfg);
+	drain();
+	nev = 0;
+	for (int n = 0; n < second + 3 + 24; n++) {
+		for (int c = 0; c < 2; c++, t += 30000) {
+			int k = n - start[c], v = k - 3;
+			uint8_t r51 = 0x92;	// an idle burst
+
+			if (k >= 0 && k < 3) {
+				memcpy(&rd[2][0], emb[c], 9);
+				rd[2][0] = 0x04;
+				rd[2][6] = 0x03;
+				r51 = 0x12;
+			} else if (v >= 0) {
+				if (v % 6 == 5)
+					memcpy(&rd[2][0], emb[c], 9);
+				r51 = (uint8_t)(v % 6 == 0 ? 0x91 : (v % 6 + 1) << 4);
+			}
+			rd[4][0x52] = (uint8_t)(0x10 | (c ? 0x04 : 0));
+			for (int i = 0; i < 27; i++)
+				voice_rx[i] = (uint8_t)(n * 7 + c * 101 + i * 13);	// each burst its own voice
+			ts_at(t);
+			report_at(t + 3500, r51, (uint8_t)(0x10 | (c ? 0x04 : 0)), 0xF1);
+			drain();
+			for (int i = 0; i < nev; i++) {
+				const dmr_burst_t *b = &bursts[i];
+
+				voices[c] += evs[i].kind == DMR_EV_BURST_RX && b->kind == DMR_BURST_VOICE;
+				if (evs[i].kind != DMR_EV_BURST_RX || !b->lc_valid || k < 0)
+					continue;
+				if (b->kind == DMR_BURST_VOICE_LC_HEADER) {
+					slot_of[c] = b->ts;
+					heads += b->lc[0] == 0 && memcmp(b->lc, emb[c], 9) == 0 && b->payload[0] == 0x04;
+				} else if (b->kind == DMR_BURST_VOICE) {
+					wrong += memcmp(b->lc, emb[c], 9) != 0;
+					if (first[c] < 0)
+						first[c] = v;
+				}
+			}
+			nev = 0;
+		}
+	}
+	CHECK(heads == 6 && slot_of[0] != 0 && slot_of[1] != 0 && slot_of[0] != slot_of[1]);
+	CHECK(first[0] == 5 && first[1] == 5 && wrong == 0);
+	CHECK(voices[0] == second - 10 + 24 && voices[1] == 24);
+	if (voices[1] != 24)
+		printf("second call at %d: %d voice bursts\n", second, voices[1]);
+}
+
+// The second call at every phase of the first one's superframe
+static void test_rx_motorola_two_calls(void)
+{
+	for (int second = 40; second < 46; second++)
+		two_motorola_calls(second);
+}
+
 // A direct mode call framed with BS sync (a simplex hotspot's, issue 910): one burst every other slot, no CACH, so
 // 0x52's TC bit at the interrupts is junk. The bursts carry no slot number: a TC label that flipped mid-call dropped
 // the rest of the call as the other slot's. A base station on both slots (consecutive BS bursts) still numbers them
@@ -2535,6 +2602,7 @@ int main(void)
 	test_tx_aligned_deaf();
 	test_tc_locked_one_in_two();
 	test_rx_bs_direct_call();
+	test_rx_motorola_two_calls();
 	test_rx_bs_direct_hunt();
 	test_rx_bs_direct_hunt_carrier();
 	test_tx_rejected_and_stall();

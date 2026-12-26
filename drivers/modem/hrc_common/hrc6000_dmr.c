@@ -1466,6 +1466,7 @@ static void take(hrc6000_dmr_t *e, const hrc6000_rx_status_t *s, const dmr_burst
 		bool counted = e->voice_since_start > STALE_LC_VOICE;
 		if (s->voice_index == 5) {	// the embedded LC of B-E is assembled by F
 			bool changed = lc_read(e, b->lc);
+			dmr_lc_plain(b->lc, false);
 			bool mine = lc_slot_ok(e, ts, b->lc, s->crc_ok);
 			b->lc_valid = s->crc_ok && (changed || counted) && mine;
 			e->st.lc_other_slot += s->crc_ok && (changed || counted) && !mine;
@@ -1484,6 +1485,7 @@ static void take(hrc6000_dmr_t *e, const hrc6000_rx_status_t *s, const dmr_burst
 			// this call's own once a whole superframe of this reception closed with a good F: the same talker
 			// again (HIL 2026-11-14: held back to the second F, a late entry played 8 bursts instead of 12)
 			bool changed = lc_read(e, b->lc);
+			dmr_lc_plain(b->lc, false);
 			bool mine = lc_slot_ok(e, ts, b->lc, false);
 			bool same = counted && (two || e->f_whole);
 			b->lc_valid = (changed || same) && !e->f_crc_bad && mine;
@@ -1495,6 +1497,7 @@ static void take(hrc6000_dmr_t *e, const hrc6000_rx_status_t *s, const dmr_burst
 		}
 		if (!b->lc_valid && e->lc_kept && !e->lc_given) {
 			e->lc_kept = false;
+			dmr_lc_plain(e->lc_keep, false);
 			if (lc_slot_ok(e, ts, e->lc_keep, false)) {
 				memcpy(b->lc, e->lc_keep, sizeof(b->lc));	// seen at F's repeat or the post-access interrupt
 				b->lc_valid = true;
@@ -1524,6 +1527,7 @@ static void take(hrc6000_dmr_t *e, const hrc6000_rx_status_t *s, const dmr_burst
 			e->voice_since_start = STALE_LC_VOICE + 1u;
 			e->lc_given = true;
 			e->lc_kept = false;
+			dmr_lc_plain(b->lc, true);	// (the payload stays as sent, with its parity)
 			lc_slot_set(e, b->ts, b->lc, s->kind == DMR_BURST_VOICE_LC_HEADER);
 		}
 	}
@@ -1688,6 +1692,15 @@ static bool rx_report(hrc6000_dmr_t *e, uint32_t t, uint8_t r52, bool at_tick)
 		    && !(s.kind == DMR_BURST_IDLE && s.sync == DMR_SYNC_BS)
 		    && !(s.sync != e->last_rx_sync && (s.sync == DMR_SYNC_TS1 || s.sync == DMR_SYNC_TS2))
 		    && (voice ? s.voice_index == e->last_rx_index : memcmp(nb.payload, e->last_rx_payload, nb.len) == 0);
+	// Two calls through a repeater, their superframes in step: one time in six both slots' bursts have the same number.
+	// This slot's own call (its header opened a superframe here) and other voice than the last burst's: not a repeat.
+	// Taken for one, the second call stayed silent to its end
+	if (same && voice && cach_on_air(e)) {
+		const hrc6000_dmr_vstate_t *own = &e->vs[(e->tick - 1u) & 1u], *last = &e->vs[e->tick & 1u];
+
+		same = !own->active || (uint32_t)(e->tick - own->tick) > RX_LOST_TICKS || !last->active ||
+		       voice_sum(nb.payload) == last->sum;
+	}
 	if (same && (uint32_t)(t - e->t_report) < VOICE_DEDUP_US) {
 		e->st.rx_dup++;
 		e->st.rx_dup_repeat++;

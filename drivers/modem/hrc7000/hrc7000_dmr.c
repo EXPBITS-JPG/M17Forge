@@ -855,6 +855,7 @@ static void rx_burst(hrc7000_dmr_t *e)
 		}
 		if (e->emb_pending & (1u << s.chip_slot)) {
 			memcpy(b->lc, e->emb_rx[s.chip_slot], 9);
+			dmr_lc_plain(b->lc, false);
 			b->lc_valid = true;
 			emb_drop(e, s.chip_slot);
 		}

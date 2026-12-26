@@ -25,6 +25,13 @@ PTT always uses.
 | Our own ID as source | not while we transmit. Through a repeater or as an SFR user, also not for `DMR_CALL_OWN_ECHO_MS` (700 ms) after our call ended or was cut short (the repeater's echo of our call), unless the echo has already ended with its terminator. On plain simplex nothing echoes us, so the window does not apply: a hotspot's parrot can answer within 700 ms. Otherwise our ID is judged as any other call, so a parrot's playback of our call plays (#294). A terminator from our ID ends only the call with its LC, never another station's |
 | Encrypted | with the applicable privacy key; AES requires the opening PI header and a matching key (section 5) |
 
+Motorola's own forms of these LCs (FID 0x10) are made the standard ones before the filters (`dmr_lc_plain`,
+`hal/hal_dmr_modem.h`): Capacity Plus sends FLCO 4 (group) and 7 (unit) in the voice header and the terminator, with the
+rest channel in the source's first octet, which is dropped; 0x20 and 0x23 come embedded from systems with restricted
+access. FLCO 4-7 in an embedded LC stay talker alias blocks. The values are from reading the decoder dsd-fme; no
+recording of our own has been checked. This hears the calls on the tuned carrier; it doesn't follow a Capacity Plus
+system ([dmr-roaming.md](dmr-roaming.md)).
+
 A call that doesn't pass is shown as busy ("not played") while it lasts, and counts for polite channel access.
 
 A voice LC header or terminator whose RS(12,9) check fails is not taken. With the channel's Accept invalid CRC
