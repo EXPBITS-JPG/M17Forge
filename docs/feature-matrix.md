@@ -150,8 +150,8 @@ is `tools/bringup.py list --radio <id>`.
 | `dmr_tx_spacing` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | pass, needs re-run | partial, needs re-run |
 | `zone_share` | off | not recorded | not recorded | not recorded | not recorded | not recorded | partial, needs re-run | ✕ |
 | `dmr_control_station` | not recorded | off | not recorded | not recorded | not recorded | off | off | off |
-| `net_tcp` | not recorded | off | pass (seed) | pass (seed) | not recorded | off | off | off |
-| `net_kiss` | not recorded | off | not recorded | not recorded | not recorded | off | off | off |
+| `net_tcp` | off | off | pass (seed) | pass (seed) | not recorded | off | off | off |
+| `net_kiss` | off | off | not recorded | not recorded | not recorded | off | off | off |
 | `net_http` | off | off | not recorded | not recorded | not recorded | off | off | off |
 | `net_http_gzip` | off | off | not recorded | not recorded | not recorded | off | off | off |
 | `net_webctl` | off | off | not recorded | not recorded | not recorded | off | off | off |
@@ -245,8 +245,8 @@ clock`; ? = not known yet). No driver reads the clock yet ([radio-features.md](s
 | `DMR_IP_GATEWAY` | ● | ○ | ● | ● | ● | ○ | ○ | ○ |
 | `ZONE_SHARE` | ○ | ● | ● | ● | ● | ● | ● | ✕ |
 | `DMR_UDP_COMPRESS` | ● | ● | ● | ● | ● | ● | ● | ● |
-| `NET_TCP` | ● | ○ | ● | ● | ● | ○ | ○ | ○ |
-| `NET_KISS` | ● | ○ | ● | ● | ● | ○ | ○ | ○ |
+| `NET_TCP` | ○ | ○ | ● | ● | ● | ○ | ○ | ○ |
+| `NET_KISS` | ○ | ○ | ● | ● | ● | ○ | ○ | ○ |
 | `NET_HTTP` | ○ | ○ | ● | ● | ● | ○ | ○ | ○ |
 | `NET_HTTP_GZIP` | ○ | ○ | ● | ● | ● | ○ | ○ | ○ |
 | `NET_WEBCTL` | ○ | ○ | ● | ● | ● | ○ | ○ | ○ |

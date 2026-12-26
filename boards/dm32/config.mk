@@ -66,6 +66,8 @@ CONFIG_SSTV ?= n
 endif
 CONFIG_MDNS ?= n
 CONFIG_TFTP ?= n
+# With the services below off, KISS over TCP was all that kept TCP in the image: the KISS TNC on the serial host port stays
+CONFIG_NET_TCP ?= n
 CONFIG_NET_HTTP ?= n
 CONFIG_NET_HTTP_GZIP ?= n
 CONFIG_NET_WEBCTL ?= n
