@@ -120,7 +120,7 @@ continuation keeps the reserved bytes and the header length as it found them.
 | 0x1E50 | OOK timers | record | When the OOK remotes are sent ([ook.md](ook.md#5-timers)) | none | OOK remotes and the clock in the build (`CONFIG_OOK`, `CONFIG_CLOCK`) |
 | 0x1E40 | Pager | record | The pager's frequency, RICs, flags and time zone ([pocsag.md](pocsag.md#7-the-pager)) | none | POCSAG in the build (`CONFIG_POCSAG`) |
 | 0x1E48 | D-STAR reflector | record | A u32, the reflector linked last: command 4 in bits 0-2, network in 3-7 (REF, XRF, DCS, XLX), number in 8-17, module in 18-22 ([dstar.md](dstar.md#21-gateway-commands)) | none | D-STAR in the build (`CONFIG_DSTAR_COMMANDS`) |
-| 0x1E60 | SSB memories | record | Up to 16 of u32: the mode in the 2 high bits, the frequency in 10 Hz units in the rest ([ssb.md](ssb.md#4-keys)) | none | the SSB and CW tool (`CONFIG_APPS`) |
+| 0x1E60 | SSB memories | record | Up to 16 of u32: the mode in the 2 high bits, the frequency in 10 Hz units in the rest ([ssb.md](ssb.md#5-keys)) | none | the SSB and CW tool (`CONFIG_APPS`) |
 
 **Radio's own copy** is the setting's field in the settings store ([settings-store.md](settings-store.md) 3). Every
 scalar key has one (3.2).

@@ -28,14 +28,14 @@ Ships are in order of distance when the radio knows where it is ([Position](17-s
 
 ## SSB and CW
 
-**Tools > SSB and CW** plays single sideband voice and Morse, and writes the Morse as text. It opens on the frequency
-of your channel or VFO.
+**Tools > SSB and CW** plays single sideband voice and Morse, and writes Morse and RTTY as text. It opens on the
+frequency of your channel or VFO.
 
 | Key | Action |
 |---|---|
 | Up / Down, knob | Tune |
 | **OK** | The step: 10 Hz, 100 Hz, 1 kHz or 5 kHz |
-| **#** | USB, LSB or CW |
+| **#** | USB, LSB, CW or RTTY |
 | 0-9 | Type a frequency, three digits of MHz first: 027555 is 27.555, 1443 is 144.300. **OK** ends it |
 | Hold **OK** | The memories |
 
@@ -44,6 +44,10 @@ frequencies of CB, 10 m, 6 m, 2 m and 70 cm. **OK** tunes one, **#** deletes one
 
 Tune until the voice sounds natural. In CW, a station on the frequency sounds at 700 Hz. The radio's antenna is made for
 VHF and UHF: on 27, 28 and 50 MHz it hears little without one for the band.
+
+**RTTY** is the amateur one: 45 baud, 170 Hz of shift. Type the frequency the station gives, its upper tone, or open the
+memory 28.085 RTTY. The line over the text shows how far off the station is: tune until it reads near 0 Hz. The tool
+follows a station up to about 50 Hz to either side, and one sent upside down too.
 
 ## FT8
 
