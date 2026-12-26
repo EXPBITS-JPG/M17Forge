@@ -3875,6 +3875,28 @@ static void test_accept_bad_lc(void)
 	}
 }
 
+// A call none of whose LCs comes: heard with hear all only, from nobody, and PTT doesn't talk to it
+static void test_no_lc(void)
+{
+	dmr_call_config_t c = base_cfg();
+
+	for (int on = 0; on < 2; on++) {
+		unsigned frame = 1;
+
+		c.listen.hear_all = on != 0;
+		setup(&c);
+		for (int i = 0; i < 24; i++) {
+			rx_voice((uint8_t)(i % 6), 1, 0, DMR_SYNC_MS, &frame, NULL, false);
+			run_ms(60);
+			CHECK(sink_log.begins == (unsigned)(on && i >= DMR_CALL_NO_LC_BURSTS));
+		}
+		CHECK(!on || (sink_log.frames >= 30 && sink_log.caller.src == 0 && sink_log.caller.dst == 0 && !sink_log.caller.encrypted));
+		run_ms(2000);
+		CHECK(sink_log.ends == (unsigned)on && V()->state == DMR_CALL_STATE_IDLE);
+		CHECK(V()->tx_target.id == TG_TALK);
+	}
+}
+
 #if CONFIG_SFR_DUALPATH_RX
 // Dual-path RX needs real voice frames: frame n of the call is the FEC encoding of parameters made from n, and a bad copy of
 // it has four bits of its C0 word flipped (detected, not corrected: the vocoder would conceal it)
@@ -4029,6 +4051,7 @@ int main(void)
 	test_csbk();
 	test_embedded();
 	test_accept_bad_lc();
+	test_no_lc();
 	test_alias();
 	test_tx_call();
 	test_tx_tail_hold();

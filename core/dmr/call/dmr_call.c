@@ -117,6 +117,7 @@ static struct {
 	bool le_active;
 	bool le_pair;		// two consecutive voice bursts seen
 	uint8_t le_last_index;
+	uint8_t le_n;		// bursts counted without an LC (hear all)
 	int8_t le_ts;		// the slot of the bursts counted (digital monitor hears both)
 	uint32_t le_last_ms;
 	bool le_held;		// le_burst: the last burst, its LC taken before the pair was complete
@@ -386,7 +387,7 @@ static void set_reply(dmr_target_t t, uint32_t now)
 {
 	uint8_t w = reply_window_s(t.private_call);
 
-	if (!w)
+	if (!w || t.id == 0)	// 0: a call heard without its LC
 		return;
 	s.reply = t;
 	s.reply_until = now + (uint32_t)w * 1000u;
@@ -548,6 +549,7 @@ static void le_reset(void)
 	s.le_active = false;
 	s.le_pair = false;
 	s.le_held = false;
+	s.le_n = 0;
 }
 
 static bool group_listened(uint32_t tg, uint32_t now)
@@ -1005,11 +1007,20 @@ static void rx_late_entry(const dmr_burst_t *b, uint32_t now, uint32_t slot)
 	s.le_last_ms = now;
 
 	const dmr_burst_t *from = b;	// the burst whose LC starts the call
+	dmr_burst_t nobody;
 
 	if (!b->lc_valid || !dmr_lc_is_voice(b->lc)) {
-		if (!held)
+		if (held) {
+			from = &s.le_burst;
+		} else if (s.cfg.listen.hear_all && s.le_pair && ++s.le_n >= DMR_CALL_NO_LC_BURSTS) {
+			// Hear all, and still nobody's LC: played all the same, from nobody. Encrypted if a PI header said so
+			nobody = *b;
+			memset(nobody.lc, 0, sizeof nobody.lc);
+			nobody.lc[2] = s.pi_pending && now - s.pi_pending_ms < DMR_CALL_RESUME_MS ? DMR_SVC_PRIVACY : 0;
+			from = &nobody;
+		} else {
 			return;
-		from = &s.le_burst;
+		}
 	}
 	// The call a terminator just ended: its last voice bursts reported after the terminator (the modem's reports come
 	// in batches) are not a new call. HIL 2026-10-10: one bench call counted as two or three, the extra ones without

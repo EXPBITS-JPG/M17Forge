@@ -55,6 +55,7 @@ typedef struct {
 	uint16_t n;			// symbols since the try or the lock
 	uint16_t rest;			// symbols still to leave out (tetra_iq_rest)
 	uint8_t fresh;			// after them: steps until the costs mean something again
+	uint8_t wake;			// after them: steps with the loops pulling harder
 	uint32_t err;			// average cost of a sample, Q12 of the signal's power
 	uint16_t hyp, likely, best_err;	// search: the instant, phase and offset being tried, and the best so far
 	int32_t off;			// the offset kept from the last lock, as om
@@ -69,7 +70,7 @@ bool tetra_iq_open(tetra_iq_t *m, uint32_t rate_hz, const hal_baseband_raw_t *ra
 uint16_t tetra_iq_rx(tetra_iq_t *m, const int16_t *x, uint16_t n, uint8_t *out);
 // The next n symbols aren't needed: while locked they come out as 0, not sure at all, for next to no work, with the
 // carrier's phase and the instant counted on. The detector starts over after them: TETRA_IQ_LEAD more until they are right
-#define TETRA_IQ_LEAD	24u
+#define TETRA_IQ_LEAD	36u
 #define TETRA_IQ_DEPTH	9u		// how old the symbol given out is
 void tetra_iq_rest(tetra_iq_t *m, uint16_t n);
 // As tetra_fm_err_deg: 0 clean, 22 noise

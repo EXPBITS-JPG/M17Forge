@@ -213,13 +213,17 @@ static void test_rx(void)
 	CHECK(b.kind == DMR_BURST_VOICE && b.voice_index == 5 && b.lc_valid && b.lc[0] == 0xA0 && b.lc[8] == 0xA8);
 	CHECK(eng.st.late_entry == 1);
 
-	// A voice LC header with a bad RS goes up flagged, its LC not valid and no call started on its slot; a voice burst
-	// with a bad EMB is delivered, flagged
+	// A voice LC header with a bad RS goes up flagged, its LC not valid; its slot gets the voice access flag only when the
+	// slot type is good (the call may be heard without its LC). A voice burst with a bad EMB is delivered, flagged
 	uint8_t slots = eng.voice_slots;
 	uint32_t crc_errs = eng.st.rx_crc_err, lc_headers = eng.st.rx_lc_header;
+	deframe(rti(0, DMR_BURST_VOICE_LC_HEADER, 3, 0, 0, 0) | (1u << 25) | (1u << 29));
+	CHECK(count_kind(DMR_EV_BURST_RX, &b) == 1 && !b.crc_ok && !b.lc_valid && eng.st.rx_crc_err == ++crc_errs);
+	CHECK(eng.voice_slots == slots);
 	deframe(rti(0, DMR_BURST_VOICE_LC_HEADER, 3, 0, 0, 0) | (1u << 25));
 	CHECK(count_kind(DMR_EV_BURST_RX, &b) == 1 && !b.crc_ok && !b.lc_valid && eng.st.rx_crc_err == ++crc_errs);
-	CHECK(eng.voice_slots == slots && eng.st.rx_lc_header == lc_headers);
+	CHECK(eng.voice_slots == (slots | 1u) && eng.st.rx_lc_header == lc_headers);
+	eng.voice_slots = slots;
 	deframe(rti(3, 0, 3, 0, 1, 0) | (1u << 28));
 	CHECK(count_kind(DMR_EV_BURST_RX, &b) == 1 && !b.crc_ok && eng.st.rx_crc_err == crc_errs + 1);
 

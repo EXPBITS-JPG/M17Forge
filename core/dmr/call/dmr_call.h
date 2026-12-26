@@ -62,6 +62,7 @@ typedef enum {
 #define DMR_SFR_DUALPATH_MS		120	// a burst with a failed frame waits this long for the other copy (90 ms behind)
 
 #define DMR_CALL_OWN_ECHO_MS		700	// through a repeater or an SFR, a call from our own ID this soon after we stopped transmitting is its echo of our call, unless that echo already ended; later, a parrot's playback
+#define DMR_CALL_NO_LC_BURSTS		12	// hear all: a call none of whose LCs came plays after this many voice bursts
 #define DMR_CALL_ALIGN_MS		300	// DMO: reply aligned to a station heard this recently (within the modem's slot memory, 390 ms on the HR_C6000)
 #define DMR_CALL_TX_DONE_GUARD_MS	1500	// tx_done overdue after the last burst: force receive
 #define DMR_CALL_TX_MAX_INFLIGHT	4	// bursts queued ahead of the air at most

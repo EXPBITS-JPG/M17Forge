@@ -143,6 +143,8 @@ static unsigned modulate(const uint8_t *tx, unsigned nbits, const float *amp, co
 }
 
 // One mixer branch (I) of the same signal at 32 kHz, the carrier at off_hz, noise snr_db below it in 16 kHz, a clock ppm off
+static double wander_hz, wander_rate = 2;	// the carrier's: so far to each side, so many times a second
+
 static inline unsigned modulate_raw(const uint8_t *tx, unsigned nbits, int16_t *out, double off_hz, double snr_db, double ppm)
 {
 	static const double step[4] = { M_PI / 4, 3 * M_PI / 4, -M_PI / 4, -3 * M_PI / 4 };
@@ -152,11 +154,11 @@ static inline unsigned modulate_raw(const uint8_t *tx, unsigned nbits, int16_t *
 	for (unsigned i = 0; i < nsym; i++)
 		ph[i] = (i ? ph[i - 1] : 1) + step[tx[2 * i] * 2 + tx[2 * i + 1]];
 	while ((t = 0.3 + no * 18000.0 / 32000.0 * (1 + ppm * 1e-6)) < nsym) {
-		double y = noise * gauss();
+		double y = noise * gauss(), w = wander_hz / wander_rate * (1 - cos(2 * M_PI * wander_rate * t / 18000));
 
 		for (int k = (int)t - SPAN; k <= (int)t + SPAN; k++)
 			if (k >= 0 && k < (int)nsym)
-				y += rrc(t - k) * cos(ph[k] + 2 * M_PI * off_hz * t / 18000);
+				y += rrc(t - k) * cos(ph[k] + w + 2 * M_PI * off_hz * t / 18000);
 		out[no++] = (int16_t)lrint(y * 3000 + 40);	// not quite centered
 	}
 	free(ph);

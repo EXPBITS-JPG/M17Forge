@@ -872,13 +872,16 @@ static void rx_burst(hrc7000_dmr_t *e)
 		case DMR_BURST_VOICE_LC_HEADER:
 			memcpy(b->lc, b->payload, 9);
 			b->lc_valid = trust;
+			// The call's voice follows on this slot: burst A gets the flag too (stock sets it from the call's start).
+			// After an LC that fails its check as well, when the slot type says header: the caller may take the call
+			if (trust || (rti & RTI_GOLAY) == 0) {
+				e->voice_slots |= (uint8_t)(1u << s.chip_slot);
+				e->voice_slot_tick[s.chip_slot] = e->tick;
+			}
 			if (!trust) {
 				break;
 			}
 			e->listen_voice = e->tx_state != TXS_IDLE;
-			// The call's voice follows on this slot: burst A gets the flag too (stock sets it from the call's start)
-			e->voice_slots |= (uint8_t)(1u << s.chip_slot);
-			e->voice_slot_tick[s.chip_slot] = e->tick;
 			e->st.rx_lc_header++;
 			break;
 		case DMR_BURST_TERMINATOR_LC:

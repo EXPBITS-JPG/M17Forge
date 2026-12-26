@@ -39,6 +39,10 @@ A voice LC header or terminator whose RS(12,9) check fails is not taken. With th
 9 LC octets failed among the last four failures (`core/fec/rx_seen.h`): a system that sends every LC that way repeats
 it, and a burst damaged on the air rarely decodes the same twice. The call stack counts those (`rx_lc_taken`).
 
+With hear all on, a call none of whose LCs came (neither a header nor an embedded one) plays from its 13th voice burst
+on (`DMR_CALL_NO_LC_BURSTS`), as talkgroup 0 from ID 0; a PI header heard just before marks it encrypted. PTT doesn't
+reply to it. An LC that comes later names it.
+
 The caller is shown by name when one is known: the channel's talk target and listen list contacts first, then every
 codeplug contact with that ID (group and private IDs are separate name spaces), then, for a private ID, the DMR ID
 database text (callsign and name, cut to the 16-character name field). The radio core keeps the last four answers

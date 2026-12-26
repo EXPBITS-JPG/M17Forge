@@ -16,6 +16,7 @@
 #define LOST_SYMS	400u
 #define SURE_SHIFT	11		// a cost's difference (2^16: the signal's power) to TETRA_SURE's scale
 #define DEPTH		((int)TETRA_IQ_DEPTH)
+#define WAKE		32u		// steps after a rest in which the phase, counted on blindly, is pulled in
 #define STEER		(TETRA_IQ_KEEP - 1u)
 #define INSTANTS	8u
 #define TURNS		8u		// the phase, within the 90 degrees the symbols' grid leaves
@@ -71,7 +72,7 @@ static void try_start(tetra_iq_t *m)
 	m->th = turn * (0x40000000u / TURNS);
 	m->om = om_of_hz(m->off_hz) + m->off + om_of_hz(hz);
 	paths_start(m);
-	m->rest = m->fresh = 0;
+	m->rest = m->fresh = m->wake = 0;
 	m->n = 0;
 	m->err = 0;
 }
@@ -378,8 +379,11 @@ static void steer(tetra_iq_t *m)
 	}
 	turn = turn > 4096 ? 4096 : turn < -4096 ? -4096 : turn;
 	late = late > 8192 ? 8192 : late < -8192 ? -8192 : late;
-	m->th += (uint32_t)(turn * 16700);
-	m->om += turn * (m->locked ? 300 : 670);
+	// 42 ms without looking: a carrier 6 Hz from where it was is a quarter turn away, half way to the next grid
+	m->th += (uint32_t)(turn * (m->wake ? 60000 : 16700));
+	m->om += turn * (m->locked && !m->wake ? 300 : 670);
+	if (m->wake)
+		m->wake--;
 	m->t += late / (m->locked ? 32 : 16);
 }
 
@@ -452,6 +456,7 @@ uint16_t tetra_iq_rx(tetra_iq_t *m, const int16_t *x, uint16_t n, uint8_t *out)
 				if (--m->rest == 0) {
 					paths_start(m);
 					m->fresh = SETTLE;
+					m->wake = WAKE;
 				}
 			}
 			continue;

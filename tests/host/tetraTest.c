@@ -902,6 +902,13 @@ int main(void)
 	receive_rest(-250, 26, -5);
 	receive_rest(0, 20, 2);
 	receive_rest(0, 18, 2);
+	wander_hz = 20;			// the carrier is not where a rest left it
+	receive_rest(-50, 30, 2);
+	receive_rest(-50, 20, 2);
+	wander_hz = 8;
+	wander_rate = 10;
+	receive_rest(-50, 30, 2);
+	wander_hz = 0;
 	printf("tetraTest: %d checks, %d failed\n", checks, failures);
 	return failures ? 1 : 0;
 }
