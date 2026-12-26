@@ -239,6 +239,11 @@ ysfEngineTest: ysfEngineTest.c $(CORE)/ysf/ysf_engine.c $(YSF) $(wildcard $(CORE
 TESTS   += rxAgcTest
 rxAgcTest: rxAgcTest.c $(CORE)/dsp/rx_agc.c $(CORE)/dsp/rx_agc.h
 	$(CC) $(CFLAGS) -I$(ROOT)/hal -Wshadow -o $@ rxAgcTest.c $(CORE)/dsp/rx_agc.c
+# D-STAR's radio side: the reflector commands sent as URCALL
+TESTS   += radioDstarTest
+radioDstarTest: radioDstarTest.c $(CORE)/radio/radio_dstar.c $(CORE)/radio/radio_dstar.h $(wildcard $(CORE)/dstar/*.h)
+	$(CC) $(CFLAGS) -I$(ROOT)/hal -I. -Wshadow -DCONFIG_AIR=1 -DCONFIG_DSTAR=1 -DCONFIG_MBE2400=1 -o $@ radioDstarTest.c $(CORE)/radio/radio_dstar.c
+
 # YSF's radio side: which voice path a call or PTT takes, the half-rate one (made up) or P25's full-rate one (the real)
 YSFRADIO := $(CORE)/radio/radio_ysf.c $(YSF) $(CORE)/p25/p25Voice.c $(CORE)/dsp/rx_agc.c $(MBE) $(FEC)
 TESTS   += radioYsfTest
@@ -421,6 +426,7 @@ run: $(TESTS)
 	./ysfTest | tail -1
 	./ysfEngineTest | tail -1
 	./radioYsfTest
+	./radioDstarTest
 	./rxAgcTest
 	for v in $(VOICE_SETS); do ./imbeVoiceGen --check $(VOICE)/$$v.pcm $(VOICE)/$$v.imbe || exit 1; done
 	./airSoftmodemTest | tail -1
@@ -992,7 +998,7 @@ i18nTestDefault: i18nTest.c $(I18N) $(LANG_H) $(wildcard $(CORE)/ui/*.h $(CORE)/
 # (ui_svc_stub.c) give way to the simulator's.
 UIAPP   := $(UI) $(CORE)/ui/ui_app.c $(CORE)/ui/ui_menus.c $(CORE)/ui/ui_find.c $(CORE)/ui/ui_aprs.c $(CORE)/ui/ui_position.c $(CORE)/ui/ui_gps.c $(CORE)/ui/ui_satellite.c $(CORE)/ui/ui_dual.c $(CORE)/radio/tones.c \
            $(CORE)/codeplug/codeplug_talk.c $(CORE)/codeplug/zone_edit.c $(CORE)/codeplug/zone_shift.c $(CORE)/radio/radio_am.c \
-           $(CORE)/radio/radio_bcast.c $(CORE)/ui/ui_fmradio.c $(CORE)/ui/ui_pager.c $(CORE)/pocsag/pager.c $(CORE)/clock/calendar.c $(CORE)/support/sha256.c $(CORE)/support/image_hash.c \
+           $(CORE)/radio/radio_bcast.c $(CORE)/ui/ui_fmradio.c $(CORE)/ui/ui_pager.c $(CORE)/ui/ui_dstar.c $(CORE)/pocsag/pager.c $(CORE)/clock/calendar.c $(CORE)/support/sha256.c $(CORE)/support/image_hash.c \
            $(CORE)/support/support_info.c sim/ui_sim.c sim/ui_png.c $(CORE)/ui/ui_clock.c $(CORE)/ui/ui_ook.c $(CORE)/ook/ook.c $(CORE)/ook/ook_timer.c $(CORE)/clock/wallclock.c $(CORE)/ui/ui_pano.c $(CORE)/pano/pano.c $(CORE)/ui/ui_sstv.c
 # The About page's data header, as the firmware build makes it (tools/gen_about.py; the STM32F4 list stands in)
 ABOUT_H := out/gen/rfoundry_about.h
@@ -1006,9 +1012,9 @@ TESTS   += uiFlowTestSatellite uiFlowTestYsf uiFlowTestOok
 uiFlowTest: uiFlowTest.c $(UIDEPS)
 	$(CC) $(UIFLAGS) -DCONFIG_P25=1 -DCONFIG_P25_TRUNK=1 -DCONFIG_NXDN=1 -DCONFIG_DPMR=1 -o $@ uiFlowTest.c $(UIAPP) -lz
 
-# The YSF flows (WIRES-X, the channel editor's DG-ID and data type) in a build with YSF
+# The YSF flows (WIRES-X, the channel editor's DG-ID and data type) and D-STAR's reflectors in a build with both
 uiFlowTestYsf: uiFlowTest.c $(UIDEPS)
-	$(CC) $(UIFLAGS) -DCONFIG_P25=1 -DCONFIG_NXDN=1 -DCONFIG_DPMR=1 -DCONFIG_YSF=1 -DCONFIG_HOTSPOT_YSF=1 -DUI_FLOW_YSF=1 -o $@ uiFlowTest.c $(UIAPP) -lz
+	$(CC) $(UIFLAGS) -DCONFIG_P25=1 -DCONFIG_NXDN=1 -DCONFIG_DPMR=1 -DCONFIG_YSF=1 -DCONFIG_DSTAR=1 -DCONFIG_HOTSPOT_YSF=1 -DUI_FLOW_YSF=1 -o $@ uiFlowTest.c $(UIAPP) -lz
 
 # The OOK remotes, their timers and the clock in a build with them
 uiFlowTestOok: uiFlowTest.c $(UIDEPS)

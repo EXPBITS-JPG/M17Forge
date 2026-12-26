@@ -25,7 +25,7 @@ typedef struct {
 	uint8_t tx;		// air_tx_state_t
 	uint16_t fit;		// AIR_FIT_* of the provider, 0: nothing
 	char src[9];		// the call heard now, or the last one (MY)
-	char tx_ur[9];		// where PTT goes (UR)
+	char tx_ur[9];		// where PTT goes (UR); a command waiting for PTT as it is sent
 } radio_dstar_view_t;
 
 #if CONFIG_DSTAR
@@ -52,6 +52,8 @@ bool radio_dstar_running(void);
 // Running without a valid MY callsign (the last PTT's check): PTT is refused for it
 bool radio_dstar_no_call(void);
 void radio_dstar_retuned(void);
+// The next transmission's URCALL is this command (dstar_command.h), 0 the channel's own. Gone once sent, or with the channel
+void radio_dstar_command(uint32_t command);
 bool radio_dstar_poll(radio_dstar_view_t *v);
 #endif
 

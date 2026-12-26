@@ -73,6 +73,7 @@ extern const ui_scr_def_t ui_pano_screen;	// ui_pano.c
 #endif
 #if CONFIG_POCSAG
 extern const ui_scr_def_t ui_pager_screen, ui_pager_set_screen;	// ui_pager.c
+extern const ui_scr_def_t ui_dstar_screen;	// ui_dstar.c
 #endif
 #if CONFIG_FM_RADIO
 extern const ui_scr_def_t ui_fmr_screen, ui_fmr_mems_screen, ui_fmr_mem_screen;	// ui_fmradio.c
@@ -8922,6 +8923,9 @@ static const ui_scr_def_t wx_rooms_screen = {
 const ui_scr_def_t *const ui_scr[SCR_COUNT] = {
 #if CONFIG_YSF
 	[SCR_YSF_WX] = &wx_screen, [SCR_YSF_WX_ROOMS] = &wx_rooms_screen,
+#endif
+#if CONFIG_DSTAR_COMMANDS
+	[SCR_DSTAR] = &ui_dstar_screen,
 #endif
 	[SCR_HOME] = &home_screen, [SCR_QUICK] = &quick_screen, [SCR_HUB] = &hub_screen,
 	[SCR_FIND] = &ui_find_screen, [SCR_ACTIONS] = &actions_screen, [SCR_CONTACTS] = &contacts_screen,

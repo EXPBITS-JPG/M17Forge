@@ -100,6 +100,7 @@
 #include "ui/ui_svc_aprs.h"
 #include "codeplug/codeplug_tag.h"
 #include "radio/radio_am.h"
+#include "dstar/dstar_command.h"
 #if CONFIG_P25
 #include "p25/p25_codeplug.h"
 #include "radio/radio_p25.h"
@@ -1010,6 +1011,12 @@ bool radio_p25_fits(void) { return p25_radio; }
 #if CONFIG_NXDN
 static bool nxdn_radio;		// below: the "nxdn" token
 bool radio_nxdn_fits(void) { return nxdn_radio; }
+bool ui_svc_nxdn_rates(void) { return nxdn_radio; }
+static radio_view_t view;
+void ui_svc_nxdn_rate(bool rate9600)
+{
+	view.nxdn.flags = (uint8_t)((view.nxdn.flags & ~RADIO_NXDN_9600) | (rate9600 ? RADIO_NXDN_9600 : 0u));
+}
 // A stored NXDN channel's set-up (nxdn_codeplug.c): 9600 bit/s, RAN 1, unless the editor saved a block
 bool nxdn_conv_load(uint16_t number, const channel_t *ch, nxdn_conv_cfg_t *out)
 {
@@ -2276,6 +2283,20 @@ bool ui_svc_mode(uint8_t mode)
 	}
 	return true;
 }
+#if CONFIG_DSTAR
+bool radio_dstar_fits(void) { return view.dstar.fit != 0; }
+bool ui_svc_dstar_command(uint32_t command, uint32_t rx_hz)
+{
+	uint8_t ur[8];
+
+	(void)rx_hz;
+	memset(view.dstar.tx_ur, 0, sizeof view.dstar.tx_ur);
+	if (dstar_command_ur(command, ur))
+		memcpy(view.dstar.tx_ur, ur, sizeof ur);
+	changed();
+	return true;
+}
+#endif
 bool ui_svc_hear_all(bool on)
 {
 	to_selected();
@@ -4039,6 +4060,7 @@ static bool run_token(char *t, char *err, size_t len)
 	if (strcmp(t, "dlmode") == 0 && arg != NULL) {	// the debug link sets the mode (DMR_FIELDS): fm, dmr, p25, nxdn or ysf
 		ui_svc_mode(strcmp(arg, "p25") == 0 ? RADIO_MODE_P25 : strcmp(arg, "nxdn") == 0 ? RADIO_MODE_NXDN :
 			    strcmp(arg, "ysf") == 0 ? RADIO_MODE_YSF :
+			    strcmp(arg, "dstar") == 0 ? RADIO_MODE_DSTAR :
 			    strcmp(arg, "dmr") == 0 ? RADIO_MODE_DMR : RADIO_MODE_FM);
 		advance(100);
 		return true;
@@ -4542,6 +4564,13 @@ static bool run_token(char *t, char *err, size_t len)
 		nxdn_radio = true;
 		return true;
 	}
+#if CONFIG_DSTAR
+	if (strcmp(t, "dstar") == 0) {		// this radio sends D-STAR (its reflector tile)
+		view.dstar.flags = RADIO_DSTAR_ON;
+		view.dstar.fit = AIR_FIT_RX | AIR_FIT_TX;
+		return true;
+	}
+#endif
 #if CONFIG_YSF
 	if (strcmp(t, "ysf") == 0) {		// this radio runs YSF (the VFO's YSF, its WIRES-X tile)
 		ysf_radio = true;

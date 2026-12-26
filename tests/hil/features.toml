@@ -455,6 +455,10 @@ switch = "HOTSPOT"
 spec = "docs/spec/mmdvm-protocol.md"
 source = ["core/hotspot", "core/hostlink", "docs/spec/mmdvm-protocol.md"]
 
+[feature.dstar_commands]
+switch = "DSTAR_COMMANDS"
+spec = "docs/spec/dstar.md"
+
 [feature.hotspot_ysf]
 switch = "HOTSPOT_YSF"
 spec = "docs/spec/mmdvm-protocol.md"

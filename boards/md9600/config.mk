@@ -78,6 +78,8 @@ CONFIG_POCSAG ?= y
 # M17Forge: D-STAR DV voice (docs/spec/dstar.md): the VFO's mode tile and D-STAR channels. Runs in P25's idle memory,
 # as M17. NOT YET TRIED ON AIR (host tests only)
 CONFIG_DSTAR ?= y
+# No room in the full image for the reflector page; a D-STAR channel's URCALL can hold the command (dstar.md 2.1)
+CONFIG_DSTAR_COMMANDS ?= $(if $(VARIANT),$(CONFIG_DSTAR),n)
 # M17Forge: YSF voice (docs/spec/ysf.md): DN and V/D mode 1 through the DMR vocoder, the VFO's mode tile and YSF
 # channels. Runs in P25's idle memory. NOT YET TRIED ON AIR (host tests only)
 CONFIG_YSF ?= y

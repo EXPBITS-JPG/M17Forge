@@ -9045,13 +9045,12 @@ static void restore_vfo(radio_sm_t *sm, const settings_t *st, uint8_t idx)
 	} else if (sm->vfo_ch.mode != v.mode) {
 		sm->view.vfo_drop = (uint8_t)(v.mode + 1u);	// the debug link's vfo_drop: why the VFO came back changed
 	}
-#if CONFIG_DPMR
-	radio_nxdn_settings_t ns;	// the NXDN settings are the VFOs' both: dPMR or NXDN as last chosen
+#if CONFIG_NXDN
+	radio_nxdn_settings_t ns;	// the NXDN settings are the VFOs' both: the rate, and dPMR or NXDN, as last chosen
 	radio_nxdn_settings(&ns);
-	if (ns.dpmr != settings_vfo_dpmr(st)) {
-		ns.dpmr = settings_vfo_dpmr(st);
-		radio_nxdn_set_settings(&ns);
-	}
+	ns.rate9600 = !settings_vfo_nxdn_4800(st);
+	ns.dpmr = CONFIG_DPMR && settings_vfo_dpmr(st);
+	radio_nxdn_set_settings(&ns);
 #endif
 	sm->vfo_ch.bw = v.bw == RADIO_BW_25K ? RADIO_BW_25K : RADIO_BW_12K5;
 	sm->vfo_ch.power = v.power < board.power_count ? v.power : CODEPLUG_POWER_DEFAULT;
@@ -9198,10 +9197,13 @@ static void persist(radio_sm_t *sm, uint32_t now_ms)
 		st->channel = pos < z->count ? z->channels[pos] : 0;
 	}
 	persist_vfo(sm, st, sm->vfo_idx);
-#if CONFIG_DPMR
+#if CONFIG_NXDN
 	radio_nxdn_settings_t ns;
 	radio_nxdn_settings(&ns);
-	settings_set_vfo_dpmr(st, ns.dpmr);	// the VFO's NXDN or dPMR (restore_vfo)
+	settings_set_vfo_nxdn_4800(st, !ns.rate9600);	// the VFO's NXDN rate, and NXDN or dPMR (restore_vfo)
+#if CONFIG_DPMR
+	settings_set_vfo_dpmr(st, ns.dpmr);
+#endif
 #endif
 	if (sm->squelch_save) {
 		st->squelch = sm->base_squelch;
@@ -10866,10 +10868,7 @@ static void nxdn_set_request(radio_sm_t *sm, uint32_t now_ms)
 	}
 	radio_nxdn_poll(&sm->view.nxdn);	// the settings in the view now, running or not
 	changed(sm);
-	(void)now_ms;
-#if CONFIG_DPMR
-	persist(sm, now_ms);	// NXDN or dPMR kept for the VFO
-#endif
+	persist(sm, now_ms);	// the rate, and NXDN or dPMR, kept for the VFO
 }
 #endif
 
@@ -10990,6 +10989,15 @@ void radio_sm_request(radio_sm_t *sm, const radio_req_t *req, uint32_t now_ms)
 #if CONFIG_POCSAG
 	case RREQ_PAGER: pager_tune(sm, (uint32_t)req->arg, busy, now_ms); break;
 	case RREQ_POCSAG_PAGE: pocsag_page_request(sm, req, busy, now_ms); break;
+#endif
+#if CONFIG_DSTAR_COMMANDS
+	case RREQ_DSTAR_CMD:
+		if (dstar_now(sm) && req->arg2 == sm->view.ch.rx_hz) {
+			radio_dstar_command((uint32_t)req->arg);
+			(void)radio_dstar_poll(&sm->view.dstar);
+			changed(sm);
+		}
+		break;
 #endif
 #if CONFIG_YSF
 	case RREQ_YSF_WX: ysf_wx_req(sm, req, busy, now_ms); break;

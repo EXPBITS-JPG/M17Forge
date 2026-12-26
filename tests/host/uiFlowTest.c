@@ -124,7 +124,26 @@ static const flow_t flows_ook[] = {
 #pragma GCC diagnostic ignored "-Wunused-const-variable"
 // YSF (uiFlowTestYsf, CONFIG_YSF): Quick tile 3 opens WIRES-X; the channel editor's DG-ID and data type. Its own
 // build: the callsign group, last in Settings, moves what the other flows reach with Up
+#define DSTAR_OPEN	"dstar dlmode:dstar quick 3 "
 static const flow_t flows_ysf[] = {
+	{ "D-STAR: Quick tile 3 opens the reflector page", "dstar dlmode:dstar", "quick 3",
+	  "screen=dstar shows=Link shows=REF001_A", 2, false },
+	{ "D-STAR: no reflector tile where the radio can't send", "dlmode:dstar", "quick 3",
+	  "screen=quick toast=Reflectors:_not_while_a_hotspot_or_RX_only", 2, false },
+	{ "D-STAR reflector: network, number and module", DSTAR_OPEN, "down ok ok down 3 0 down 3 3 3",
+	  "shows=DCS030_F", 10, false },
+	{ "D-STAR reflector: a digit typed is taken back", DSTAR_OPEN "down down", "4 2 back 5 down up",
+	  "shows=REF045_A", 6, false },
+	{ "D-STAR: Link waits for PTT", DSTAR_OPEN "down down 0 3 0 down 2 2 2 up up up", "ok wait:4000",
+	  "screen=home shows=REF030CL", 1, false },
+	{ "D-STAR: Unlink waits for PTT", DSTAR_OPEN, "down down down down ok", "screen=home toast=Press_PTT_to_send_it", 5, false },
+	{ "D-STAR: the command on Home until PTT", DSTAR_OPEN "down down down down ok", "wait:4000", "screen=home shows=UNLINK", 0, false },
+	{ "D-STAR: Call CQ again takes the command back", DSTAR_OPEN "ok quick 3", "up ok",
+	  "screen=home shows=CQCQCQ hides=REF001AL", 2, false },
+	{ "NXDN VFO: 4800 bit/s from Quick", "nxdn dlvfo:433500000 dlmode:nxdn", "quick 8",
+	  "toast=NXDN:_4800_bit/s shows=4800", 2, false },
+	{ "NXDN VFO: 9600 again", "nxdn dlvfo:433500000 dlmode:nxdn quick 8", "8",
+	  "toast=NXDN:_9600_bit/s shows=9600", 1, false },
 	{ "YSF: Quick tile 3 opens WIRES-X", "ysf dlmode:ysf", "quick 3", "screen=wiresx shows=Find_node", 2, false },
 	{ "YSF: no WIRES-X tile where the radio can't send", "dlmode:ysf", "quick 3",
 	  "screen=quick toast=WIRES-X:_not_while_a_hotspot_or_RX_only", 2, false },

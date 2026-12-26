@@ -561,6 +561,11 @@ bool ui_svc_m17_set_call(bool dst, const char *cs);
 bool ui_svc_ysf_wx(uint8_t command, uint32_t room, uint32_t rx_hz);
 void ui_svc_ysf_wx_info(radio_ysf_wx_view_t *out);
 bool ui_svc_ysf_wx_room(uint8_t i, ysf_wx_room_t *out);
+// The VFO's NXDN rate (CONFIG_NXDN): does the radio run both, and choose one
+bool ui_svc_nxdn_rates(void);
+void ui_svc_nxdn_rate(bool rate9600);
+// D-STAR (CONFIG_DSTAR_COMMANDS): the next transmission on rx_hz carries this command as URCALL (dstar_command.h; 0 none)
+bool ui_svc_dstar_command(uint32_t command, uint32_t rx_hz);
 // The digital voice modes' callsign (radio_callsign.h): Settings > its group, named by the modes that use it. Without
 // M17, ui_svc_m17_call and ui_svc_m17_set_call reach it (dst false only)
 #define UI_CALLSIGN_MENU	(CONFIG_M17 || CONFIG_DSTAR || CONFIG_YSF)

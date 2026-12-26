@@ -151,6 +151,8 @@ enum {
 	QT_TO_VFO,		// on a channel, in place of QT_MODE: copy the channel to the VFO
 	QT_SPLIT,		// in the VFO, in place of QT_MONITOR (FM) / QT_PRIVACY (DMR): the TX frequency or offset
 	QT_YSF_WX,		// in YSF, in place of QT_TONE: the WIRES-X screen
+	QT_NXDN_RATE,		// in the NXDN VFO, in place of QT_BANDWIDTH: 4800 or 9600 bit/s
+	QT_DSTAR,		// in D-STAR, in place of QT_TONE: the reflector screen
 
 };
 // The tile kind at position 0..8 (keys 1..9) for this channel or the VFO

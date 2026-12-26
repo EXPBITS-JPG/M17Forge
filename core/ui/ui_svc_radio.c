@@ -648,6 +648,29 @@ bool ui_svc_m17_set_call(bool dst, const char *cs)
 }
 #endif
 
+#if CONFIG_NXDN
+bool ui_svc_nxdn_rates(void)
+{
+	return radio_nxdn_fit(false) != 0 && radio_nxdn_fit(true) != 0;
+}
+
+void ui_svc_nxdn_rate(bool rate9600)
+{
+	radio_nxdn_settings_t n;
+
+	radio_nxdn_settings(&n);
+	n.rate9600 = rate9600;
+	radio_req_nxdn_settings(&n);
+}
+#endif
+
+#if CONFIG_DSTAR_COMMANDS
+bool ui_svc_dstar_command(uint32_t command, uint32_t rx_hz)
+{
+	return radio_req_dstar_command(command, rx_hz);
+}
+#endif
+
 #if CONFIG_YSF
 bool ui_svc_ysf_wx(uint8_t command, uint32_t room, uint32_t rx_hz)
 {

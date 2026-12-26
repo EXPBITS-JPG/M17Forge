@@ -1664,6 +1664,12 @@ static void quick_unavailable(uint8_t kind)
 #if CONFIG_YSF
 	case QT_YSF_WX: ui_toast(TR(QUICK_WHY_NO_WIRES_X, "WIRES-X: not while a hotspot or RX only")); break;
 #endif
+#if CONFIG_NXDN
+	case QT_NXDN_RATE: ui_toast(TR(QUICK_WHY_NXDN_ONE_RATE, "NXDN: one rate on this radio")); break;
+#endif
+#if CONFIG_DSTAR_COMMANDS
+	case QT_DSTAR: ui_toast(TR(QUICK_WHY_NO_REFLECTOR, "Reflectors: not while a hotspot or RX only")); break;
+#endif
 	case QT_SCAN: ui_toast(TR(WHY_SCAN_NOT_IN_BUILD, "Scan: not in this build")); break;
 	case QT_MODE: ui_toast(TR(WHY_VFO_ONE_MODE_IN_BUILD, "VFO: one mode in this build")); break;
 	case QT_TO_VFO: ui_toast(TR(WHY_VFO_NOT_IN_BUILD, "VFO: not in this build")); break;
@@ -1879,6 +1885,20 @@ static void quick_activate(int tile)
 	case QT_YSF_WX:
 		ui_push(SCR_YSF_WX, 0);
 		break;
+#endif
+#if CONFIG_DSTAR_COMMANDS
+	case QT_DSTAR:
+		ui_push(SCR_DSTAR, 0);
+		break;
+#endif
+#if CONFIG_NXDN
+	case QT_NXDN_RATE: {
+		bool fast = (view->nxdn.flags & RADIO_NXDN_9600) == 0;
+
+		ui_svc_nxdn_rate(fast);
+		ui_toast(fast ? "NXDN: 9600 bit/s" : "NXDN: 4800 bit/s");
+		break;
+	}
 #endif
 	case QT_POWER:
 		// A value tile over every level the board has: Up / Down one level, a digit that level, OK or * closes

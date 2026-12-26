@@ -49,7 +49,7 @@ typedef struct {
 	uint32_t vfo_tx_hz;
 	uint32_t vfo_step_hz;		// 0 = auto, the width's (radio_req_vfo_step_size)
 	uint8_t vfo_mode;		// radio_mode_t in bits 0-3; bits 4-7: the VFO's talk target ID bits 8-11 (see below)
-	uint8_t vfo_bw;			// radio_bw_t in bits 0-3; bits 4-7: the talk target ID bits 12-15 (see below)
+	uint8_t vfo_bw;			// radio_bw_t in bits 0-2; bit 3: NXDN at 4800 bit/s; bits 4-7: the talk target ID bits 12-15 (see below)
 	uint8_t vfo_power;		// board power level, SETTINGS_UNSET8 = default
 	uint8_t vfo_cc;			// DMR color code in bits 0-3; bits 4-7: the VFO's talk target ID bits 16-19 (see below)
 	uint8_t vfo_ts;			// DMR timeslot 1 / 2 in bits 0-1; the rest holds the talk target (see below)
@@ -310,7 +310,7 @@ static inline bool settings_zs_accept(const settings_t *s) { return settings_zs_
 // A VFO's mode byte for FM received the band's other way (channel_t.alt_rx); a build without it reads its default mode
 #define SETTINGS_VFO_FM_ALT	0x0Fu
 static inline uint8_t settings_vfo_mode(const settings_t *s) { return s->vfo_mode & 0x0Fu; }
-static inline uint8_t settings_vfo_bw(const settings_t *s) { return s->vfo_bw & 0x0Fu; }
+static inline uint8_t settings_vfo_bw(const settings_t *s) { return s->vfo_bw & 0x07u; }
 static inline uint8_t settings_vfo_cc(const settings_t *s) { return s->vfo_cc & 0x0Fu; }
 static inline uint8_t settings_vfo_ts(const settings_t *s) { return (s->vfo_ts & 3u) == 2u ? 2u : 1u; }
 static inline uint32_t settings_vfo_talk_id(const settings_t *s)
@@ -323,7 +323,7 @@ static inline bool settings_vfo_talk_private(const settings_t *s) { return (s->v
 static inline void settings_set_vfo_mode_bw(settings_t *s, uint8_t mode, uint8_t bw)
 {
 	s->vfo_mode = (uint8_t)((s->vfo_mode & 0xF0u) | (mode & 0x0Fu));
-	s->vfo_bw = (uint8_t)((s->vfo_bw & 0xF0u) | (bw & 0x0Fu));
+	s->vfo_bw = (uint8_t)((s->vfo_bw & 0xF8u) | (bw & 0x07u));
 }
 static inline void settings_set_vfo_cc_ts(settings_t *s, uint8_t cc, uint8_t ts)
 {
@@ -343,6 +343,12 @@ static inline bool settings_vfo_dpmr(const settings_t *s) { return (s->vfo_ts & 
 static inline void settings_set_vfo_dpmr(settings_t *s, bool on)
 {
 	s->vfo_ts = (uint8_t)(on ? s->vfo_ts | 0x40u : s->vfo_ts & ~0x40u);
+}
+// ... and their rate, 4800 bit/s, in vfo_bw bit 3 (0 in an older record: 9600; an older firmware reads 12.5 kHz)
+static inline bool settings_vfo_nxdn_4800(const settings_t *s) { return (s->vfo_bw & 0x08u) != 0; }
+static inline void settings_set_vfo_nxdn_4800(settings_t *s, bool on)
+{
+	s->vfo_bw = (uint8_t)(on ? s->vfo_bw | 0x08u : s->vfo_bw & ~0x08u);
 }
 
 // settings_t.aprs_cp_freq once a record without a frequency was seen: a frequency a CPS writes there later is a change,

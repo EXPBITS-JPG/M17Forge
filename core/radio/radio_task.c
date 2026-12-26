@@ -888,6 +888,15 @@ bool radio_req_pocsag_page(uint32_t ric, const char *text, uint32_t rx_hz)
 }
 #endif
 
+#if CONFIG_DSTAR_COMMANDS
+bool radio_req_dstar_command(uint32_t command, uint32_t rx_hz)
+{
+	radio_req_t req = { .type = RREQ_DSTAR_CMD, .arg = (int32_t)command, .arg2 = rx_hz };
+
+	return requests != NULL && send(&req, pdMS_TO_TICKS(50));
+}
+#endif
+
 #if CONFIG_YSF
 bool radio_req_ysf_wx(uint8_t command, uint32_t room, uint32_t rx_hz)
 {

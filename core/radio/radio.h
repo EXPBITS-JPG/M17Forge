@@ -777,6 +777,11 @@ void radio_req_app_rx(uint32_t hz);	// CONFIG_APPS: the open app's own frequency
 // be queued; refused later (another channel, busy, TX not allowed) nothing goes out
 bool radio_req_pocsag_page(uint32_t ric, const char *text, uint32_t rx_hz);
 #endif
+#if CONFIG_DSTAR_COMMANDS
+// The next transmission on the D-STAR channel tuned to rx_hz carries a command for the repeater's or hotspot's gateway
+// as its URCALL (dstar_command.h; 0 takes it back). Once: then the channel's own again
+bool radio_req_dstar_command(uint32_t command, uint32_t rx_hz);
+#endif
 #if CONFIG_YSF
 // WIRES-X: send command (YSF_WX_*, room for a link, the 1-based start for a list) to the node on the YSF channel tuned to rx_hz, as a data burst of
 // the radio's own; its answer comes in the view (ysf.wx_state) and here. False: the request couldn't be posted

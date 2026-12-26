@@ -216,6 +216,7 @@ typedef enum {
 	RREQ_PAGER,		// the pager (CONFIG_POCSAG, radio_req_pager): arg its frequency in Hz, 0 = end
 	RREQ_POCSAG_PAGE,	// arg: the RIC, arg2: the channel's RX frequency; the text staged (radio_pocsag_set_text)
 	RREQ_YSF_WX,		// arg: the WIRES-X command | room << 8, arg2: the channel's RX frequency
+	RREQ_DSTAR_CMD,		// arg: the next transmission's URCALL (dstar_command.h), arg2: the channel's RX frequency
 #if CONFIG_RADIO_DETOUR
 	RREQ_DETOUR,		// a detour: arg RADIO_DETOUR_MARK (arg2: backstop ms) or _RETURN
 #endif

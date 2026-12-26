@@ -209,12 +209,12 @@ msgctxt "FT8_HINT"
 msgid "OK frequency  # log"
 msgstr "OK 频率  # 记录"
 
-#: apps/ssb.c core/ui/ui_fmradio.c core/ui/ui_menus.c core/ui/ui_ook.c core/ui/ui_tetra.c
+#: apps/ssb.c apps/sstv.c core/ui/ui_fmradio.c core/ui/ui_menus.c core/ui/ui_ook.c core/ui/ui_tetra.c
 msgctxt "TOAST_SAVED"
 msgid "Saved"
 msgstr "已保存"
 
-#: apps/ssb.c core/ui/ui_fmradio.c
+#: apps/ssb.c apps/sstv.c core/ui/ui_fmradio.c
 msgctxt "FMR_TOAST_NOT_SAVED"
 msgid "Not saved"
 msgstr "未保存"
@@ -773,6 +773,16 @@ msgstr "加密：本版本无"
 msgctxt "QUICK_WHY_NO_WIRES_X"
 msgid "WIRES-X: not while a hotspot or RX only"
 msgstr "WIRES-X：热点或仅接收时不可用"
+
+#: core/ui/ui_app.c
+msgctxt "QUICK_WHY_NXDN_ONE_RATE"
+msgid "NXDN: one rate on this radio"
+msgstr "NXDN：本机仅一种速率"
+
+#: core/ui/ui_app.c
+msgctxt "QUICK_WHY_NO_REFLECTOR"
+msgid "Reflectors: not while a hotspot or RX only"
+msgstr "D-STAR 连接：热点或仅接收时不可用"
 
 #: core/ui/ui_app.c
 msgctxt "WHY_VFO_ONE_MODE_IN_BUILD"
@@ -1428,6 +1438,66 @@ msgstr "时间"
 msgctxt "OOK_HINT_EDIT"
 msgid "OK change  Back"
 msgstr "OK修改  返回"
+
+#: core/ui/ui_dstar.c
+msgctxt "DSTAR_ROW_LINK"
+msgid "Link"
+msgstr "连接"
+
+#: core/ui/ui_dstar.c
+msgctxt "DSTAR_ROW_KIND"
+msgid "Network"
+msgstr "网络"
+
+#: core/ui/ui_dstar.c
+msgctxt "DSTAR_ROW_NUMBER"
+msgid "Number"
+msgstr "编号"
+
+#: core/ui/ui_dstar.c
+msgctxt "DSTAR_ROW_MODULE"
+msgid "Module"
+msgstr "模组"
+
+#: core/ui/ui_dstar.c
+msgctxt "DSTAR_ROW_UNLINK"
+msgid "Unlink"
+msgstr "断开"
+
+#: core/ui/ui_dstar.c
+msgctxt "DSTAR_ROW_INFO"
+msgid "Ask the link"
+msgstr "查询连接"
+
+#: core/ui/ui_dstar.c
+msgctxt "DSTAR_ROW_ECHO"
+msgid "Echo test"
+msgstr "回声测试"
+
+#: core/ui/ui_dstar.c
+msgctxt "DSTAR_ROW_CQ"
+msgid "Call CQ again"
+msgstr "恢复 CQ"
+
+#: core/ui/ui_dstar.c core/ui/ui_ook.c core/ui/ui_pager.c core/ui/ui_tetra.c
+msgctxt "OOK_WHY_BUSY"
+msgid "Busy saving: try again"
+msgstr "正在保存：请重试"
+
+#: core/ui/ui_dstar.c
+msgctxt "DSTAR_TOAST_PTT"
+msgid "Press PTT to send it"
+msgstr "按 PTT 发送"
+
+#: core/ui/ui_dstar.c
+msgctxt "DSTAR_TITLE"
+msgid "Reflector"
+msgstr "D-STAR 连接"
+
+#: core/ui/ui_dstar.c
+msgctxt "DSTAR_HINT"
+msgid "OK choose  Back"
+msgstr "OK 选择  返回"
 
 #: core/ui/ui_dual.c core/ui/ui_screens.c
 msgctxt "HOME_CHIP_AIR_BAND_AM"
@@ -2829,7 +2899,7 @@ msgctxt "LABEL_MODE"
 msgid "Mode"
 msgstr "模式"
 
-#: core/ui/ui_menus.c
+#: core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "CHAN_LABEL_RATE"
 msgid "Rate"
 msgstr "速率"
@@ -5429,11 +5499,6 @@ msgctxt "OOK_WHY_FOREIGN"
 msgid "Another firmware's codeplug: not saved"
 msgstr "其他固件的码表：未保存"
 
-#: core/ui/ui_ook.c core/ui/ui_pager.c core/ui/ui_tetra.c
-msgctxt "OOK_WHY_BUSY"
-msgid "Busy saving: try again"
-msgstr "正在保存：请重试"
-
 #: core/ui/ui_ook.c
 msgctxt "OOK_WHY_NO_BOARD"
 msgid "This radio can't send OOK"
@@ -6725,6 +6790,11 @@ msgid "{TX freq|TXFreq}"
 msgstr "{发射频率|发频}"
 
 #: core/ui/ui_screens.c
+msgctxt "QUICK_LABEL_REFLECTOR"
+msgid "{Reflector|Refl}"
+msgstr "{连接网络|连接}"
+
+#: core/ui/ui_screens.c
 msgctxt "QUICK_LABEL_TONE_TX"
 msgid "Tone TX"
 msgstr "发射亚音"
@@ -6743,6 +6813,11 @@ msgstr "复制"
 msgctxt "QUICK_VALUE_ROOMS"
 msgid "Rooms"
 msgstr "聊天室"
+
+#: core/ui/ui_screens.c
+msgctxt "QUICK_VALUE_LINK"
+msgid "Link"
+msgstr "连接"
 
 #: core/ui/ui_screens.c
 msgctxt "QUICK_HINT_SPLIT"

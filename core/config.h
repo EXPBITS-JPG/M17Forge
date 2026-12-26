@@ -400,6 +400,10 @@
 #ifndef CONFIG_DSTAR
 #define CONFIG_DSTAR			0
 #endif
+// D-STAR reflectors linked and unlinked from the radio (core/ui/ui_dstar.c); needs CONFIG_DSTAR
+#ifndef CONFIG_DSTAR_COMMANDS
+#define CONFIG_DSTAR_COMMANDS		CONFIG_DSTAR
+#endif
 // YSF conventional voice (core/ysf, docs/spec/ysf.md); runs on the air interface, its voice through the DMR vocoder
 #ifndef CONFIG_YSF
 #define CONFIG_YSF			0
@@ -598,6 +602,9 @@
 #endif
 #if (CONFIG_SFR_DUALPATH_RX || CONFIG_SFR_CWID) && !CONFIG_SFR
 #error "CONFIG_SFR_DUALPATH_RX and CONFIG_SFR_CWID need CONFIG_SFR"
+#endif
+#if CONFIG_DSTAR_COMMANDS && !CONFIG_DSTAR
+#error "CONFIG_DSTAR_COMMANDS needs CONFIG_DSTAR"
 #endif
 #if CONFIG_HOTSPOT_YSF && !(CONFIG_HOTSPOT && CONFIG_YSF)
 #error "CONFIG_HOTSPOT_YSF needs CONFIG_HOTSPOT and CONFIG_YSF"

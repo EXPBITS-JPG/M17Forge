@@ -455,8 +455,10 @@ is NXDN conventional voice at 9600 bit/s (12.5 kHz) or 4800 bit/s (6.25 kHz), th
 - It hears clear voice calls on every radio access number (RAN), to every group. Encrypted calls stay silent.
 - PTT sends a voice call to group 1 with RAN 1 at 9600 bit/s, as unit 1 until a computer sets another ID.
 - Home shows "NXDN", what PTT calls ("TG 1"), the RAN sent and the rate ("RAN 1 9600"). During a call it shows who
-  calls and where, or why the call isn't played. FM's tone and width tiles say "FM only: this is NXDN".
-- The rate, the RANs, the unit ID and the group can be changed only from a computer for now
+  calls and where, or why the call isn't played. FM's tone tile says "FM only: this is NXDN".
+- **\***, **8** (**Rate**) switches between 9600 and 4800 bit/s, and the VFO keeps it. Most amateur NXDN and MMDVM
+  hotspots use 4800. A radio with one rate only says so.
+- The RANs, the unit ID and the group can be changed only from a computer for now
   (`rfoundry_debug.py radio nxdn`), and the change lasts until the radio is switched off.
 - Some radios only transmit NXDN or only receive it ([feature matrix](../feature-matrix.md)). One that only receives
   says "This mode: receive only" on PTT.
@@ -530,6 +532,13 @@ D-STAR DV voice on radios with `CONFIG_DSTAR` ([Radio reference](23-radios.md)).
 - **Another hotspot or a repeater**: make a D-STAR channel in the web codeplug editor with **RPT1** the hotspot's callsign and
   module (for example `N0CALL B`) and **RPT2** its gateway (`N0CALL G`). **URCALL** blank calls CQCQCQ; `E` asks the
   hotspot for an echo.
+- **Reflectors**: in D-STAR, **\*** (quick settings) **> 3 Reflector** links the repeater or hotspot you use to a
+  reflector. Choose the **Network** (REF, XRF, DCS, XLX), type the **Number** and the **Module**'s letter, then **OK** on
+  **Link**. Home shows the command (`REF030CL`) in the place of CQCQCQ: press **PTT** for a second to send it. The next
+  PTT calls CQCQCQ, or the channel's URCALL, again. **Unlink**, **Ask the link** and **Echo test** go out the same way;
+  **Call CQ again** takes back a command you didn't send, and so does changing the channel. The answer is the gateway's
+  voice. The radio keeps the last reflector you linked. A firmware without room for the page ([Radio
+  reference](23-radios.md)) can link with a channel whose **URCALL** is the command. Not tried on air yet.
 - **Receive**: the caller's callsign shows on the call line.
 - **Your voice**: **Settings > M17 / D-STAR / YSF > D-STAR treble** (on by default) lifts the highs and trims the
   lows, for a radio held close to the mouth, which otherwise sounds muffled. Turn it off if you talk from further away

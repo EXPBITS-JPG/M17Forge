@@ -57,6 +57,20 @@ gateway (`N0CALL  G`); it logs any other as a "non repeater RF header" and drops
 user's own hotspot under their callsign, module B, the usual setup; a radio in simplex plays such a header the same.
 A hotspot under another callsign or module, or a repeater, needs a D-STAR channel.
 
+### 2.1 Gateway commands
+
+`core/dstar/dstar_command.h` makes the URCALLs a gateway acts on; `radio_req_dstar_command` puts one in the header of
+the next transmission on the channel, once, and the channel's UR comes back when it ends. A key-up that is refused
+keeps it; a new channel or frequency drops it.
+
+| Command | UR |
+|---|---|
+| Link | the reflector (`REF`, `XRF`, `DCS` or `XLX` and three digits), its module, `L`: `REF030CL` |
+| Unlink, information, echo | seven spaces and `U`, `I`, `E` |
+
+The screen is `core/ui/ui_dstar.c` (Quick tile 3 in D-STAR). Tests: `radioDstarTest`, `uiFlowTestYsf`. Not tried against a
+gateway yet.
+
 ## 3. Channel
 
 Kind 9 ([channel-modes.md](channel-modes.md)). The parameter block is UR, RPT1 and RPT2, eight ASCII characters each.

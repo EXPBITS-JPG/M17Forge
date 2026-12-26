@@ -13,6 +13,7 @@
 #include "radio/radio_callsign.h"
 #include "hal_time.h"
 #include "dstar/dstar_codeplug.h"
+#include "dstar/dstar_command.h"
 #include "radio/radio_bands.h"
 #include "radio/radio_air_mem.h"	// the memory it runs in, taking turns with the other air modes
 
@@ -23,6 +24,8 @@
 static radio_dstar_mem_t *mem;		// while running
 static bool src_ok;			// MY is a callsign
 static bool own_route;			// RPT1/RPT2 follow MY (the user's own hotspot)
+static uint8_t own_ur[8];		// the channel's UR, back after a command
+static uint8_t command;			// radio_dstar_command: 0 none, 1 waiting for PTT, 2 on its way
 
 void radio_dstar_init(const hal_audio_t *audio)
 {
@@ -107,7 +110,18 @@ static void header_load(dstar_header_t *header, const channel_t *ch, uint16_t nu
 		memset(header->suffix, ' ', sizeof header->suffix);
 	}
 	own_route = !(header->flags[0] & DSTAR_FLAG_REPEATER);
+	memcpy(own_ur, header->ur, sizeof own_ur);
+	command = 0;
 	load_my(header);
+}
+
+void radio_dstar_command(uint32_t c)
+{
+	if (mem == NULL || command == 2u)
+		return;
+	command = dstar_command_ur(c, mem->header.ur) ? 1u : 0u;
+	if (!command)
+		memcpy(mem->header.ur, own_ur, sizeof own_ur);
 }
 
 static radio_dstar_mem_t *mem_get(void)
@@ -227,6 +241,8 @@ static bool d_tx_prepare(void)
 	air_session_tx_preamble(&mem->eng.session, DSTAR_IDLE_DIBITS, DSTAR_PREAMBLE_MS);
 	if (!dstar_engine_prime(&mem->eng, &mem->header))
 		return false;
+	if (command)
+		command = 2u;
 	dstarVoiceTx(true);	// the encoder runs from the preamble on: the first frames are ready when asked
 	return true;
 }
@@ -262,6 +278,10 @@ static void d_tx_clear(void)
 	if (mem != NULL) {
 		dstarVoiceTx(false);
 		air_session_tx_clear(&mem->eng.session);
+		if (command == 2u) {
+			command = 0;
+			memcpy(mem->header.ur, own_ur, sizeof own_ur);
+		}
 	}
 }
 

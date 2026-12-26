@@ -207,12 +207,12 @@ msgctxt "FT8_HINT"
 msgid "OK frequency  # log"
 msgstr "OK frecuencia  # log"
 
-#: apps/ssb.c core/ui/ui_fmradio.c core/ui/ui_menus.c core/ui/ui_ook.c core/ui/ui_tetra.c
+#: apps/ssb.c apps/sstv.c core/ui/ui_fmradio.c core/ui/ui_menus.c core/ui/ui_ook.c core/ui/ui_tetra.c
 msgctxt "TOAST_SAVED"
 msgid "Saved"
 msgstr "Guardado"
 
-#: apps/ssb.c core/ui/ui_fmradio.c
+#: apps/ssb.c apps/sstv.c core/ui/ui_fmradio.c
 msgctxt "FMR_TOAST_NOT_SAVED"
 msgid "Not saved"
 msgstr "No guardado"
@@ -771,6 +771,16 @@ msgstr "Privacidad: no disponible"
 msgctxt "QUICK_WHY_NO_WIRES_X"
 msgid "WIRES-X: not while a hotspot or RX only"
 msgstr "WIRES-X: no con hotspot ni solo RX"
+
+#: core/ui/ui_app.c
+msgctxt "QUICK_WHY_NXDN_ONE_RATE"
+msgid "NXDN: one rate on this radio"
+msgstr "NXDN: una sola velocidad en esta radio"
+
+#: core/ui/ui_app.c
+msgctxt "QUICK_WHY_NO_REFLECTOR"
+msgid "Reflectors: not while a hotspot or RX only"
+msgstr "Reflectores: no con hotspot ni solo RX"
 
 #: core/ui/ui_app.c
 msgctxt "WHY_VFO_ONE_MODE_IN_BUILD"
@@ -1426,6 +1436,66 @@ msgstr "Reloj"
 msgctxt "OOK_HINT_EDIT"
 msgid "OK change  Back"
 msgstr "OK cambiar  Atrás"
+
+#: core/ui/ui_dstar.c
+msgctxt "DSTAR_ROW_LINK"
+msgid "Link"
+msgstr "Enlazar"
+
+#: core/ui/ui_dstar.c
+msgctxt "DSTAR_ROW_KIND"
+msgid "Network"
+msgstr "Red"
+
+#: core/ui/ui_dstar.c
+msgctxt "DSTAR_ROW_NUMBER"
+msgid "Number"
+msgstr "Número"
+
+#: core/ui/ui_dstar.c
+msgctxt "DSTAR_ROW_MODULE"
+msgid "Module"
+msgstr "Módulo"
+
+#: core/ui/ui_dstar.c
+msgctxt "DSTAR_ROW_UNLINK"
+msgid "Unlink"
+msgstr "Desenlazar"
+
+#: core/ui/ui_dstar.c
+msgctxt "DSTAR_ROW_INFO"
+msgid "Ask the link"
+msgstr "Preguntar enlace"
+
+#: core/ui/ui_dstar.c
+msgctxt "DSTAR_ROW_ECHO"
+msgid "Echo test"
+msgstr "Prueba de eco"
+
+#: core/ui/ui_dstar.c
+msgctxt "DSTAR_ROW_CQ"
+msgid "Call CQ again"
+msgstr "Volver a CQ"
+
+#: core/ui/ui_dstar.c core/ui/ui_ook.c core/ui/ui_pager.c core/ui/ui_tetra.c
+msgctxt "OOK_WHY_BUSY"
+msgid "Busy saving: try again"
+msgstr "Guardando: reintenta"
+
+#: core/ui/ui_dstar.c
+msgctxt "DSTAR_TOAST_PTT"
+msgid "Press PTT to send it"
+msgstr "Pulsa PTT para enviarlo"
+
+#: core/ui/ui_dstar.c
+msgctxt "DSTAR_TITLE"
+msgid "Reflector"
+msgstr "Reflector"
+
+#: core/ui/ui_dstar.c
+msgctxt "DSTAR_HINT"
+msgid "OK choose  Back"
+msgstr "OK elegir  Atrás"
 
 #: core/ui/ui_dual.c core/ui/ui_screens.c
 msgctxt "HOME_CHIP_AIR_BAND_AM"
@@ -2827,7 +2897,7 @@ msgctxt "LABEL_MODE"
 msgid "Mode"
 msgstr "Modo"
 
-#: core/ui/ui_menus.c
+#: core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "CHAN_LABEL_RATE"
 msgid "Rate"
 msgstr "Velocidad"
@@ -5427,11 +5497,6 @@ msgctxt "OOK_WHY_FOREIGN"
 msgid "Another firmware's codeplug: not saved"
 msgstr "Codeplug de otro firmware: no guardado"
 
-#: core/ui/ui_ook.c core/ui/ui_pager.c core/ui/ui_tetra.c
-msgctxt "OOK_WHY_BUSY"
-msgid "Busy saving: try again"
-msgstr "Guardando: reintenta"
-
 #: core/ui/ui_ook.c
 msgctxt "OOK_WHY_NO_BOARD"
 msgid "This radio can't send OOK"
@@ -6723,6 +6788,11 @@ msgid "{TX freq|TXFreq}"
 msgstr "{Frec TX|FrecTX}"
 
 #: core/ui/ui_screens.c
+msgctxt "QUICK_LABEL_REFLECTOR"
+msgid "{Reflector|Refl}"
+msgstr "{Reflector|Refl}"
+
+#: core/ui/ui_screens.c
 msgctxt "QUICK_LABEL_TONE_TX"
 msgid "Tone TX"
 msgstr "Tono TX"
@@ -6741,6 +6811,11 @@ msgstr "Copiar"
 msgctxt "QUICK_VALUE_ROOMS"
 msgid "Rooms"
 msgstr "Salas"
+
+#: core/ui/ui_screens.c
+msgctxt "QUICK_VALUE_LINK"
+msgid "Link"
+msgstr "Enlazar"
 
 #: core/ui/ui_screens.c
 msgctxt "QUICK_HINT_SPLIT"

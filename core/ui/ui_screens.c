@@ -1267,19 +1267,19 @@ static void draw_talk(const radio_view_t *v, bool label_first)
 #if CONFIG_M17
 	} else if (v->ch.mode == RADIO_MODE_M17) {
 		// Where PTT goes: the destination callsign
-		sb_str(&b, GLYPH_ARROW " ");
 		sb_str(&b, v->m17.tx_dst[0] ? v->m17.tx_dst : "@ALL");
 #endif
 #if CONFIG_DSTAR
 	} else if (v->ch.mode == RADIO_MODE_DSTAR) {
 		// Where PTT goes: UR
-		sb_str(&b, GLYPH_ARROW " ");
-		sb_str(&b, v->dstar.tx_ur[0] ? v->dstar.tx_ur : "CQCQCQ");
+		if (v->dstar.tx_ur[0] == ' ')	// a gateway command, one letter in the last place (dstar_command.h)
+			sb_str(&b, v->dstar.tx_ur[7] == 'U' ? "UNLINK" : v->dstar.tx_ur[7] == 'I' ? "INFO" : "ECHO");
+		else
+			sb_str(&b, v->dstar.tx_ur[0] ? v->dstar.tx_ur : "CQCQCQ");
 #endif
 #if CONFIG_YSF
 	} else if (v->ch.mode == RADIO_MODE_YSF) {
 		// Where PTT goes: the destination, and the DG-ID sent when there is one
-		sb_str(&b, GLYPH_ARROW " ");
 		sb_str(&b, v->ysf.talk[0] ? v->ysf.talk : "ALL");
 		if (v->ysf.tx_dgid != 0) {
 			sb_str(&b, " DG ");
@@ -1289,7 +1289,6 @@ static void draw_talk(const radio_view_t *v, bool label_first)
 #if CONFIG_NXDN
 	} else if (v->ch.mode == RADIO_MODE_NXDN && v->nxdn.dpmr) {
 		// dPMR: the ID called, as its dial string ("*******" the all call)
-		sb_str(&b, GLYPH_ARROW " ");
 		sb_str(&b, v->nxdn.dpmr_talk[0] ? v->nxdn.dpmr_talk : "*******");
 	} else if (v->ch.mode == RADIO_MODE_NXDN) {
 		// The same for NXDN: the group, or the unit's ID
@@ -4021,6 +4020,14 @@ uint8_t ui_quick_kind(int pos, const radio_view_t *v)
 	if (v->ch.mode == RADIO_MODE_YSF && pos == 2)
 		return QT_YSF_WX;	// no sub-audio tone in YSF
 #endif
+#if CONFIG_DSTAR_COMMANDS
+	if (v->ch.mode == RADIO_MODE_DSTAR && pos == 2)
+		return QT_DSTAR;
+#endif
+#if CONFIG_NXDN
+	if (v->ch.mode == RADIO_MODE_NXDN && v->vfo && pos == 7 && !v->nxdn.dpmr)
+		return QT_NXDN_RATE;	// a channel's is in its own settings
+#endif
 	uint8_t kind = v->ch.mode == RADIO_MODE_DMR ? dmr[pos] : fm[pos];
 	if (v->vfo && (kind == QT_MONITOR || kind == QT_PRIVACY))
 		return QT_SPLIT;	// the VFO's TX frequency; Monitor stays on its key, privacy on channels
@@ -4060,6 +4067,8 @@ bool ui_quick_tile(int tile, const radio_view_t *v, const ui_state_t *s, char *l
 			TEXT_ALT_NEXT "To VFO" TEXT_ALT_CLOSE),
 		[QT_SPLIT] = TRN(QUICK_LABEL_TX_FREQ, TEXT_ALT_OPEN "TX freq" TEXT_ALT_NEXT "TXFreq" TEXT_ALT_CLOSE),
 		[QT_YSF_WX] = TRX(QUICK_LABEL_WIRES_X, TEXT_ALT_OPEN "WIRES-X" TEXT_ALT_NEXT "WX" TEXT_ALT_CLOSE),
+		[QT_NXDN_RATE] = TRN(CHAN_LABEL_RATE, "Rate"),
+		[QT_DSTAR] = TRN(QUICK_LABEL_REFLECTOR, TEXT_ALT_OPEN "Reflector" TEXT_ALT_NEXT "Refl" TEXT_ALT_CLOSE),
 	};
 	uint8_t kind = ui_quick_kind(tile, v);
 	bool editing = s->quick_edit && s->quick_focus == tile;
@@ -4185,6 +4194,16 @@ bool ui_quick_tile(int tile, const radio_view_t *v, const ui_state_t *s, char *l
 		sb_str(&b, TR(QUICK_VALUE_ROOMS, "Rooms"));
 		return !v->hotspot && (v->ysf.flags & RADIO_YSF_ON) != 0 &&
 		       (v->ysf.fit & (AIR_FIT_RX | AIR_FIT_TX)) == (AIR_FIT_RX | AIR_FIT_TX);
+#endif
+#if CONFIG_DSTAR_COMMANDS
+	case QT_DSTAR:
+		sb_str(&b, TR(QUICK_VALUE_LINK, "Link"));
+		return !v->hotspot && (v->dstar.fit & AIR_FIT_TX) != 0;
+#endif
+#if CONFIG_NXDN
+	case QT_NXDN_RATE:
+		sb_str(&b, v->nxdn.flags & RADIO_NXDN_9600 ? "9600" : "4800");
+		return ui_svc_nxdn_rates();
 #endif
 	default:
 		return false;

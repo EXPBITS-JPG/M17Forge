@@ -129,6 +129,7 @@ is `tools/bringup.py list --radio <id>`.
 | `usb` | ✕ | pass (seed) | ✕ | ✕ | not recorded | not recorded | not recorded | ✕ |
 | `hostlink` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded |
 | `hotspot` | pass (seed) | pass (seed) | pass (seed) | pass (seed) | not recorded | not recorded | pass, needs re-run | off |
+| `dstar_commands` | not recorded | not recorded | off | off | off | not recorded | off | off |
 | `hotspot_ysf` | not recorded | not recorded | off | off | off | not recorded | not recorded | off |
 | `home_history` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded |
 | `hotspot_history` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | off |
@@ -270,6 +271,7 @@ clock`; ? = not known yet). No driver reads the clock yet ([radio-features.md](s
 | `HOTSPOT` | ● | ● | ● | ● | ● | ● | ● | ○ |
 | `HOTSPOT_SPLIT` | ○ | ● | ● | … | … | ● | ● | … |
 | `HOTSPOT_YSF` | ● | ● | ○ | ○ | ○ | ● | ● | ○ |
+| `DSTAR_COMMANDS` | ● | ● | ○ | ○ | ○ | ● | ○ | ○ |
 | `HOTSPOT_HISTORY` | ● | ● | ● | ● | ● | ● | ● | ○ |
 | `HOME_HISTORY` | ● | ● | ● | ● | ● | ● | ● | ● |
 | `DEBUGLINK` | ● | ● | ● | ● | ● | ● | ● | ● |
