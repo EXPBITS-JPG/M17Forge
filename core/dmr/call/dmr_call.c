@@ -1137,10 +1137,10 @@ static bool rx_header_lc(const dmr_burst_t *b, uint8_t mask, uint8_t lc[DMR_LC_B
 		dmr_lc_plain(lc, true);
 		return true;
 	}
-	// The channel's Accept invalid CRC: an LC that fails its check is taken when the same LC failed lately (a system
+	// The channel's Accept invalid CRC, or hear all (systems with restricted access send such LCs): one that fails its check is taken when the same LC failed lately (a system
 	// that sends every LC that way repeats it; noise rarely does). The RS code is systematic: the LC is the first 9
 	const uint8_t *raw = full ? b->payload : b->lc;
-	if (!s.cfg.listen.accept_bad_crc || !rx_seen(&s.lc_seen, raw, DMR_LC_BYTES)) {
+	if ((!s.cfg.listen.accept_bad_crc && !s.cfg.listen.hear_all) || !rx_seen(&s.lc_seen, raw, DMR_LC_BYTES)) {
 		return false;
 	}
 	memcpy(lc, raw, DMR_LC_BYTES);

@@ -3858,8 +3858,11 @@ static void test_accept_bad_lc(void)
 	uint8_t lc[9];
 
 	mk_lc(lc, DMR_FLCO_GROUP_VOICE, TG_LIST, 9997030);
-	for (int on = 0; on < 2; on++) {
-		c.listen.accept_bad_crc = on != 0;
+	for (int k = 0; k < 3; k++) {		// off, the channel's Accept invalid CRC, digital monitor
+		int on = k != 0;
+
+		c.listen.accept_bad_crc = k == 1;
+		c.listen.hear_all = k == 2;
 		setup(&c);
 		rx_bad_header(lc);
 		run_ms(60);

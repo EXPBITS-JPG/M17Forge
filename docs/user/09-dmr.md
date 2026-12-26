@@ -524,7 +524,8 @@ there.
 Some systems send their control messages and call headers with a checksum (CRC) the standard doesn't accept. The radio
 drops those: a trunked channel stays on **Searching**, and calls on a DMR channel may not be heard. To listen to such
 a system, turn on **Accept Invalid CRC** for its channels in the Codeplug Editor's channel settings. It works on DMR,
-DMR trunked and P25 trunked channels, and is off on a new channel.
+DMR trunked and P25 trunked channels, and is off on a new channel. On a DMR channel, digital monitor takes these call
+headers too while it is on.
 
 - The radio takes a message that fails its checksum only when the same message failed shortly before. These systems
   repeat their messages; a message damaged on the air rarely comes out the same twice.
