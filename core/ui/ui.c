@@ -39,6 +39,7 @@
 
 #define SPLASH_MS		1000
 #define FRAME_MIN_MS		50	// at most 20 redraws a second
+#define FRAME_REST_MS		300	// the longest rest after a frame that took long to draw
 // Keys still waiting put a redraw off, so a burst of keys costs one: a changed list repaints most of a large panel
 // (a full frame of a 240x320 panel driven a byte at a time is near 0.2 s). Not longer than this, so the screen keeps
 // up with a held key
@@ -172,12 +173,13 @@ static void ui_task(void *arg)
 
 	uint32_t serial = radio_view_serial() - 1u;
 	uint32_t last_draw = 0;
+	uint32_t frame_ms = FRAME_MIN_MS;	// from one frame to the next: longer when little CPU is left (FRAME_REST_MS)
 	uint32_t rested = hal_millis();	// the last time this task waited
 	bool dirty = true;
 	radio_active_ms = hal_millis();
 	for (;;) {
 		uint32_t now = hal_millis();
-		uint32_t wait = gfx_pass_wait_ms(dirty, gfx_held(now), now - last_draw, FRAME_MIN_MS, 100);
+		uint32_t wait = gfx_pass_wait_ms(dirty, gfx_held(now), now - last_draw, frame_ms, 100);
 		if (now - rested >= BUSY_MAX_MS) {
 			vTaskDelay(1);
 			rested = hal_millis();
@@ -201,6 +203,7 @@ static void ui_task(void *arg)
 			was_off = was_off && ui_app_backlight_hold() < 0;	// a key wakes the light, but not in the tests
 #endif
 			set_backlight(ui_app_brightness());
+			frame_ms = FRAME_MIN_MS;
 			if (!was_off || ui_app_key_while_dark(&ev))
 				ui_app_key(&ev);
 			dirty = true;
@@ -219,13 +222,20 @@ static void ui_task(void *arg)
 			radio_active_ms = now;
 		set_backlight(backlight_target(now));
 
-		if (dirty && have_fb && now - last_draw >= FRAME_MIN_MS && !gfx_held(now) &&
+		if (dirty && have_fb && now - last_draw >= frame_ms && !gfx_held(now) &&
 		    (!input_pending() || now - last_draw >= FRAME_DEFER_MS)) {
 			dirty = false;
 			last_draw = now;
 			gfx_frame_begin();
 			ui_app_draw();
 			gfx_flush();
+			// As long a rest as the frame took: one drawn in what a receiver leaves of the CPU takes long, and
+			// drawing on and on left the idle task no turn, so TETRA gave up samples (radio_tetra.c overloaded)
+			// A key doesn't wait for it
+			uint32_t took = hal_millis() - now;
+			frame_ms = took + (took < FRAME_REST_MS ? took : FRAME_REST_MS);
+			if (frame_ms < FRAME_MIN_MS)
+				frame_ms = FRAME_MIN_MS;
 		} else if (!have_fb) {
 			dirty = false;
 		}

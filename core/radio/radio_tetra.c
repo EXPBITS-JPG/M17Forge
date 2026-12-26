@@ -430,8 +430,10 @@ static void run(void *arg)
 			uint32_t t = tail, t0 = hal_micros();
 
 			if (overloaded()) {
-				tail = t + (head - t) / BLOCK * BLOCK;
-				st.rests++;
+				if (head - t >= RING / 2) {	// until then they wait: the ring holds them
+					tail = t + (head - t) / BLOCK * BLOCK;
+					st.rests++;
+				}
 				vTaskDelay(pdMS_TO_TICKS(REST_MS));
 				done = hal_micros();
 				continue;
