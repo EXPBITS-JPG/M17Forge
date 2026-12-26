@@ -124,7 +124,7 @@ callsign. The own DMR ID is always the codeplug's.
 ### 2.2 Blobs
 
 A blob is state kept apart from `settings_t`, saved on its own schedule: a record of the same format in the same ring,
-under a page number `settings_t` never reaches (`SETTINGS_BLOB_FIRST`, 14, and up; a static assert keeps
+under a page number `settings_t` never reaches (`SETTINGS_BLOB_FIRST`, 13, and up; a static assert keeps
 `SETTINGS_PAGES` below it). The settings load reads pages below `SETTINGS_PAGES` only, so a firmware that doesn't know
 blobs skips them, and they never count as a settings page.
 
@@ -144,6 +144,8 @@ erased again, shared with the settings saves.
 Page 14 is Tools > TETRA (`SETTINGS_BLOB_TETRA`, `core/radio/radio_tetra.c`): version 1, the flags (bit 0 direct mode,
 bit 1 marked groups only, bit 2 private calls, bit 3 no search by itself, bit 4 opened from the VFO on its frequency, bit 5 open at power off, bit 6 stays on its cell), the count, the band, the network's and the direct mode's frequency, then 48
 marked groups and the last six cells used, each 32 bits little endian (among the marked groups, up to 48 in all, are the ones only heard (bit 24; bit 25 encrypted); a shorter record has room for 32, the cells after them; a record without the cells is an older one). It is saved when the screen closes and at power off, if it changed.
+
+Page 13 is the GPS's last position (`SETTINGS_BLOB_PLACE`, [gps-aid.md](gps-aid.md) 1).
 
 ## 3. Fields and the append-only rule
 

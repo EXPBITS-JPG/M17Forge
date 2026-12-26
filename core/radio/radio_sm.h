@@ -27,7 +27,7 @@
 
 #define RADIO_SM_CW		(CONFIG_HOTSPOT || CONFIG_SFR_CWID)	// the CW keyer (radio_sm.c)
 #define AIR_HOLD		(CONFIG_AIR_RAW || CONFIG_TETRA || CONFIG_PANORAMA)	// something may take the modem and hold the channel
-#define RADIO_TOOL_CH		(CONFIG_FM_RADIO || CONFIG_POCSAG)	// a tool may stand in for the channel (radio_view_t fmr, pager)
+#define RADIO_TOOL_CH		(CONFIG_FM_RADIO || CONFIG_POCSAG || CONFIG_APPS)	// a tool may stand in for the channel (radio_view_t fmr, pager)
 #define RADIO_POLL_MS		25	// status poll and squelch period
 #define RADIO_RETUNE_SETTLE_MS	400	// RREQ_RETUNE: tune once the reference trim has held this long
 #define RADIO_TICK_MS		10	// DMR call stack poll (radio_sm_tick)
@@ -221,6 +221,7 @@ typedef enum {
 #endif
 	RREQ_FMR,		// the FM radio (CONFIG_FM_RADIO, radio_req_fmr): arg the station in Hz, 0 = end
 	RREQ_FMR_SEEK,		// ... arg 1 / -1: search up / down
+	RREQ_APP_RX,		// an app's receiver (CONFIG_APPS, radio_req_app_rx): arg its frequency in Hz, 0 = end
 	RREQ_PANO,		// the RF panorama (CONFIG_PANORAMA, radio_pano.h): arg 1 take the receiver and sweep, 0 give it back
 	// New request types go above
 

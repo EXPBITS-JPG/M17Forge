@@ -137,6 +137,24 @@ static void gps_counts(uint32_t *good, uint32_t *bad, uint32_t *bytes)
 	gps_rx_counts(&rx, good, bad, bytes);
 }
 
+#define USR_TX_ROOM	0x02u	// UART_USR: the transmit FIFO isn't full
+
+static bool gps_send(const uint8_t *b, uint32_t n)
+{
+	if (cfg == NULL || cfg->txd_mux_clear == 0 || !present || !power.on)
+		return false;
+	IO_DIPLEX0 &= ~cfg->txd_mux_clear;
+	for (uint32_t i = 0; i < n; i++) {
+		for (unsigned t = 0; (REG32(cfg->uart_base + 0x7Cu) & USR_TX_ROOM) == 0; t++) {
+			if (t == 100u)
+				return false;
+			vTaskDelay(1);
+		}
+		REG32(cfg->uart_base) = b[i];
+	}
+	return true;
+}
+
 static uint32_t gps_baud(void)
 {
 	return power.on ? GPS_BAUD : 0u;	// 0 while off or once given up, as on the STM32 boards
@@ -148,4 +166,5 @@ const hal_gps_t hrc_gps = {
 	.running = gps_running,
 	.counts = gps_counts,
 	.baud = gps_baud,
+	.send = gps_send,
 };

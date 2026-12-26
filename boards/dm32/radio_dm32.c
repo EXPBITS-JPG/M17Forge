@@ -410,12 +410,31 @@ static const int16_t raw_pulse_b[HAL_RAW_PULSE_N][2] = {
 };
 static const hal_baseband_raw_t raw_b = { .off_hz = RAW_B_OFF_HZ, .pulse = raw_pulse_b };
 
+#if CONFIG_APPS
+static volatile uint8_t tap_want;	// hal_wide_tap_t: what the wide tap takes, with either set-up
+// Past the discriminator the level matters: over a 0x67 of about 137 the chip's output compresses (hardware-dm32.md
+// 8.7). The AM gain loop holds it at 126, by reading that much under its own target
+#define TAP_AGC_BIAS	(FD6818_AGC_TARGET - 126u)
+static volatile bool tap_agc_on;
+static fd6818_agc_t tap_agc;
+static bool wide_tap(uint8_t tap)
+{
+	tap_want = tap;
+	return true;
+}
+#endif
+
 static const hal_baseband_raw_t *wide_raw(bool on)
 {
 	raw_want = on && rf_b;
 	return raw_want ? &raw_b : NULL;
 }
-#define WIDE	.rx_wide_counts_per_khz = 1200, .rx_wide_eq = wide_eq, .rx_wide_eq_n = 16, .rx_wide_raw = wide_raw,
+#if CONFIG_APPS
+#define WIDE_TAP .rx_wide_tap = wide_tap,
+#else
+#define WIDE_TAP
+#endif
+#define WIDE	WIDE_TAP .rx_wide_counts_per_khz = 1200, .rx_wide_eq = wide_eq, .rx_wide_eq_n = 16, .rx_wide_raw = wide_raw,
 #else
 #define WIDE
 #endif
@@ -458,8 +477,48 @@ static void air_raw(bool on)
 }
 #endif
 
+#if CONFIG_TETRA && CONFIG_APPS && CONFIG_AM_RX
+// The gain of a tap whose level matters: from full, the loop in status() takes it down
+static void tap_gain(bool on)
+{
+	uint16_t w = fd.variant->gain_lo;
+
+	fd6818_agc_reset(&tap_agc);
+	if (!on)
+		(void)fd6818_rx_gain_word(fd.variant, fd.freq_10hz, &w);
+	fd6818_write(&fd, FD6818_REG_GAIN, on ? fd6818_agc_word(&tap_agc) : w);
+	tap_agc_on = on;
+}
+#endif
+
 static void air_wide(bool on)
 {
+#if CONFIG_TETRA && CONFIG_APPS
+	static uint16_t vol, afc, r4a;
+
+	if (tap_want == HAL_WIDE_AM) {
+		if (on)
+			r4a = fd6818_read(&fd, FD6818_REG_AM_4A);
+		fd6818_set_bandwidth(&fd, on ? fd.variant->bw_fm_12k5 : fd.variant->bw_dmr);
+		fd6818_write(&fd, FD6818_REG_AF, on ? FD6818_AF_AM : rf_b ? FD6818_AF_DMR_B : FD6818_AF_FM);
+		tap_gain(on);
+		fd6818_write(&fd, FD6818_REG_AM_4A, on ? FD6818_AM_4A : r4a);
+		return;
+	}
+	if (tap_want == HAL_WIDE_IF) {
+		if (on) {
+			vol = fd6818_read(&fd, FD6818_REG_VOLUME);
+			afc = fd6818_read(&fd, FD6818_REG_AFC);
+		}
+		wide_rx = on;
+		fd6818_set_bandwidth(&fd, dmr_bw());
+		fd6818_write(&fd, FD6818_REG_AF, on ? FD6818_AF_RAW_B : rf_b ? FD6818_AF_DMR_B : FD6818_AF_FM);
+		fd6818_write(&fd, FD6818_REG_VOLUME, on ? FD6818_48_RAW_B : vol);
+		fd6818_write(&fd, FD6818_REG_AFC, on ? (uint16_t)(afc | FD6818_AFC_OFF) : afc);
+		tap_gain(on);
+		return;
+	}
+#endif
 	wide_rx = on;
 	fd6818_set_bandwidth(&fd, dmr_bw());
 	// Back to the DMR table's word, which set-up B has another of (hardware-dm32.md 8.10)
@@ -881,6 +940,13 @@ static void status(radio_status_t *st)
 	st->noise = fd6818_noise(r65);	// the chip's floor lifted above the core's squelch levels (fd6818.h)
 #if CONFIG_AM_RX
 	(void)fd6818_am_status(&fd, r65, r67, &st->rssi_dbm, &st->noise);	// AM: its own level and squelch value
+#endif
+#if CONFIG_TETRA && CONFIG_APPS && CONFIG_AM_RX
+	if (tap_agc_on) {
+		st->rssi_dbm = (int16_t)(st->rssi_dbm + fd6818_agc_atten_db(&tap_agc));
+		if (fd6818_agc_step(&tap_agc, (uint16_t)((r67 & 0x1FFu) + TAP_AGC_BIAS)))
+			fd6818_write(&fd, FD6818_REG_GAIN, fd6818_agc_word(&tap_agc));
+	}
 #endif
 	st->carrier = false;
 	st->tone_ok = mode != RADIO_MODE_FM || fd6818_rx_tone_ok(&fd, fd_tone(rx_tone.type));

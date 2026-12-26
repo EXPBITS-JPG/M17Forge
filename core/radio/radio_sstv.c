@@ -10,7 +10,7 @@
 #include "radio/radio_air_mem.h"
 #include "radio/radio_sstv.h"
 
-#if RADIO_AIR_MEM
+#if RADIO_AIR_MEM && !RFOUNDRY_APP
 _Static_assert(((sizeof(sstv_t) + 7u) & ~7u) + 120u * 90u <= RADIO_AIR_TOOL_BYTES, "the block holds the smaller picture");
 #endif
 
@@ -33,11 +33,19 @@ static void give(void)
 }
 
 // The decoder, then the picture: 160 x 120 where the block has room, else 120 x 90
+#if RFOUNDRY_APP
+static uint8_t app_mem[((sizeof(sstv_t) + 7u) & ~7u) + 160u * 120u] __attribute__((aligned(8)));	// the app's own
+#endif
 static bool begin(void)
 {
-#if RADIO_AIR_MEM
+#if RADIO_AIR_MEM || RFOUNDRY_APP
+#if RFOUNDRY_APP
+	size_t len = sizeof app_mem;
+	uint8_t *m = app_mem;
+#else
 	size_t len = 0;
 	uint8_t *m = radio_air_idle_mem(&len);
+#endif
 	size_t head = (sizeof(sstv_t) + 7u) & ~(size_t)7u;
 	uint16_t w = 160, h = 120;
 
@@ -84,6 +92,18 @@ void radio_sstv_release(void)
 	dec = NULL;			// the memory is the air modes' again
 	give();
 }
+
+#if RFOUNDRY_APP
+void radio_sstv_close(void)
+{
+	want = false;
+	radio_sstv_release();
+	if (lock != NULL) {
+		vSemaphoreDelete(lock);
+		lock = NULL;
+	}
+}
+#endif
 
 bool radio_sstv_wanted(void) { return want; }
 

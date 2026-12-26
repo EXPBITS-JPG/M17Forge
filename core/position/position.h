@@ -27,7 +27,8 @@
 
 // The Position source setting, and the source a position came from
 typedef enum { POSITION_AUTO, POSITION_GPS, POSITION_HOST, POSITION_FIXED, POSITION_PREF_COUNT } position_pref_t;
-typedef enum { POSITION_SRC_NONE, POSITION_SRC_GPS, POSITION_SRC_HOST, POSITION_SRC_FIXED } position_src_t;
+// POSITION_SRC_LAST only from position_place and position_fix_for_satellite: an old position is never reported
+typedef enum { POSITION_SRC_NONE, POSITION_SRC_GPS, POSITION_SRC_HOST, POSITION_SRC_FIXED, POSITION_SRC_LAST } position_src_t;
 
 typedef struct {
 	uint8_t pref;			// position_pref_t
@@ -68,6 +69,20 @@ void position_nmea(const char *s, size_t n, bool gps, uint32_t now_ms);
 
 // The position in use now, exact (APRS applies its own ambiguity as it formats). POSITION_SRC_NONE: there is none
 uint8_t position_fix(position_fix_t *out, uint32_t now_ms);
+// The same for what the radio shows (how far a ship or a station is): with no position in use, the GPS's last one
+uint8_t position_place(position_fix_t *out, uint32_t now_ms);
+#if CONFIG_GPS_LAST
+// The GPS's last position, with its UTC and date, from this power-on or an earlier one; false: never had one
+bool position_last(position_fix_t *out);
+// One given by a computer or a phone, until the GPS has its own
+bool position_last_set(int32_t lat, int32_t lon, int32_t alt_m, uint32_t date, uint32_t utc_hms);
+// Kept in the settings ring (docs/spec/settings-store.md 2.2). load at start-up; save from the housekeeping task or
+// the power-off path, nothing written when it is already in; due: worth a save now (the first since power-on, or
+// moved by some 500 m, at most every 10 minutes)
+void position_last_load(void);
+bool position_last_due(uint32_t now_ms);
+void position_last_save(void);
+#endif
 #if CONFIG_SATELLITE_TLE
 // For satellite prediction: use the selected source, falling back to an altitude-bearing fixed position
 uint8_t position_fix_for_satellite(position_fix_t *out, uint32_t now_ms);

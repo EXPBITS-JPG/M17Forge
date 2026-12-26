@@ -59,6 +59,11 @@ CONFIG_POCSAG ?= y
 CONFIG_OOK ?= y
 # The clock (docs/spec/clock.md) on the SoC's battery-backed RTC, and OOK remotes sent at a time of day
 CONFIG_CLOCK ?= y
+# Tools in the data flash, run from the codec's RAM window (docs/spec/apps.md): SSTV is one, out of the image
+CONFIG_APPS ?= y
+ifeq ($(CONFIG_APPS),y)
+CONFIG_SSTV ?= n
+endif
 CONFIG_MDNS ?= n
 CONFIG_TFTP ?= n
 CONFIG_NET_HTTP ?= n

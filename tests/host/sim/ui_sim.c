@@ -99,9 +99,9 @@
 #include "stubentry/stub_entry.h"
 #include "ui/ui_svc_aprs.h"
 #include "codeplug/codeplug_tag.h"
+#include "radio/radio_am.h"
 #if CONFIG_P25
 #include "p25/p25_codeplug.h"
-#include "radio/radio_am.h"
 #include "radio/radio_p25.h"
 #endif
 #if CONFIG_DMR_TRUNK

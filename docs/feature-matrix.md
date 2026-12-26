@@ -64,13 +64,14 @@ is `tools/bringup.py list --radio <id>`.
 | `m17` | not recorded | not recorded | off | off | off | not recorded | not recorded | off |
 | `dpmr` | not recorded | not recorded | not recorded | not recorded | off | not recorded | not recorded | not recorded |
 | `dpmr_aes` | not recorded | not recorded | not recorded | not recorded | not written | not recorded | not recorded | not recorded |
-| `sstv` | not recorded | off | not recorded | off | off | off | not recorded | not recorded |
+| `sstv` | off | off | not recorded | off | off | off | not recorded | not recorded |
 | `panorama` | not recorded | off | not recorded | not recorded | not recorded | off | not recorded | not recorded |
 | `ook` | not recorded | not recorded | off | off | off | not recorded | off | off |
 | `dstar` | not recorded | not recorded | off | off | off | not recorded | not recorded | off |
 | `ysf` | not recorded | not recorded | off | off | off | not recorded | not recorded | off |
 | `tetra` | not recorded | off | off | off | off | off | off | off |
 | `clock` | not recorded | off | off | off | off | off | off | off |
+| `apps` | not recorded | off | off | off | off | off | off | off |
 | `pocsag` | not recorded | not recorded | off | off | off | not recorded | not recorded | off |
 | `mbe2400` | not recorded | not recorded | off | off | off | not recorded | not recorded | off |
 | `dmr_voice` | pass (seed) | pass (seed) | pass (seed) | pass (seed) | pass (seed) | not recorded | partial, needs re-run | partial, needs re-run |
@@ -349,7 +350,8 @@ clock`; ? = not known yet). No driver reads the clock yet ([radio-features.md](s
 | `OOK` | ● | ● | ○ | ○ | ○ | ● | ○ | ○ |
 | `CLOCK` | ● | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
 | `PANORAMA` | ● | ○ | ● | ● | ● | ○ | ● | ● |
-| `SSTV` | ● | ○ | ● | ○ | ○ | ○ | ● | ● |
+| `APPS` | ● | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
+| `SSTV` | ○ | ○ | ● | ○ | ○ | ○ | ● | ● |
 | `TETRA` | ● | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
 | `POCSAG` | ● | ● | ○ | ○ | ○ | ● | ● | ○ |
 | `AIR_RAW` | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
@@ -388,6 +390,7 @@ clock`; ? = not known yet). No driver reads the clock yet ([radio-features.md](s
 | POCSAG paging channels (1200 bit/s, ITU-R M.584): pages for the channel's RIC to the message inbox, messages sent as pages; Tools > Pager, a DAPNET pager: pages, news and the network's clock | `POCSAG` | ~9,500 | — | Needs an air-framed mode and DMR SMS; the engine borrows the DMR vocoder's memory while it runs. Pages received on air from a hotspot; transmit and the pager on host tests only ([pocsag.md](spec/pocsag.md)) |
 | TETRA receive, Tools > TETRA: a network (TMO) or direct mode (DMO), the cell, the groups talking, a group filter, roaming, voice with ETSI's tables added by the user | `TETRA` | ~32,600 | ~4,300 | On on the DM-32UV only, the only board with samples for it ([tetra.md](spec/tetra.md)) |
 | RF waterfall, Tools > Panorama: 64 bins swept around the channel, 160 kHz to 6.4 MHz wide, spectrum and waterfall | `PANORAMA` | 2,820* | 2,580 | DM-1701 and UV380: in the release profiles only (measured in scanner), the full image has no flash left. The rows live in the air modes' idle block ([panorama.md](spec/panorama.md)) |
+| Tools kept in the data flash and run from RAM while open: Weather 433, Ships AIS, Marine DSC, Aircraft ACARS, SSB and CW, FT8, and SSTV where its switch is off; the GPS's last position kept and its orbits given at power-on | `APPS` | — | — | On on the DM-32UV only: needs an executable window (`hal_vocoder_t.window`) and an apps area in the data flash. No DMR voice while one is open ([apps.md](spec/apps.md), [gps-aid.md](spec/gps-aid.md)) |
 | SSTV receive, Tools > SSTV: Robot 36/72, Martin M1/M2, Scottie S1/S2/DX, PD90/120/180 pictures from the FM channel | `SSTV` | 5,184* | — | Measured in the scanner profile. Needs `APRS_RX` (shares its FM receive audio). 16 KB of the air modes' idle block for the picture. DM-1701 and UV380: in the scanner profile only ([sstv.md](spec/sstv.md)) |
 | D-STAR DV voice: lyra XE1POC's header, frames, slow data and engine (GPL-3.0-or-later) on the air interface, the 2400 bit/s MBE codec for the voice, the VFO's D-STAR mode and D-STAR channels (UR, RPT1, RPT2) | `DSTAR` | 14,100 | 424 | Needs a board with an air interface provider (`board.air`); turns `MBE2400` on. Runs in P25's idle memory, as M17. Host tests only, not yet tried on air ([dstar.md](spec/dstar.md)). Sizes on the MD-UV380, the codec included |
 | The 2400 bit/s MBE voice codec, compatible with D-STAR's voice frames | `MBE2400` | ~0* | ~0* | Used by `DSTAR`, which turns it on; alone the link leaves the codec out. The code is about 6 KB, more without P25 (the MBE core) ([mbe-2400.md](spec/mbe-2400.md)) |

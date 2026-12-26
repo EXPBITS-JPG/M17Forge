@@ -17,7 +17,14 @@ Past bugs, by subsystem: [gotchas.md](gotchas.md). Contributors read [docs/dev](
 | [airband-and-broadcast.md](airband-and-broadcast.md) | Air band AM receive and broadcast FM receive, chosen by the frequency |
 | [aprs.md](aprs.md) | APRS on FM and over DMR |
 | [data9600.md](data9600.md) | 9600 bit/s data receive: AX.25 packet and AIS (bench) |
+| [apps.md](apps.md) | Tools kept in the data flash and run from RAM |
+| [weather.md](weather.md) | 433 MHz weather sensors |
+| [dsc.md](dsc.md) | Marine digital selective calling, channel 70 |
+| [acars.md](acars.md) | Airliners' text messages |
+| [ssb.md](ssb.md) | Single sideband and Morse receive |
+| [ft8.md](ft8.md) | FT8 receive |
 | [position.md](position.md) | The radio's position: sources, settings, who reads it |
+| [gps-aid.md](gps-aid.md) | The last position kept, and the orbits that shorten the first one |
 | [satellite.md](satellite.md) | PC-managed orbital data, satellite passes and Doppler frequency compensation |
 | [ui.md](ui.md) | The user interface as built: screens, keys, the drawing layer ([docs/ux](../ux/) has the design) |
 

@@ -49,6 +49,12 @@ typedef struct {
 	// and HAL_VOCODER_DECODE_BYTES: the part its decoder uses, so a borrower that plays voice through it keeps its own
 	// state above. Called again after such a decode, the codec rebuilds its state at its next call as well
 	void *(*lend)(size_t *len);
+	// Optional (all three or none): the RAM the codec's code runs in, executable, taken for an app (core/apps) and
+	// given back. While it is out present() is false. NULL when it can't be had. window_wanted: something else needs
+	// the window now (a firmware upload), and whoever has it must close. UI task
+	void *(*window)(size_t *len);
+	void (*window_back)(void);
+	bool (*window_wanted)(void);
 } hal_vocoder_t;
 
 // The codec in flash as VERSION reports it (codec=, docs/spec/debuglink.md 3.1): the profile the board recognized,

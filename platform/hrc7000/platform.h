@@ -393,7 +393,7 @@ void hrc_uart_rx_irq(uint32_t base, bool on);
 void hrc_uart_rx_clear(uint32_t base);	// drain the RX FIFO, clear line status and busy-detect
 uint32_t hrc_uart_rx_isr(uint32_t base, void (*rx)(uint8_t c, bool flagged));
 
-// A GPS module's NMEA output on one of the UARTs, 9600 8N1, receive only (gps_hrc.c; hardware-dm32.md 12, hardware-db25d.md
+// A GPS module's NMEA output on one of the UARTs, 9600 8N1 (gps_hrc.c; hardware-dm32.md 12, hardware-db25d.md
 // 3.1). The module is powered and listened for for 5 s at start-up; one checksum-valid sentence makes it present (and
 // every sentence then goes to the position service, core/position), nothing heard powers it off and stops the UART
 typedef struct {
@@ -401,6 +401,7 @@ typedef struct {
 	uint8_t irq;		// the UART's interrupt source (IRQ_UARTn)
 	uint8_t power_pin;	// GPIO that switches the module's supply
 	bool power_on_level;	// the level on power_pin that powers the module
+	uint32_t txd_mux_clear;	// IO_DIPLEX0 bits cleared to give the TXD pad to the UART, at the first send; 0 = not wired
 	uint32_t rxd_mux_clear;	// IO_DIPLEX0 bits cleared to give the RXD pad to the UART; 0 = the board's io init has
 } hrc_gps_cfg_t;
 void hrc_gps_init(const hrc_gps_cfg_t *cfg);

@@ -31,6 +31,20 @@ bool ui_svc_position(ui_position_t *out)
 	return true;
 }
 
+#if CONFIG_GPS_LAST
+bool ui_svc_position_last(ui_position_t *out, uint32_t *date)
+{
+	position_fix_t f;
+	if (!position_last(&f))
+		return false;
+	out->lat_e7 = f.lat;
+	out->lon_e7 = f.lon;
+	out->utc_hms = f.utc_hms;
+	*date = f.date;
+	return true;
+}
+#endif
+
 #if CONFIG_GPS && CONFIG_POSITION && CONFIG_SATELLITE_TLE
 bool ui_svc_position_save_gps(void)
 {

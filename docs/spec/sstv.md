@@ -56,6 +56,9 @@ A header with another code is shown as heard (`last_vis`) and nothing is drawn.
 | Picture | as large as fits at 4:3. A 16-bit panel shows the 256 colors; a 16-color panel dithers them to the 8 corners of the color cube, leaving the rest of its palette to the UI; a monochrome one to ink and paper |
 | OK | end the picture coming in and listen for the next |
 
+As a tool in the data flash ([apps.md](apps.md) 4), each picture with half of its lines or more is kept when it ends, when
+the next is asked for or on leaving: the last 12, with the mode, the frequency and the time.
+
 ## 5. Tests
 
 - `tests/host/sstvTest.c`: each mode from audio made from the specifications here (color bars): clean; quiet with

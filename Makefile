@@ -158,6 +158,9 @@ endif
 ifeq ($(CONFIG_PANORAMA),y)
 CORE_DIRS += core/pano
 endif
+ifeq ($(CONFIG_APPS),y)
+CORE_DIRS += core/apps
+endif
 ifeq ($(CONFIG_SSTV),y)
 CORE_DIRS += core/sstv
 endif
@@ -411,11 +414,13 @@ BIN_SECTIONS ?= .isr_vector .text .rodata .ARM.extab .ARM .preinit_array .init_a
 APP_OBJ := $(APP_SRC:%.c=$(BUILD)/%.o) $(APP_ASM:%.S=$(BUILD)/%.o)
 TP_OBJ := $(patsubst %.c,$(BUILD)/%.o,$(filter %.c,$(PLATFORM_3P_SRC))) $(patsubst %.s,$(BUILD)/%.o,$(filter %.s,$(PLATFORM_3P_SRC)))
 OBJ := $(APP_OBJ) $(TP_OBJ)
+# The apps' screens (below): their strings are in the firmware's language tables
+APPS_TR_SRC := $(if $(filter y,$(CONFIG_APPS)),apps/weather.c apps/ais.c apps/dsc.c apps/acars.c apps/ssb.c apps/ft8.c $(if $(filter y,$(CONFIG_SSTV)),,core/ui/ui_sstv.c))
 # The text keys each source compiles in this configuration (tools/i18n.py --used): the language tables hold only those
 # keys' strings, so a switch that is off leaves its text out. i18n.c includes the tables, so it is not scanned
 # (tools/i18n.py keeps marks out of it). A build without a language has no tables to fill
 TR_USED := $(if $(strip $(foreach f,$(filter LANG_%,$(FEATURES)),$(call feature_on,$(f)))),\
-	$(patsubst %.c,$(BUILD)/%.tr,$(filter-out core/ui/i18n.c,$(APP_SRC))))
+	$(patsubst %.c,$(BUILD)/%.tr,$(sort $(filter-out core/ui/i18n.c,$(APP_SRC) $(APPS_TR_SRC)))))
 
 # No built-in suffix rules (the .S -> .s rule deletes sources on case-insensitive file systems, gotchas 13.3)
 .SUFFIXES:
@@ -508,7 +513,7 @@ endif
 
 $(TARGET).elf: $(OBJ) $(LDSCRIPT) $(wildcard platform/$(PLATFORM)/*.ld)
 	@rm -f $@.ltrans*.ci	# LTO's call graphs, one per partition: none left from a link with more partitions
-	$(CC) $(LDFLAGS) -o $@ $(OBJ) -lm
+	$(CC) $(LDFLAGS) $(APPS_KEEP:%=-Wl,-u,%) -o $@ $(OBJ) -lm
 $(TARGET).bin: $(TARGET).elf
 	$(OBJCOPY) -O binary $(addprefix -j ,$(BIN_SECTIONS)) $< $@
 	@echo "image $@: $$(wc -c < $@ | tr -d ' ') bytes, version $(RFOUNDRY_VERSION)$(if $(RFOUNDRY_RELEASE), ($(RFOUNDRY_RELEASE)))"
@@ -537,6 +542,7 @@ $(filter %.o,$(APP_SRC:%.c=$(BUILD)/%.o)): $(BUILD)/%.o: %.c
 # -g0 leaves the macro definitions out of the output (only what the code expands counts), and the lines from
 # tr_keys.h, which names every key, are skipped. Piped, not written to a file: the output is large. A failed
 # preprocess leaves no file
+$(APPS_TR_SRC:%.c=$(BUILD)/%.tr): CFLAGS_APP += -UCONFIG_SSTV -DCONFIG_SSTV=1
 $(TR_USED): $(BUILD)/%.tr: %.c
 	@mkdir -p $(dir $@)
 	@{ $(CC) $(CFLAGS_APP) -g0 -E -MF $(@:.tr=.tr.d) -MT $@ $< || echo '#failed'; } | \
@@ -559,6 +565,63 @@ $(BUILD)/third_party/%.o: third_party/%.s
 $(BUILD)/%.o: %.S
 	@mkdir -p $(dir $@)
 	$(CC) $(CPUFLAGS) $(DEFS) $(INCLUDES) -MMD -MP -c $< -o $@
+
+# The apps (docs/spec/apps.md): each its own sources, compiled with its switch on and linked against the firmware's
+# symbols at the codec window, then packed into one file for the apps area. A name the firmware doesn't hold fails the link
+ifeq ($(CONFIG_APPS),y)
+ifneq ($(CONFIG_SSTV),y)
+APPS += sstv
+# What an app calls and nothing in the firmware does: the link would leave it out
+APPS_KEEP += fm_rx_audio_user vQueueDelete
+app_sstv_SRC := apps/sstv.c core/sstv/sstv.c core/radio/radio_sstv.c core/ui/ui_sstv.c
+app_sstv_ID := 1
+app_sstv_NAME := SSTV
+app_sstv_DEFS := -UCONFIG_SSTV -DCONFIG_SSTV=1
+endif
+APPS += weather
+APPS_KEEP += radio_app_hz
+app_weather_SRC := apps/weather.c core/weather/weather.c
+app_weather_ID := 2
+app_weather_NAME := Weather
+APPS += ais
+app_ais_SRC := apps/ais.c core/ais/ais.c core/data9600/fsk9600.c core/qr/qr.c
+app_ais_ID := 3
+app_ais_NAME := AIS
+APPS += dsc
+app_dsc_SRC := apps/dsc.c core/dsc/dsc.c
+app_dsc_ID := 4
+app_dsc_NAME := DSC
+APPS += acars
+app_acars_SRC := apps/acars.c core/acars/acars.c
+app_acars_ID := 5
+app_acars_NAME := ACARS
+APPS += ssb
+app_ssb_SRC := apps/ssb.c core/ssb/ssb.c
+app_ssb_ID := 6
+app_ssb_NAME := SSB
+app_ssb_DEFS += -O2		# filters, 40000 times a second
+APPS += ft8
+app_ft8_SRC := apps/ft8.c core/ft8/ft8.c
+app_ft8_ID := 7
+app_ft8_NAME := FT8
+app_ft8_DEFS += -O2
+$(BUILD)/apps/%.elf: $(TARGET).elf platform/$(PLATFORM)/app.ld
+	$(CC) $(CPUFLAGS) -nostartfiles -nostdlib -Wl,--gc-sections -Wl,--no-warn-rwx-segments -Wl,-Tplatform/$(PLATFORM)/app.ld -Wl,-R,$(TARGET).elf \
+		-Wl,-Map=$(@:.elf=.map) -o $@ $(filter %.o,$^) -lm -lgcc
+define app_rules
+$$(BUILD)/apps/$(1)/%.o: %.c $$(BUILD)/flags
+	@mkdir -p $$(dir $$@)
+	$$(CC) $$(CFLAGS_APP) $$(app_$(1)_DEFS) -DRFOUNDRY_APP=1 -c $$< -o $$@
+$$(BUILD)/apps/$(1).elf: $$(app_$(1)_SRC:%.c=$$(BUILD)/apps/$(1)/%.o)
+-include $$(app_$(1)_SRC:%.c=$$(BUILD)/apps/$(1)/%.d)
+endef
+$(foreach a,$(APPS),$(eval $(call app_rules,$(a))))
+$(TARGET)_apps.bin: $(TARGET).bin $(APPS:%=$(BUILD)/apps/%.elf) tools/apps.py
+	python3 tools/apps.py pack --firmware $(TARGET).bin --objcopy $(OBJCOPY) -o $@ \
+		$(foreach a,$(APPS),$(app_$(a)_ID):$(app_$(a)_NAME):$(BUILD)/apps/$(a).elf)
+.PHONY: apps
+apps: $(TARGET)_apps.bin
+endif
 
 size: $(TARGET).elf
 	$(SIZE) -A $< | grep -E '^\.(isr_vector|text|rodata|data|bss|ccmram)'

@@ -1103,6 +1103,21 @@ board map has a dedicated satellite area. It has no raw-address access. The oper
 capacity and atomic commit behavior are specified in [satellite.md](satellite.md) 6. The command returns
 `DL_ST_UNAVAILABLE` when the feature or usable area is absent.
 
+### 3.31 GPS
+
+`DL_CMD_GPS` (`0x29`, `CONFIG_GPS_AID`): what shortens the board GPS's first position ([gps-aid.md](gps-aid.md)).
+Little endian.
+
+| Op | Request after the op | Reply after the status |
+|---|---|---|
+| 0 INFO | none | version u8 (2), flags u8 (1 present, 2 running, 4 can be sent to, 8 has a position), satellites in view u8, used u8, orbits given to the module u8 (0xFF: not done yet) |
+| 1 PLACE | latitude i32, longitude i32 (1e-7 degree), altitude m i32 (-2^31: none), date ddmmyy u32, UTC hhmmss u32 | none |
+| 2 PUT | total bytes u16, offset u16, bytes: the orbits, in order from 0 | none |
+| 3 KEEP | total u16, CRC-32 u32, UTC in seconds since 1970 u32, minutes local time is ahead i16. Total 0: only the clock | none |
+
+PLACE is the last position until the GPS has its own. Bad argument (2) for bytes out of order, a sum that doesn't match
+or a time before 2026.
+
 ## 4. Safety
 
 - PTT: a firmware time-out on every injected PTT (10 s maximum); the host tool refuses longer holds; the radio

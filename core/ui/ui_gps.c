@@ -170,6 +170,56 @@ static bool row(int *y, const char *label, const char *value, color_t vc)
 	return true;
 }
 
+#define SNR_FIRST	30	// dB-Hz: under it a satellite's own orbit data doesn't come through, so no first fix
+#define SATS_FIRST	4	// ... and it takes four
+
+// No fix yet: how many satellites are strong enough for one, and where the last one was
+static void draw_waiting(int y)
+{
+	char buf[32];
+	sbuf_t b;
+	ui_gps_sat_t s;
+	uint8_t strong = 0;
+	for (uint8_t i = 0; ui_svc_gps_sat(i, &s); i++)
+		strong += s.snr >= SNR_FIRST;
+	sb_init(&b, buf, sizeof buf);
+	sb_u32(&b, strong, 1);
+	sb_chr(&b, '/');
+	sb_u32(&b, SATS_FIRST, 1);
+	if (!row(&y, TR(GPS_LABEL_STRONG, "Strong"), buf, strong >= SATS_FIRST ? ui_col.rx : ui_col.warn))
+		return;
+	if (strong < SATS_FIRST && !row(&y, TR(GPS_HINT_OPEN_SKY, "Needs open sky"), "", ui_col.dim))
+		return;
+#if CONFIG_GPS_LAST
+	ui_position_t p;
+	uint32_t date;
+	if (!ui_svc_position_last(&p, &date))
+		return;
+	sb_init(&b, buf, sizeof buf);
+	if (date != 0) {
+		sb_u32(&b, date / 10000u, 2);
+		sb_chr(&b, '/');
+		sb_u32(&b, date / 100u % 100u, 2);
+		sb_chr(&b, ' ');
+	}
+	if (p.utc_hms != 0xFFFFFFFFu) {
+		sb_u32(&b, p.utc_hms / 10000u, 2);
+		sb_chr(&b, ':');
+		sb_u32(&b, p.utc_hms / 100u % 100u, 2);
+		sb_str(&b, " UTC");
+	}
+	if (!row(&y, TR(GPS_LABEL_LAST, "Last"), buf, ui_col.dim))
+		return;
+	sb_init(&b, buf, sizeof buf);
+	sb_coord(&b, p.lat_e7, 'N', 'S');
+	if (!row(&y, TR(GPS_LABEL_LAT, "Lat"), buf, ui_col.dim))
+		return;
+	sb_init(&b, buf, sizeof buf);
+	sb_coord(&b, p.lon_e7, 'E', 'W');
+	row(&y, TR(GPS_LABEL_LON, "Lon"), buf, ui_col.dim);
+#endif
+}
+
 static void draw_status(const ui_position_t *p, int y)
 {
 	char buf[32];
@@ -237,6 +287,8 @@ static void draw_status(const ui_position_t *p, int y)
 				return;
 		}
 	}
+	if (!p->fix)
+		draw_waiting(y);
 	if (p->hdop10 != 0xFFFFu && p->fix) {
 		sb_init(&b, buf, sizeof buf);
 		sb_dop(&b, p->hdop10);

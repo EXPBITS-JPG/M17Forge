@@ -267,6 +267,7 @@ bool debuglink_transmitting(void);
 
 // One register of an RF chip (board.chip_reg) or of the SoC (board.system->reg), read or written for bench work
 // (debuglink_chipreg.c, docs/spec/debuglink.md 3.24). Without the hook, unavailable
+size_t debuglink_cmd_gps(const uint8_t *req, uint16_t len, uint8_t *out, size_t cap);
 size_t debuglink_cmd_chip_reg(const uint8_t *req, uint16_t len, uint8_t *out, size_t cap);
 
 // The hardware watchdog (debuglink_watchdog.c, docs/spec/debuglink.md 3.21): the watchdog section, DL_CMD_WATCHDOG's

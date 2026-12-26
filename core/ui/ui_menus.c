@@ -77,6 +77,11 @@ extern const ui_scr_def_t ui_pager_screen, ui_pager_set_screen;	// ui_pager.c
 #if CONFIG_FM_RADIO
 extern const ui_scr_def_t ui_fmr_screen, ui_fmr_mems_screen, ui_fmr_mem_screen;	// ui_fmradio.c
 #endif
+#if CONFIG_APPS
+#include "apps/app_image.h"
+#include "apps/apps.h"
+extern const ui_scr_def_t ui_app_screen;	// ui_apptool.c
+#endif
 #if CONFIG_SSTV
 extern const ui_scr_def_t ui_sstv_screen;	// ui_sstv.c
 #endif
@@ -6667,8 +6672,13 @@ void ui_crash_tick(uint32_t now_ms)
 
 // Every tool keeps its number on every radio and build, so a key path (OK 6 7: Diagnostics; tests/hil/test_ui.py and the
 // user guide) is the same everywhere. A build without diagnostics skips 7, and one without satellite skips 9.
-enum { T_SCAN, T_POSITION, T_HOTSPOT, T_USB_NET, T_SFR, T_ROAM, T_DIAG, T_APRS, T_SATELLITE, T_ZONE_OFFER, T_OOK, T_CLOCK, T_PAGER, T_FMR, T_SSTV, T_PANO, T_TETRA, T_COUNT };
+enum { T_SCAN, T_POSITION, T_HOTSPOT, T_USB_NET, T_SFR, T_ROAM, T_DIAG, T_APRS, T_SATELLITE, T_ZONE_OFFER, T_OOK, T_CLOCK, T_PAGER, T_FMR, T_SSTV, T_WEATHER, T_AIS, T_DSC, T_ACARS, T_SSB, T_FT8, T_PANO, T_TETRA, T_COUNT };
 
+#if CONFIG_APPS
+#define app_shown(id)	apps_installed(id)
+#else
+#define app_shown(id)	false
+#endif
 // A tool this build doesn't have is left out of the list
 static bool tool_shown(uint16_t i)
 {
@@ -6680,7 +6690,10 @@ static bool tool_shown(uint16_t i)
 	       (i != T_OOK || CONFIG_OOK) && (i != T_CLOCK || CONFIG_CLOCK) && (i != T_TETRA || CONFIG_TETRA) &&
 	       (i != T_PAGER || CODEPLUG_RUNS_POCSAG) &&
 	       (i != T_FMR || (CONFIG_FM_RADIO && (feats() & UI_FEAT_BCAST))) &&
-	       (i != T_PANO || CONFIG_PANORAMA) && (i != T_SSTV || CONFIG_SSTV);
+	       (i != T_PANO || CONFIG_PANORAMA) && (i != T_SSTV || CONFIG_SSTV || app_shown(APP_ID_SSTV)) &&
+	       (i != T_WEATHER || app_shown(APP_ID_WEATHER)) && (i != T_AIS || app_shown(APP_ID_AIS)) &&
+	       (i != T_DSC || app_shown(APP_ID_DSC)) && (i != T_ACARS || app_shown(APP_ID_ACARS)) &&
+	       (i != T_SSB || app_shown(APP_ID_SSB)) && (i != T_FT8 || app_shown(APP_ID_FT8));
 }
 
 static uint16_t tools_last;	// the highest tool's number, found on each count (the list counts before the hint)
@@ -6729,7 +6742,8 @@ static void tools_item(uint16_t row, ui_item_t *it)
 					 TRN(SATELLITE_2, "Satellite"), TRN(TOOLS_ROW_SHARES_RECEIVED, "Zones/Chs Received"),
 					 TRN(OOK_TITLE, "OOK remote"), TRN(CLOCK_TITLE, "Clock"), TRN(PAGER_TITLE, "Pager"),
 					 TRN(TITLE_FM_RADIO, "FM radio"),
-					 TRX(WORD_SSTV, "SSTV"), TRN(PANO_TITLE, "Panorama"),
+					 TRX(WORD_SSTV, "SSTV"), TRN(WX_TITLE, "Weather 433"), TRN(AIS_TITLE, "Ships AIS"), TRN(DSC_TITLE, "Marine DSC"), TRN(ACARS_TITLE, "Aircraft ACARS"),
+					 TRN(SSB_TITLE, "SSB and CW"), TRX(WORD_FT8, "FT8"), TRN(PANO_TITLE, "Panorama"),
 					 TRX(WORD_TETRA, "TETRA") };	// TETRA last: Up from the top opens it	// after the offer: no key (0 is its)
 	uint16_t i = tools_row(row);
 	if (i >= T_COUNT)
@@ -6838,6 +6852,16 @@ static void tools_select(uint16_t row, bool hold)
 #endif
 #if CONFIG_SSTV
 	case T_SSTV: ui_push(SCR_SSTV, 0); break;
+#elif CONFIG_APPS
+	case T_SSTV: ui_push(SCR_APP, APP_ID_SSTV); break;
+#endif
+#if CONFIG_APPS
+	case T_WEATHER: ui_push(SCR_APP, APP_ID_WEATHER); break;
+	case T_AIS: ui_push(SCR_APP, APP_ID_AIS); break;
+	case T_DSC: ui_push(SCR_APP, APP_ID_DSC); break;
+	case T_ACARS: ui_push(SCR_APP, APP_ID_ACARS); break;
+	case T_SSB: ui_push(SCR_APP, APP_ID_SSB); break;
+	case T_FT8: ui_push(SCR_APP, APP_ID_FT8); break;
 #endif
 #if CONFIG_PANORAMA
 	case T_PANO: ui_push(SCR_PANO, 0); break;
@@ -8934,6 +8958,9 @@ const ui_scr_def_t *const ui_scr[SCR_COUNT] = {
 #if CONFIG_FM_RADIO
 	[SCR_FMR] = &ui_fmr_screen, [SCR_FMR_MEMS] = &ui_fmr_mems_screen,
 	[SCR_FMR_MEM] = &ui_fmr_mem_screen,
+#endif
+#if CONFIG_APPS
+	[SCR_APP] = &ui_app_screen,
 #endif
 #if CONFIG_SSTV
 	[SCR_SSTV] = &ui_sstv_screen,

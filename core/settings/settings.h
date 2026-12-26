@@ -540,7 +540,8 @@ typedef struct {
 // page number settings_t never reaches (SETTINGS_BLOB_FIRST and up; a firmware that doesn't know them skips them). The
 // newest record of each blob page is kept from erasure like the set in force. Not for settings: for state that is
 // saved on its own schedule (Recent)
-#define SETTINGS_BLOB_FIRST	14u
+#define SETTINGS_BLOB_FIRST	13u
+#define SETTINGS_BLOB_PLACE	13u	// position.c: the GPS's last position
 #define SETTINGS_BLOB_TETRA	14u	// radio_tetra.c: the mode, its frequencies, the filter and the marked groups
 #define SETTINGS_BLOB_RECENT	15u	// ui_app.c's Recent list
 _Static_assert(SETTINGS_PAGES <= SETTINGS_BLOB_FIRST, "settings_t reaches the blob pages");

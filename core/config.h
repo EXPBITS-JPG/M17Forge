@@ -414,6 +414,10 @@
 #ifndef CONFIG_PANORAMA
 #define CONFIG_PANORAMA			0
 #endif
+// Tools in the data flash, run from RAM (core/apps)
+#ifndef CONFIG_APPS
+#define CONFIG_APPS			0
+#endif
 #ifndef CONFIG_SSTV
 #define CONFIG_SSTV			0
 #endif
@@ -483,6 +487,15 @@
 #endif
 // The GPS status screen: the satellites (NMEA GSV / GSA) on a sky plot and signal bars, the fix's quality, the grid
 // locator (core/position/nmea_sky.c, core/ui/ui_gps.c). Needs GPS
+// The board GPS's last position kept across power off, for what the radio shows (position_place, satellites), never for
+// what it sends
+#ifndef CONFIG_GPS_LAST
+#define CONFIG_GPS_LAST			(CONFIG_GPS && CONFIG_APPS)
+#endif
+// The satellites' orbits from a computer, kept and given to the board's GPS (core/position/gps_aid.h)
+#ifndef CONFIG_GPS_AID
+#define CONFIG_GPS_AID			(CONFIG_GPS_LAST && CONFIG_CLOCK)
+#endif
 #ifndef CONFIG_GPS_SKY
 #define CONFIG_GPS_SKY			CONFIG_GPS
 #endif

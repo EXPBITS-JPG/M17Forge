@@ -38,11 +38,18 @@ void radio_sstv_release(void);
 // The UI wants it: APRS receive gives up the audio meanwhile
 bool radio_sstv_wanted(void);
 bool radio_sstv_listening(void);
+// As an app (apps/sstv.c): release, and nothing left in the RTOS heap
+void radio_sstv_close(void);
 
 // The UI's task (ui_svc.h declares them too)
 void ui_svc_sstv_run(bool on);		// while its screen is open
 bool ui_svc_sstv_view(sstv_view_t *v);
 bool ui_svc_sstv_row(uint16_t y, uint8_t *out, uint16_t max);	// RGB332, w pixels
 void ui_svc_sstv_rearm(void);		// end the picture coming in, listen for the next
+#if RFOUNDRY_APP	// ui_sstv.c, for apps/sstv.c
+#include "hal_input.h"
+void ui_sstv_draw(void);
+bool ui_sstv_key(const input_event_t *ev);
+#endif
 
 #endif

@@ -78,7 +78,8 @@ static void sstv_draw(void)
 		sb_init(&b, buf, sizeof buf);
 		sb_u32(&b, v.hz, 1);
 		sb_str(&b, " Hz");
-		gfx_text(sm, w - gfx_text_width(sm, buf), y, buf, ui_col.dim);
+		if (st == TR_NONE || gfx_text_width(sm, tr(st)) + gfx_text_width(sm, buf) + sm->w <= w)
+			gfx_text(sm, w - gfx_text_width(sm, buf), y, buf, ui_col.dim);
 	}
 	y += sm->h + 2;
 	// The picture, as large as fits at 4:3 (nearest pixel)
@@ -119,7 +120,12 @@ static bool sstv_key(const input_event_t *ev)
 	return false;
 }
 
+#if RFOUNDRY_APP	// apps/sstv.c
+void ui_sstv_draw(void) { sstv_draw(); }
+bool ui_sstv_key(const input_event_t *ev) { return sstv_key(ev); }
+#else
 const ui_scr_def_t ui_sstv_screen = {
 	.name = "sstv", .flags = SF_FIELD, .draw = sstv_draw, .key = sstv_key,
 };
+#endif
 #endif

@@ -41,6 +41,7 @@ The chapters below name the command line tools as alternatives.
 18. [Satellite tracking](18-satellite.md): install selected TLE records on a PC, then track from the radio
 18. [OOK remote controls](18-ook-remote.md): send a garage door or lamp remote's code with PTT
 18. [Pager](18-pager.md): a pager of DAPNET, the amateur paging network
+18. [Ships, aircraft and weather sensors](18-listening-tools.md): the tools that receive data, on radios that keep them
 24. [TETRA receive](24-tetra.md): networks and direct mode, where the radio can (receive only)
 
 ### Reference

@@ -37,7 +37,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LANG_DIR = os.path.join(ROOT, "core", "ui", "lang")
-SOURCE_DIRS = ["core"]
+SOURCE_DIRS = ["core", "apps"]
 
 # core/ui/font.h: the macros a marked string may use, the byte each stands for and how a catalog writes it
 MACROS = {
@@ -194,7 +194,7 @@ KEY = re.compile(r"[A-Za-z_][A-Za-z0-9_]*$")
 RESERVED_KEYS = {"NONE", "KEYS", "TRANSLATED"} | set(MACROS)
 # Where code defines TR_<NAME> identifiers of its own (a radio's TR_TX); a key must not make the same name, since
 # nearly every file includes i18n.h through settings.h
-IDENT_DIRS = ["core", "drivers", "platform", "boards", "hal"]
+IDENT_DIRS = ["core", "apps", "drivers", "platform", "boards", "hal"]
 TR_IDENT = re.compile(r"(?<![A-Za-z0-9_])TR_([A-Za-z0-9_]+)")
 taken_cache = None
 

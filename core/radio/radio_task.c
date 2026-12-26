@@ -857,6 +857,10 @@ void radio_req_nxdn_settings(const radio_nxdn_settings_t *s)
 }
 #endif
 
+#if CONFIG_APPS
+void radio_req_app_rx(uint32_t hz) { post(RREQ_APP_RX, (int32_t)hz, 0); }
+#endif
+
 #if CONFIG_POCSAG
 void radio_req_pager(uint32_t hz, const pager_cfg_t *cfg)
 {

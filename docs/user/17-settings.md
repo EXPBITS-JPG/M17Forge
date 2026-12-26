@@ -114,6 +114,13 @@ and by APRS. None of them needs the others: a radio without APRS still reports i
 
 - **Auto** takes a fresh GPS position, else the computer's, else the fixed one. Use **Save GPS position** while you
   have a fix to store your current coordinates there; the radio can then use them after reboot while GPS is acquiring.
+
+A radio with M17Forge's tools also remembers its GPS's last position by itself. Tools > Position shows it
+with its date while there is no new one, and distances to ships and stations use it. It is never sent.
+
+A GPS that starts from nothing can take many minutes, and indoors it may never get there. The site's **GPS quick
+start** page (Tools) gives it the satellites' orbits, the time and your position over the cable. The radio keeps them
+and hands them to its GPS each time it is switched on, for most of a day.
 - **GPS**, **Computer** and **Fixed** take only that one.
 - Computer is offered on firmware with APRS, which reads the computer's GPS over USB ([APRS](13-aprs.md#position)).
 - The settings are saved and are back after the radio restarts.

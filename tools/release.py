@@ -25,6 +25,7 @@ import os
 import struct
 import subprocess
 import sys
+import zlib
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "rfoundry"))
 from rfoundry import boards, manifest as mf, serialflash, stockfw  # noqa: E402
@@ -150,6 +151,17 @@ def main(argv=None):
     if options:
         man["build_options"] = dict(options)
     whole = image
+    # the tools the radio keeps in its data flash (docs/spec/apps.md), tied to this very image by its CRC-32
+    apps_path = os.path.splitext(path)[0] + "_apps.bin"
+    apps = None
+    if os.path.isfile(apps_path):
+        with open(apps_path, "rb") as f:
+            apps = f.read()
+        if len(apps) < 64 or struct.unpack_from("<I", apps, 8)[0] != zlib.crc32(image):
+            raise SystemExit("release: %s is not of this image: make apps" % apps_path)
+        man["apps"] = {"file": bin_name[:-4] + ".apps", "size": len(apps), "sha256": hashlib.sha256(apps).hexdigest()}
+    elif "APPS" in feats.split(","):
+        raise SystemExit("release: no %s: make apps" % apps_path)
     mf.verify(man, whole, board.id)
 
     os.makedirs(args.out, exist_ok=True)
@@ -158,15 +170,20 @@ def main(argv=None):
         f.write(whole)
     with open(os.path.join(args.out, json_name), "w", encoding="utf-8") as f:
         f.write(text)
+    if apps:
+        with open(os.path.join(args.out, man["apps"]["file"]), "wb") as f:
+            f.write(apps)
     sums = os.path.join(args.out, "SHA256SUMS")
     old = []
     if os.path.exists(sums):
         with open(sums, "r", encoding="ascii") as f:
-            old = [ln for ln in f if not ln.rstrip().endswith((" " + bin_name, " " + json_name))]
+            old = [ln for ln in f if not ln.rstrip().endswith((" " + bin_name, " " + json_name, " " + bin_name[:-4] + ".apps"))]
     with open(sums, "w", encoding="ascii") as f:
         f.writelines(old)
         f.write(mf.sha256sums_line(bin_name, whole))
         f.write(mf.sha256sums_line(json_name, text.encode("utf-8")))
+        if apps:
+            f.write(mf.sha256sums_line(man["apps"]["file"], apps))
     print("release: %s (%d bytes, sectors %s; codec %s in sectors %s, not included)"
           % (bin_name, len(whole), man["sectors"], man["codec"]["profile"], man["codec"]["sectors"]))
     print("release: %s, SHA256SUMS in %s" % (json_name, args.out))

@@ -266,7 +266,11 @@ static const hal_flash_map_t flash_map = {
 	.calibration_addr = 0,
 	.calibration_size = 0,
 	.native_addr = 0xF00000u,
-	.native_size = 0x100000u,
+	.native_size = CONFIG_APPS ? 0x080000u : 0x100000u,
+	.apps_addr = CONFIG_APPS ? 0xF80000u : 0u,
+	.apps_size = CONFIG_APPS ? 0x070000u : 0u,
+	.aid_addr = CONFIG_APPS ? 0xFF0000u : 0u,
+	.aid_size = CONFIG_APPS ? 0x00F000u : 0u,	// not the last sector: the factory left a mark in it
 };
 static const hrc_flash_cfg_t flash_cfg = {
 	.cs_pin = PIN_FLASH_CS,
@@ -281,6 +285,7 @@ static const hrc_gps_cfg_t gps_cfg = {
 	.irq = IRQ_UART1,
 	.power_pin = PIN_GPS_POWER,
 	.power_on_level = GPS_POWER_ON_LEVEL,
+	.txd_mux_clear = 1u << PIN_GPS_TXD,
 };
 #endif
 

@@ -54,6 +54,7 @@
 #endif
 #if CONFIG_POSITION
 #include "position/position.h"
+#include "position/gps_aid.h"
 #endif
 #include "codeplug/codeplug_tag.h"
 #if CONFIG_P25
@@ -1805,6 +1806,9 @@ void ui_svc_recent_load(void)
 #if CONFIG_TETRA
 	radio_tetra_load();
 #endif
+#if CONFIG_GPS_LAST
+	position_last_load();
+#endif
 }
 
 static void recent_job(void *ctx)
@@ -1812,6 +1816,23 @@ static void recent_job(void *ctx)
 	(void)ctx;
 	(void)settings_blob_save(SETTINGS_BLOB_RECENT, UI_RECENT_BLOB_LEN, recent_fill, NULL);
 }
+
+#if CONFIG_GPS_LAST
+static void place_job(void *ctx)
+{
+	(void)ctx;
+	position_last_save();
+}
+
+void ui_svc_position_keep(uint32_t now_ms)
+{
+#if CONFIG_GPS_AID
+	gps_aid_poll(now_ms);
+#endif
+	if (position_last_due(now_ms))
+		(void)storage_job_post(place_job, NULL);
+}
+#endif
 
 bool ui_svc_recent_save(void)
 {
@@ -1824,6 +1845,9 @@ void ui_svc_recent_flush(void)
 		recent_job(NULL);
 #if CONFIG_TETRA
 	radio_tetra_power_off();
+#endif
+#if CONFIG_GPS_LAST
+	position_last_save();
 #endif
 }
 

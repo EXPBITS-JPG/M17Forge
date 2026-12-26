@@ -7,6 +7,9 @@
 ##   make -C tests/host COVERAGE=1     instrumented for line coverage (tools/coverage.sh makes the report)
 ##   make -C tests/host SANITIZE=1     under AddressSanitizer and UndefinedBehaviorSanitizer (any report fails the test)
 
+# A recipe pipes some tests' output through tail: a test that fails there fails the recipe too
+SHELL       := bash
+.SHELLFLAGS := -o pipefail -c
 ROOT    := ../..
 CORE    := $(ROOT)/core
 CC      ?= cc
@@ -346,6 +349,36 @@ data9600Test: data9600Test.c $(DATA9600SRC) $(CORE)/data9600/fsk9600.h $(CORE)/a
 run: run-data9600
 run-data9600: data9600Test
 	./data9600Test
+
+TESTS   += appsTest
+APPSSRC := $(CORE)/acars/acars.c $(CORE)/dsc/dsc.c $(CORE)/qr/qr.c $(CORE)/weather/weather.c
+
+appsTest: appsTest.c $(APPSSRC) $(CORE)/acars/acars.h $(CORE)/dsc/dsc.h $(CORE)/weather/weather.h $(CORE)/apps/app_image.h
+	$(CC) $(CFLAGS) -O2 -U_FORTIFY_SOURCE -Wshadow -o $@ appsTest.c $(APPSSRC) -lm
+
+TESTS   += ssbTest
+run: run-ssb
+run-ssb: ssbTest
+	./ssbTest
+ssbTest: ssbTest.c $(CORE)/ssb/ssb.c $(CORE)/ssb/ssb.h
+	$(CC) $(CFLAGS) -O2 -U_FORTIFY_SOURCE -Wshadow -o $@ ssbTest.c $(CORE)/ssb/ssb.c -lm
+
+TESTS   += ft8Test
+run: run-ft8
+run-ft8: ft8Test
+	./ft8Test
+ft8Test: ft8Test.c $(CORE)/ft8/ft8.c $(CORE)/ft8/ft8.h $(CORE)/ft8/ft8_ldpc.h
+	$(CC) $(CFLAGS) -O2 -U_FORTIFY_SOURCE -Wshadow -o $@ ft8Test.c $(CORE)/ft8/ft8.c -lm
+
+run: run-gps-aid
+run-gps-aid: gpsAidTest
+	./gpsAidTest
+gpsAidTest: gpsAidTest.c $(CORE)/position/gps_aid.c $(CORE)/position/position.c $(CORE)/position/nmea.c $(CORE)/position/nmea_sky.c $(CORE)/position/gps_aid.h $(CORE)/position/position.h
+	$(CC) $(CFLAGS) -I$(ROOT)/hal -DCONFIG_GPS=1 -DCONFIG_GPS_LAST=1 -DCONFIG_CLOCK=1 -DCONFIG_GPS_AID=1 -o $@ $(filter %.c,$^) -lm
+
+run: run-apps
+run-apps: appsTest
+	./appsTest
 
 # APRS protocol layers (AX.25, HDLC, AFSK, KISS, formats, NMEA and its satellites, beacon triggers, iGate rules)
 TESTS   += aprsTest
@@ -981,6 +1014,17 @@ uiFlowTestYsf: uiFlowTest.c $(UIDEPS)
 uiFlowTestOok: uiFlowTest.c $(UIDEPS)
 	$(CC) $(UIFLAGS) -DCONFIG_P25=1 -DCONFIG_NXDN=1 -DCONFIG_DPMR=1 -DCONFIG_OOK=1 -DCONFIG_CLOCK=1 -DUI_FLOW_OOK=1 -o $@ uiFlowTest.c $(UIAPP) -lz
 
+# The tools of the data flash (CONFIG_APPS): the apps themselves, but for the ones that need the RTOS
+TESTS   += uiFlowTestApps
+SIMAPPS := weather ais dsc acars
+SIMAPPS_SRC := sim/apps_sim.c $(CORE)/ui/ui_apptool.c $(CORE)/weather/weather.c $(CORE)/ais/ais.c $(CORE)/dsc/dsc.c \
+	$(CORE)/acars/acars.c $(CORE)/qr/qr.c $(CORE)/data9600/fsk9600.c $(CORE)/aprs/hdlc.c $(CORE)/aprs/ax25.c $(CORE)/aprs/aprs_fmt.c
+UIAPPSFLAGS := $(UIFLAGS) -DCONFIG_P25=1 -DCONFIG_NXDN=1 -DCONFIG_DPMR=1 -DCONFIG_CLOCK=1 -DCONFIG_APPS=1 -DUI_FLOW_APPS=1
+out/sim-app-%.o: $(ROOT)/apps/%.c $(UIDEPS) $(CORE)/apps/apps.h
+	$(CC) $(UIAPPSFLAGS) -Dapp_ops=$*_ops -c -o $@ $<
+uiFlowTestApps: uiFlowTest.c $(UIDEPS) $(SIMAPPS_SRC) $(SIMAPPS:%=out/sim-app-%.o)
+	$(CC) $(UIAPPSFLAGS) -o $@ uiFlowTest.c $(UIAPP) $(SIMAPPS_SRC) $(SIMAPPS:%=out/sim-app-%.o) -lz -lm
+
 # The same flows built as a radio with only a monochrome screen builds them (CONFIG_UI_COLOR=n): no color rows;
 # without a translation (CONFIG_LANG_ES=n): the Language screen dims Spanish; and with the backlight tests
 # (CONFIG_BACKLIGHT_TEST=y, off in uiFlowTest): their screen, and the Advanced rows below it one further down; and
@@ -1037,7 +1081,7 @@ ui-sheets: uiSim
 	UI_GALLERY_COLORS="$(UI_GALLERY_COLORS)" ./uiSim --sheets out/sheets $(GEOM)
 
 run: run-ui
-run-ui: gfxTest gfxTestZh gfxFbEdgeTest i18nTest i18nTestNoLang i18nTestDefault uiFlowTest uiFlowTestNoColor uiFlowTestSatellite uiFlowTestYsf uiFlowTestOok uiSim beepReel
+run-ui: gfxTest gfxTestZh gfxFbEdgeTest i18nTest i18nTestNoLang i18nTestDefault uiFlowTest uiFlowTestNoColor uiFlowTestSatellite uiFlowTestYsf uiFlowTestOok uiFlowTestApps uiSim beepReel
 	./gfxTest
 	./gfxTestZh
 	./gfxFbEdgeTest
@@ -1049,6 +1093,7 @@ run-ui: gfxTest gfxTestZh gfxFbEdgeTest i18nTest i18nTestNoLang i18nTestDefault 
 	./uiFlowTestSatellite
 	./uiFlowTestYsf
 	./uiFlowTestOok
+	./uiFlowTestApps
 	./uiSim --layout
 	./beepReel --out out/beep-reel --no-frames > /dev/null	# checks every beep has a scene and the scenes still run
 .PHONY: run-ui ui-gallery ui-sheets

@@ -14,6 +14,256 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "X-Glyphs: utf8\n"
 
+#: apps/acars.c core/ui/ui_menus.c
+msgctxt "ACARS_TITLE"
+msgid "Aircraft ACARS"
+msgstr "飞机 ACARS"
+
+#: apps/acars.c apps/ais.c apps/dsc.c apps/ft8.c apps/ssb.c apps/weather.c core/ui/ui_fmradio.c core/ui/ui_pager.c
+msgctxt "FMR_BODY_PAUSED"
+msgid "Paused"
+msgstr "已暂停"
+
+#: apps/acars.c
+msgctxt "ACARS_BODY_WAITING"
+msgid "Waiting for messages. # changes the channel"
+msgstr "等待消息。# 切换信道"
+
+#: apps/acars.c
+msgctxt "ACARS_HINT_TEXT"
+msgid "OK list  # more"
+msgstr "OK 列表  # 更多"
+
+#: apps/acars.c
+msgctxt "ACARS_HINT"
+msgid "OK text  # channel"
+msgstr "OK 文本  # 信道"
+
+#: apps/ais.c core/ui/ui_menus.c
+msgctxt "AIS_TITLE"
+msgid "Ships AIS"
+msgstr "船舶 AIS"
+
+#: apps/ais.c
+msgctxt "AIS_BODY_WAITING"
+msgid "Waiting for ships: near the sea, with a clear view of it"
+msgstr "等待船舶：靠近海边且视野开阔"
+
+#: apps/ais.c
+msgctxt "AIS_HINT_DETAIL"
+msgid "OK list  # map code"
+msgstr "OK 列表  # 二维码"
+
+#: apps/ais.c
+msgctxt "AIS_HINT"
+msgid "OK details  # channel"
+msgstr "OK 详情  # 信道"
+
+#: apps/dsc.c
+msgctxt "DSC_BODY_DISTRESS"
+msgid "DISTRESS"
+msgstr "遇险"
+
+#: apps/dsc.c
+msgctxt "DSC_BODY_RELAY"
+msgid "Distress relay"
+msgstr "遇险转发"
+
+#: apps/dsc.c
+msgctxt "DSC_BODY_URGENCY"
+msgid "Urgency"
+msgstr "紧急"
+
+#: apps/dsc.c
+msgctxt "DSC_BODY_TEST"
+msgid "Test"
+msgstr "测试"
+
+#: apps/dsc.c
+msgctxt "DSC_BODY_SAFETY"
+msgid "Safety"
+msgstr "安全"
+
+#: apps/dsc.c
+msgctxt "DSC_BODY_ROUTINE"
+msgid "Routine"
+msgstr "常规"
+
+#: apps/dsc.c
+msgctxt "DSC_BODY_FIRE"
+msgid "Fire, explosion"
+msgstr "火灾爆炸"
+
+#: apps/dsc.c
+msgctxt "DSC_BODY_FLOODING"
+msgid "Flooding"
+msgstr "进水"
+
+#: apps/dsc.c
+msgctxt "DSC_BODY_COLLISION"
+msgid "Collision"
+msgstr "碰撞"
+
+#: apps/dsc.c
+msgctxt "DSC_BODY_GROUNDING"
+msgid "Grounding"
+msgstr "搁浅"
+
+#: apps/dsc.c
+msgctxt "DSC_BODY_CAPSIZING"
+msgid "Capsizing"
+msgstr "倾覆"
+
+#: apps/dsc.c
+msgctxt "DSC_BODY_SINKING"
+msgid "Sinking"
+msgstr "沉没"
+
+#: apps/dsc.c
+msgctxt "DSC_BODY_ADRIFT"
+msgid "Adrift"
+msgstr "漂流"
+
+#: apps/dsc.c
+msgctxt "DSC_BODY_ABANDONING"
+msgid "Abandoning ship"
+msgstr "弃船"
+
+#: apps/dsc.c
+msgctxt "DSC_BODY_PIRACY"
+msgid "Piracy"
+msgstr "海盗"
+
+#: apps/dsc.c
+msgctxt "DSC_BODY_OVERBOARD"
+msgid "Man overboard"
+msgstr "人员落水"
+
+#: apps/dsc.c
+msgctxt "DSC_BODY_UNDESIGNATED"
+msgid "Distress, no detail"
+msgstr "遇险，无详情"
+
+#: apps/dsc.c
+msgctxt "DSC_BODY_AREA"
+msgid "area"
+msgstr "区域"
+
+#: apps/dsc.c
+msgctxt "DSC_BODY_ALL"
+msgid "all"
+msgstr "全部"
+
+#: apps/dsc.c
+msgctxt "DSC_BODY_CHANNEL"
+msgid "Channel"
+msgstr "信道"
+
+#: apps/dsc.c core/ui/ui_menus.c
+msgctxt "DSC_TITLE"
+msgid "Marine DSC"
+msgstr "海上 DSC"
+
+#: apps/dsc.c
+msgctxt "DSC_BODY_WAITING"
+msgid "Waiting for calls on channel 70. Not a safety watch"
+msgstr "等待 70 信道呼叫。不能用于安全值守"
+
+#: apps/dsc.c
+msgctxt "DSC_HINT_LIST"
+msgid "OK list"
+msgstr "OK 列表"
+
+#: apps/dsc.c
+msgctxt "DSC_HINT"
+msgid "OK details"
+msgstr "OK 详情"
+
+#: apps/ft8.c
+msgctxt "FT8_BODY_EMPTY"
+msgid "Nothing yet"
+msgstr "暂无"
+
+#: apps/ft8.c
+msgctxt "FT8_HINT_FAR"
+msgid "# newest  Back"
+msgstr "# 最新  返回"
+
+#: apps/ft8.c
+msgctxt "FT8_HINT_NEW"
+msgid "# farthest  Back"
+msgstr "# 最远  返回"
+
+#: apps/ft8.c
+msgctxt "FT8_BODY_CLOCK"
+msgid "Set the clock first, to the second: Tools > Clock"
+msgstr "请先设置时间，准确到秒：工具 > 时间"
+
+#: apps/ft8.c
+msgctxt "FT8_BODY_WAITING"
+msgid "Waiting for messages: every 15 seconds"
+msgstr "等待信息：每 15 秒一次"
+
+#: apps/ft8.c
+msgctxt "FT8_HINT"
+msgid "OK frequency  # log"
+msgstr "OK 频率  # 记录"
+
+#: apps/ssb.c core/ui/ui_fmradio.c core/ui/ui_menus.c core/ui/ui_ook.c core/ui/ui_tetra.c
+msgctxt "TOAST_SAVED"
+msgid "Saved"
+msgstr "已保存"
+
+#: apps/ssb.c core/ui/ui_fmradio.c
+msgctxt "FMR_TOAST_NOT_SAVED"
+msgid "Not saved"
+msgstr "未保存"
+
+#: apps/ssb.c
+msgctxt "SSB_ROW_SAVE"
+msgid "Save"
+msgstr "保存"
+
+#: apps/ssb.c core/ui/ui_fmradio.c
+msgctxt "FMR_TOAST_FULL"
+msgid "Memories full"
+msgstr "存储已满"
+
+#: apps/ssb.c core/ui/ui_menus.c
+msgctxt "SSB_TITLE"
+msgid "SSB and CW"
+msgstr "SSB 和 CW"
+
+#: apps/ssb.c
+msgctxt "SSB_HINT_MEMS"
+msgid "OK choose  # delete"
+msgstr "OK 选择  # 删除"
+
+#: apps/ssb.c
+msgctxt "SSB_HINT"
+msgid "OK step  # mode"
+msgstr "OK 步进  # 模式"
+
+#: apps/weather.c core/ui/ui_menus.c
+msgctxt "WX_TITLE"
+msgid "Weather 433"
+msgstr "气象 433"
+
+#: apps/weather.c core/ui/ui_aprs.c core/ui/ui_menus.c
+msgctxt "VALUE_AUTO"
+msgid "Auto"
+msgstr "自动"
+
+#: apps/weather.c
+msgctxt "WX_BODY_WAITING"
+msgid "Waiting for sensors: most send once a minute"
+msgstr "等待传感器：多数每分钟发送一次"
+
+#: apps/weather.c
+msgctxt "WX_HINT"
+msgid "OK frequency"
+msgstr "OK 频率"
+
 #: core/radio/radio_tetra.c
 msgctxt "TETRA_WHY_KEY_FULL"
 msgid "No room for another network's key: not saved"
@@ -794,6 +1044,26 @@ msgctxt "ROAM_TOAST_MOVED_TO"
 msgid "Moved to "
 msgstr "已移至 "
 
+#: core/ui/ui_apptool.c core/ui/ui_find.c core/ui/ui_menus.c
+msgctxt "TITLE_TOOLS"
+msgid "Tools"
+msgstr "工具"
+
+#: core/ui/ui_apptool.c
+msgctxt "APP_OTHER_FW"
+msgid "Tool of another version"
+msgstr "工具版本不符"
+
+#: core/ui/ui_apptool.c
+msgctxt "APP_NO_RAM"
+msgid "Busy: try again"
+msgstr "忙：请重试"
+
+#: core/ui/ui_apptool.c
+msgctxt "APP_DAMAGED"
+msgid "Install the tools again"
+msgstr "请重新安装工具"
+
 #: core/ui/ui_aprs.c core/ui/ui_menus.c
 msgctxt "VALUE_1_MIN"
 msgid "1 min"
@@ -829,12 +1099,7 @@ msgctxt "APRS_VALUE_BOTH"
 msgid "Both"
 msgstr "两者"
 
-#: core/ui/ui_aprs.c core/ui/ui_menus.c
-msgctxt "VALUE_AUTO"
-msgid "Auto"
-msgstr "自动"
-
-#: core/ui/ui_aprs.c core/ui/ui_menus.c
+#: core/ui/ui_aprs.c core/ui/ui_clock.c core/ui/ui_menus.c
 msgctxt "POS_VALUE_COMPUTER"
 msgid "Computer"
 msgstr "电脑"
@@ -1415,11 +1680,6 @@ msgid "Channels"
 msgstr "信道"
 
 #: core/ui/ui_find.c core/ui/ui_menus.c
-msgctxt "TITLE_TOOLS"
-msgid "Tools"
-msgstr "工具"
-
-#: core/ui/ui_find.c core/ui/ui_menus.c
 msgctxt "TITLE_SETTINGS"
 msgid "Settings"
 msgstr "设置"
@@ -1493,16 +1753,6 @@ msgstr "此结果无操作"
 msgctxt "FIND_HINT"
 msgid "PTT talk  OK open  # more"
 msgstr "PTT 通话  OK 打开  # 更多"
-
-#: core/ui/ui_fmradio.c
-msgctxt "FMR_TOAST_NOT_SAVED"
-msgid "Not saved"
-msgstr "未保存"
-
-#: core/ui/ui_fmradio.c
-msgctxt "FMR_TOAST_FULL"
-msgid "Memories full"
-msgstr "存储已满"
 
 #: core/ui/ui_fmradio.c
 msgctxt "FMR_TOAST_SAVED"
@@ -1659,11 +1909,6 @@ msgctxt "TITLE_FM_RADIO"
 msgid "FM radio"
 msgstr "调频广播"
 
-#: core/ui/ui_fmradio.c core/ui/ui_pager.c
-msgctxt "FMR_BODY_PAUSED"
-msgid "Paused"
-msgstr "已暂停"
-
 #: core/ui/ui_fmradio.c
 msgctxt "FMR_BODY_FAULT"
 msgid "No FM receiver"
@@ -1708,11 +1953,6 @@ msgstr "OK 存储  # 保存"
 msgctxt "FMR_TOAST_NOT_BCAST"
 msgid "Not an FM broadcast frequency"
 msgstr "不是调频广播频率"
-
-#: core/ui/ui_fmradio.c core/ui/ui_menus.c core/ui/ui_ook.c core/ui/ui_tetra.c
-msgctxt "TOAST_SAVED"
-msgid "Saved"
-msgstr "已保存"
 
 #: core/ui/ui_fmradio.c core/ui/ui_ook.c core/ui/ui_tetra.c
 msgctxt "OOK_ROW_EMPTY"
@@ -1815,6 +2055,31 @@ msgid "No signal"
 msgstr "无信号"
 
 #: core/ui/ui_gps.c
+msgctxt "GPS_LABEL_STRONG"
+msgid "Strong"
+msgstr "强信号"
+
+#: core/ui/ui_gps.c
+msgctxt "GPS_HINT_OPEN_SKY"
+msgid "Needs open sky"
+msgstr "需要开阔天空"
+
+#: core/ui/ui_gps.c
+msgctxt "GPS_LABEL_LAST"
+msgid "Last"
+msgstr "上次"
+
+#: core/ui/ui_gps.c
+msgctxt "GPS_LABEL_LAT"
+msgid "Lat"
+msgstr "纬度"
+
+#: core/ui/ui_gps.c
+msgctxt "GPS_LABEL_LON"
+msgid "Lon"
+msgstr "经度"
+
+#: core/ui/ui_gps.c
 msgctxt "GPS_BODY_USED"
 msgid " used, "
 msgstr " 已用， "
@@ -1828,16 +2093,6 @@ msgstr " 可见"
 msgctxt "GPS_LABEL_SATS"
 msgid "Sats"
 msgstr "卫星"
-
-#: core/ui/ui_gps.c
-msgctxt "GPS_LABEL_LAT"
-msgid "Lat"
-msgstr "纬度"
-
-#: core/ui/ui_gps.c
-msgctxt "GPS_LABEL_LON"
-msgid "Lon"
-msgstr "经度"
 
 #: core/ui/ui_gps.c
 msgctxt "GPS_LABEL_ALT"

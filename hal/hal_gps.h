@@ -24,6 +24,9 @@ typedef struct {
 	void (*counts)(uint32_t *good, uint32_t *bad, uint32_t *bytes);
 	// Optional, diagnostics: the rate listened at, 0 once given up
 	uint32_t (*baud)(void);
+	// Optional: bytes to the module, for a board that wires its receive line. Waits until they are in the UART. Task
+	// context, one caller at a time. False: the module isn't running
+	bool (*send)(const uint8_t *b, uint32_t n);
 } hal_gps_t;
 
 #endif

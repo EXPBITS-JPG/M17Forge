@@ -159,7 +159,7 @@ static void update_focus_target(void)
 		ui_svc_focus_target(0, false);
 }
 
-#if CONFIG_BACKLIGHT_TEST || CONFIG_SATELLITE_TLE || CONFIG_FM_RADIO || CONFIG_POCSAG
+#if CONFIG_BACKLIGHT_TEST || CONFIG_SATELLITE_TLE || CONFIG_FM_RADIO || CONFIG_POCSAG || CONFIG_APPS
 // Screens from the top down to stack level `from` leave the stack: each runs its leave hook (the backlight tests give
 // the light back)
 static void left(uint8_t from)
@@ -654,6 +654,9 @@ static void recent_update(const radio_view_t *v)
 		if (tx_start && y->talk[0])
 			recent_made(RADIO_MODE_YSF, 0, false, y->talk);
 	}
+#endif
+#if CONFIG_GPS_LAST
+	ui_svc_position_keep(now);
 #endif
 	// Saved at most every UI_RECENT_SAVE_MS (flash wear; power off saves the rest): a busy job tries again later
 	if (recent_dirty && now - recent_saved_ms >= UI_RECENT_SAVE_MS && ui_svc_recent_save()) {
@@ -2744,11 +2747,15 @@ void ui_app_key(const input_event_t *ev)
 		ui_toast(TR(HOME_TOAST_KEY_NOT_USED, "Not used here"));
 }
 
-// Auto power off (Settings > Power saving): after auto_off_min without a key press, a call, a scan or the hotspot, a
+// Auto power off (Settings > Power saving): after auto_off_min without a key press, a call, a scan, the hotspot or a tool, a
 // banner a minute before, then the housekeeping task switches off (ui_app_power_off_due)
 static void use_tick(const radio_view_t *v)
 {
-	if (v->state != RS_IDLE || v->scan != 0 || v->hotspot) {
+	bool busy = v->state != RS_IDLE || v->scan != 0 || v->hotspot;
+#if CONFIG_APPS
+	busy = busy || radio_app_wanted();	// a tool left listening
+#endif
+	if (busy) {
 		last_use_ms = now;
 		off_warned = false;
 	}
@@ -3078,6 +3085,12 @@ bool ui_app_tick(const radio_view_t *v, uint32_t now_ms)
 	for (uint8_t i = 1; i <= sp; i++)
 		if (stack[i].scr == SCR_PAGER && ui_pager_tick(v, now_ms) && i == sp)
 			dirty = true;
+#endif
+#if CONFIG_APPS
+	if (ui_app_tool_tick(stack[sp].scr == SCR_APP, now))
+		dirty = true;
+	if (apps_must_close())
+		ui_go_home();
 #endif
 #if CONFIG_SSTV
 	// SSTV listens while its screen is on the stack; the picture is redrawn twice a second while it is on top

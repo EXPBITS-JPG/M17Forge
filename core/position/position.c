@@ -38,6 +38,18 @@ static struct {
 #endif
 } p;
 
+#if CONFIG_GPS_LAST
+#define LAST_BLOB	21u		// version, latitude, longitude, altitude, date, UTC, each 32 bits little endian
+#define LAST_MOVED	45000		// 1e-7 degree: 500 m north-south
+#define LAST_EVERY_MS	600000u
+static struct {
+	bool have, unsaved, tried;
+	position_fix_t f;
+	int32_t lat, lon;		// as saved
+	uint32_t tried_ms;
+} last;
+#endif
+
 #if CONFIG_GPS || CONFIG_POSITION_HOST
 static void clear_fix(fix_t *f)
 {
@@ -216,6 +228,130 @@ uint8_t position_fix(position_fix_t *out, uint32_t now_ms)
 	return src;
 }
 
+#if CONFIG_GPS_LAST
+static uint8_t last_place(position_fix_t *out, uint32_t now_ms)
+{
+	if (!last.have || !allows(POSITION_GPS))
+		return POSITION_SRC_NONE;
+	*out = last.f;
+	out->speed_kmh = 0xFFFFu;
+	out->course = 0xFFFFu;
+	out->ms = now_ms;
+	return POSITION_SRC_LAST;
+}
+#endif
+
+uint8_t position_place(position_fix_t *out, uint32_t now_ms)
+{
+	LOCK();
+	uint8_t src = choose(out, now_ms);
+#if CONFIG_GPS_LAST
+	if (src == POSITION_SRC_NONE)
+		src = last_place(out, now_ms);
+#endif
+	UNLOCK();
+	return src;
+}
+
+#if CONFIG_GPS_LAST
+bool position_last(position_fix_t *out)
+{
+	LOCK();
+	*out = last.f;
+	bool have = last.have;
+	UNLOCK();
+	return have;
+}
+
+bool position_last_set(int32_t lat, int32_t lon, int32_t alt_m, uint32_t date, uint32_t utc_hms)
+{
+	if (lat < -900000000 || lat > 900000000 || lon < -1800000000 || lon > 1800000000)
+		return false;
+	LOCK();
+	last.f.lat = lat;
+	last.f.lon = lon;
+	last.f.alt_m = alt_m;
+	last.f.date = date;
+	last.f.utc_hms = utc_hms;
+	last.have = last.unsaved = true;
+	last.tried = false;	// worth a save now
+	UNLOCK();
+	return true;
+}
+
+static int32_t away(int32_t a, int32_t b) { return a > b ? a - b : b - a; }
+
+bool position_last_due(uint32_t now_ms)
+{
+	LOCK();
+	bool due = last.unsaved && (!last.tried || now_ms - last.tried_ms >= LAST_EVERY_MS) &&
+		(!last.tried || away(last.f.lat / 2, last.lat / 2) > LAST_MOVED / 2 ||
+		 away(last.f.lon / 2, last.lon / 2) > LAST_MOVED / 2);
+	if (due) {
+		last.tried = true;
+		last.tried_ms = now_ms;
+	}
+	UNLOCK();
+	return due;
+}
+
+static void put32(uint8_t *b, uint32_t v)
+{
+	for (unsigned i = 0; i < 4u; i++)
+		b[i] = (uint8_t)(v >> (8u * i));
+}
+
+static uint32_t get32(const uint8_t *b)
+{
+	return b[0] | (uint32_t)b[1] << 8 | (uint32_t)b[2] << 16 | (uint32_t)b[3] << 24;
+}
+
+static void last_fill(uint8_t *b, uint16_t n, void *ctx)
+{
+	(void)n;
+	(void)ctx;
+	LOCK();
+	b[0] = 1;
+	put32(b + 1, (uint32_t)last.f.lat);
+	put32(b + 5, (uint32_t)last.f.lon);
+	put32(b + 9, (uint32_t)last.f.alt_m);
+	put32(b + 13, last.f.date);
+	put32(b + 17, last.f.utc_hms);
+	last.lat = last.f.lat;
+	last.lon = last.f.lon;
+	last.unsaved = false;
+	UNLOCK();
+}
+
+static void last_parse(const uint8_t *b, uint16_t n, void *ctx)
+{
+	(void)ctx;
+	if (n < LAST_BLOB || b[0] != 1)
+		return;
+	int32_t lat = (int32_t)get32(b + 1), lon = (int32_t)get32(b + 5);
+	if (lat < -900000000 || lat > 900000000 || lon < -1800000000 || lon > 1800000000)
+		return;
+	LOCK();
+	if (!last.have) {
+		last.f.lat = last.lat = lat;
+		last.f.lon = last.lon = lon;
+		last.f.alt_m = (int32_t)get32(b + 9);
+		last.f.date = get32(b + 13);
+		last.f.utc_hms = get32(b + 17);
+		last.have = true;
+	}
+	UNLOCK();
+}
+
+void position_last_load(void) { (void)settings_blob_load(SETTINGS_BLOB_PLACE, last_parse, NULL); }
+
+void position_last_save(void)
+{
+	if (last.unsaved && !settings_blob_save(SETTINGS_BLOB_PLACE, LAST_BLOB, last_fill, NULL))
+		last.unsaved = true;
+}
+#endif
+
 #if CONFIG_SATELLITE_TLE
 uint8_t position_fix_for_satellite(position_fix_t *out, uint32_t now_ms)
 {
@@ -242,6 +378,10 @@ uint8_t position_fix_for_satellite(position_fix_t *out, uint32_t now_ms)
 		fixed_position(out, now_ms);
 		src = POSITION_SRC_FIXED;
 	}
+#if CONFIG_GPS_LAST
+	if (src == POSITION_SRC_NONE)
+		src = last_place(out, now_ms);
+#endif
 	UNLOCK();
 	return src;
 }
@@ -412,6 +552,12 @@ void position_nmea(const char *s, size_t n, bool gps, uint32_t now_ms)
 		} else {
 			f->f.alt_m = x.alt_dm == INT32_MIN ? POSITION_ALT_NONE : x.alt_dm / 10;
 		}
+#if CONFIG_GPS_LAST
+		if (gps && x.kind == NMEA_RMC) {
+			last.f = f->f;
+			last.have = last.unsaved = true;
+		}
+#endif
 	}
 	UNLOCK();
 }

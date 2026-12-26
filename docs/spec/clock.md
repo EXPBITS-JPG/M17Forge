@@ -15,6 +15,7 @@ the time since power-on ([radio-features.md](radio-features.md) 5.6).
 | By hand | Tools > Clock: the time as four digits (the seconds start at 0), the date as `yymmdd`. A time typed with no date known counts from 2026-01-01 |
 | RDS | Tools > FM radio on a station that sends its time (group 4A, once a minute). It is taken once two times are as far apart as they came, 3 s at most of difference: nothing says whether a group's last two blocks came right, and a wrong group isn't followed by one that agrees |
 | Pager | Tools > Pager: the paging network's local time, or its UTC with the pager's own time zone. Its UTC alone isn't taken |
+| Computer | The GPS quick start page gives it with the time zone ([gps-aid.md](gps-aid.md)) |
 | The board | At power-on, where the board has a real-time clock that kept it (`board_t.rtc`) |
 
 The last one heard wins. Times before 2026 or after 2099 are refused, whatever says them. There is no time zone and no
@@ -28,4 +29,4 @@ keeps it. It is read once, and written when a source moves the clock by more tha
 not set after each power-on.
 
 `core/clock/calendar.c` has the dates. The debug link shows `clock` (seconds since 1970, local; 0 not set), `clock.src`
-(1 the board, 2 by hand, 3 RDS, 4 pager), and the remotes' `ook` and `ook.timed`.
+(1 the board, 2 by hand, 3 RDS, 4 pager, 5 a computer), and the remotes' `ook` and `ook.timed`.

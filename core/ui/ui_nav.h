@@ -56,6 +56,7 @@ typedef enum {
 	SCR_PANO,			// Tools > Panorama: the receiver swept around the channel (CONFIG_PANORAMA)
 	SCR_FMR, SCR_FMR_MEMS, SCR_FMR_MEM,	// Tools > FM radio and its memories (CONFIG_FM_RADIO)
 	SCR_PAGER, SCR_PAGER_SET,	// Tools > Pager and its settings (CONFIG_POCSAG)
+	SCR_APP,			// a tool in the data flash (arg: its id; CONFIG_APPS)
 	SCR_SSTV,			// Tools > SSTV: pictures on the FM channel (CONFIG_SSTV)
 #if CONFIG_BACKLIGHT_TEST
 	SCR_BL_TEST,			// Settings > Advanced > Backlight tests
@@ -87,6 +88,10 @@ typedef struct {
 	char name[CODEPLUG_NAME_LEN + 1];
 } ui_target_t;
 
+#if CONFIG_APPS
+bool ui_app_tool_tick(bool top, uint32_t now);	// ui_apptool.c
+#include "apps/apps.h"
+#endif
 void ui_fmr_search(uint32_t khz, int dir);	// opens the FM radio at a station, searching the next one
 #if CONFIG_CLOCK
 bool ui_clock_tick(const radio_view_t *v, uint32_t now_ms);	// always: true when the minute changed
@@ -154,7 +159,7 @@ typedef struct {
 	bool (*key)(const input_event_t *ev);		// screen keys before the list's own (true: used)
 	void (*draw)(void);				// own drawing instead of the list
 	void (*enter)(void);				// on push
-#if CONFIG_BACKLIGHT_TEST || CONFIG_SATELLITE_TLE || CONFIG_OOK || CONFIG_FM_RADIO || CONFIG_POCSAG
+#if CONFIG_BACKLIGHT_TEST || CONFIG_SATELLITE_TLE || CONFIG_OOK || CONFIG_FM_RADIO || CONFIG_POCSAG || CONFIG_APPS
 	void (*leave)(void);				// on leaving the stack (BACK, Home, replaced)
 #endif
 	const ui_filter_def_t *filter;			// SF_FILTER: the rows before filtering (NULL: not a filtered list)

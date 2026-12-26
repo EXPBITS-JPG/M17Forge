@@ -242,7 +242,7 @@ static void *v_lend(size_t *len)
 #define v_lend NULL
 #endif
 static const hal_vocoder_t fake_vocoder = { v_present, v_reset, v_encode, v_decode, NULL, v_options, v_set_options,
-					    NULL, v_lend };
+					    NULL, v_lend, .window = NULL };
 static const char *codec_profile;
 static const char *v_profile(void) { return codec_profile; }
 static uint8_t mic_now;
@@ -6498,7 +6498,7 @@ static void test_soft_volume(void)
 	CHECK(debuglink_is_feature_op(DL_OP_VOLUME));	// the dispatcher routes it here
 	// VERSION's codec=: a codec stopped for a stub upload (present() false) still reports its profile from flash
 	{
-		const hal_vocoder_t pv = { v_present, v_reset, v_encode, v_decode, v_profile, NULL, NULL, NULL, NULL };
+		const hal_vocoder_t pv = { v_present, v_reset, v_encode, v_decode, v_profile, .window = NULL };
 		bool was = codec_present;
 		CHECK(strcmp(debuglink_codec_id(NULL), "none") == 0);
 		codec_present = false;

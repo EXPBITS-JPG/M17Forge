@@ -10,6 +10,7 @@
 #include "i18n.h"
 #include "clock/calendar.h"
 #include "clock/wallclock.h"
+#include "position/gps_aid.h"
 #include "radio/radio.h"
 #if CONFIG_FM_RADIO
 #include "radio/radio_fmr.h"
@@ -52,6 +53,11 @@ bool ui_clock_tick(const radio_view_t *v, uint32_t now_ms)
 		wallclock_set(f.clock_s, f.clock_ms, CLOCK_RDS);
 	}
 #endif
+#if CONFIG_GPS_AID
+	uint32_t aid_ms;
+	if (gps_aid_clock(&s, &aid_ms))
+		wallclock_set(s, aid_ms, CLOCK_HOST);
+#endif
 	if (!wallclock_now(now_ms, &s))
 		return false;
 #if CONFIG_OOK
@@ -75,7 +81,8 @@ static void clock_item(uint16_t i, ui_item_t *it)
 	static const tr_id_t names[R_COUNT] = { TRN(CLOCK_LABEL_TIME, "Time"), TRN(CLOCK_LABEL_DATE, "Date"),
 		TRN(CLOCK_LABEL_SOURCE, "Set by") };
 	static const tr_id_t sources[] = { TRN(CLOCK_VALUE_NOT_SET, "Not set"), TRN(CLOCK_VALUE_KEPT, "Own battery"),
-		TRN(CLOCK_VALUE_HAND, "Hand"), TRX(CLOCK_VALUE_RDS, "RDS"), TRN(PAGER_TITLE, "Pager") };
+		TRN(CLOCK_VALUE_HAND, "Hand"), TRX(CLOCK_VALUE_RDS, "RDS"), TRN(PAGER_TITLE, "Pager"),
+		TRN(POS_VALUE_COMPUTER, "Computer") };
 	uint32_t s;
 	cal_date_t d;
 	sbuf_t b;

@@ -42,7 +42,18 @@ enum {
 	DL_CMD_SATELLITE	= 0x26,	// selected satellite TLE records (debuglink_satellite.c; CONFIG_SATELLITE_TLE, 3.30)
 	DL_CMD_DETOUR		= 0x27,	// temporary settings a deadline reverts (CONFIG_DEBUGLINK_DMRIP; dl_dmrip.h, 7.4)
 	DL_CMD_DMRIP		= 0x28,	// the debug link over the air: status, key (CONFIG_DEBUGLINK_DMRIP; 7.5)
+	DL_CMD_GPS		= 0x29,	// a position and satellite data for the board's GPS (debuglink_gps.c; CONFIG_GPS_AID, 3.31)
 };
+
+// DL_CMD_GPS operations (first payload byte; docs/spec/debuglink.md 3.31). Little endian
+#define DL_GPS_OP_INFO		0u	// -> version u8 (2), flags u8 (DL_GPS_F_*), satellites in view u8, used u8, orbits given u8 (0xFF: not done)
+#define DL_GPS_OP_PLACE		1u	// lat i32, lon i32 (1e-7 degree), altitude m i32 (INT32_MIN none), ddmmyy u32, hhmmss UTC u32
+#define DL_GPS_OP_PUT		2u	// total u16, offset u16, bytes: the orbits (gps_aid.h), in order
+#define DL_GPS_OP_KEEP		3u	// total u16, CRC-32 u32, UTC s since 1970 u32, local time ahead of it min i16
+#define DL_GPS_F_PRESENT	0x01u
+#define DL_GPS_F_RUNNING	0x02u
+#define DL_GPS_F_SEND		0x04u	// the module can be sent to
+#define DL_GPS_F_FIX		0x08u
 
 // DL_CMD_DMRIP operations (first payload byte; docs/spec/debuglink.md 7.5)
 #define DL_DMRIP_OP_STATUS	0u	// -> port u16, key source u8 (0 none, 1 chip UID, 2 set), counters ( 7.5)

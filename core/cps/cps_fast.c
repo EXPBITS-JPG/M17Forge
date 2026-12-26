@@ -156,7 +156,9 @@ static bool block_ok(uint32_t off)
 		return false;
 	}
 	uint32_t fl = m->openfw_flash - m->openfw_eeprom, end = m->openfw_end - m->openfw_eeprom;
-	if (!(off < CPSF_EE_SIZE || (off >= fl && off < end && end - off >= CPSF_BLOCK))) {
+	uint32_t ap = m->apps_addr - m->openfw_eeprom;
+	bool app = m->apps_size != 0 && off >= ap && off - ap < m->apps_size && m->apps_size - (off - ap) >= CPSF_BLOCK;
+	if (!(app || off < CPSF_EE_SIZE || (off >= fl && off < end && end - off >= CPSF_BLOCK))) {
 		return false;
 	}
 	uint32_t p = m->openfw_eeprom + off;

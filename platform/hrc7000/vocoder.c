@@ -98,6 +98,9 @@ static bool load(void)
 	return true;
 }
 
+#if CONFIG_APPS
+static volatile bool window_out, window_evict;	// the code window is out to an app; it is wanted back
+#endif
 static volatile bool busy;	// a call is running the codec (hrc_vocoder_park waits it out)
 
 static bool present(void)
@@ -223,6 +226,12 @@ static void decode(const uint8_t bits[VOCODER_BITS], int16_t pcm[VOCODER_FRAME_S
 // reporting the codec in flash (a flasher's VERSION after the stub entry)
 void hrc_vocoder_park(void)
 {
+#if CONFIG_APPS
+	window_evict = true;
+	for (int i = 0; window_out && i < 200; i++) {	// the UI closes the app at its next tick
+		vTaskDelay(pdMS_TO_TICKS(10));
+	}
+#endif
 	(void)present();
 	parked = true;		// every later call returns at once (silence, zero bits)
 	hrc_barrier();
@@ -230,6 +239,44 @@ void hrc_vocoder_park(void)
 		vTaskDelay(1);
 	}
 }
+
+#if CONFIG_APPS
+// The code window out to an app (hal_vocoder_t.window). A stub upload parks the codec for good: it waits for the app
+// to close first, and there is no window after it
+static void *window(size_t *len)
+{
+	if (parked || window_evict) {
+		return NULL;
+	}
+	(void)present();
+	parked = true;
+	hrc_barrier();
+	while (busy) {
+		vTaskDelay(1);
+	}
+	window_out = true;
+	*len = (size_t)(__codec_run_hi - __codec_run_lo);
+	return (void *)(uintptr_t)__codec_run_lo;
+}
+
+static void window_back(void)
+{
+	if (!window_evict) {
+		if (presence == 1) {
+			presence = load() ? 1 : 0;
+		}
+		held = HELD_NONE;
+		hrc_barrier();
+		parked = false;
+	}
+	window_out = false;
+}
+
+static bool window_wanted(void)
+{
+	return window_evict;
+}
+#endif
 
 // The id tools/rfoundry and the release manifests use: which stock file the slot was carved from, "<board>-<tag>" with
 // the tag in at least three digits (<board>-049)
@@ -299,6 +346,9 @@ static void *lend(size_t *len)
 const hal_vocoder_t hrc_vocoder = {
 	.present = present, .reset = reset, .encode = encode, .decode = decode, .profile = profile,
 	.options = options, .set_options = set_options, .encode_flags = encode_flags, .lend = lend,
+#if CONFIG_APPS
+	.window = window, .window_back = window_back, .window_wanted = window_wanted,
+#endif
 };
 
 uint16_t hrc_vocoder_tag(void)

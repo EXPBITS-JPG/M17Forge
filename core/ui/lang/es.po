@@ -12,6 +12,256 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+#: apps/acars.c core/ui/ui_menus.c
+msgctxt "ACARS_TITLE"
+msgid "Aircraft ACARS"
+msgstr "Aviones ACARS"
+
+#: apps/acars.c apps/ais.c apps/dsc.c apps/ft8.c apps/ssb.c apps/weather.c core/ui/ui_fmradio.c core/ui/ui_pager.c
+msgctxt "FMR_BODY_PAUSED"
+msgid "Paused"
+msgstr "En pausa"
+
+#: apps/acars.c
+msgctxt "ACARS_BODY_WAITING"
+msgid "Waiting for messages. # changes the channel"
+msgstr "Esperando mensajes. # cambia de canal"
+
+#: apps/acars.c
+msgctxt "ACARS_HINT_TEXT"
+msgid "OK list  # more"
+msgstr "OK lista  # más"
+
+#: apps/acars.c
+msgctxt "ACARS_HINT"
+msgid "OK text  # channel"
+msgstr "OK texto  # canal"
+
+#: apps/ais.c core/ui/ui_menus.c
+msgctxt "AIS_TITLE"
+msgid "Ships AIS"
+msgstr "Barcos AIS"
+
+#: apps/ais.c
+msgctxt "AIS_BODY_WAITING"
+msgid "Waiting for ships: near the sea, with a clear view of it"
+msgstr "Esperando barcos: cerca del mar y con vista despejada"
+
+#: apps/ais.c
+msgctxt "AIS_HINT_DETAIL"
+msgid "OK list  # map code"
+msgstr "OK lista  # código QR"
+
+#: apps/ais.c
+msgctxt "AIS_HINT"
+msgid "OK details  # channel"
+msgstr "OK detalles  # canal"
+
+#: apps/dsc.c
+msgctxt "DSC_BODY_DISTRESS"
+msgid "DISTRESS"
+msgstr "SOCORRO"
+
+#: apps/dsc.c
+msgctxt "DSC_BODY_RELAY"
+msgid "Distress relay"
+msgstr "Socorro, reenvío"
+
+#: apps/dsc.c
+msgctxt "DSC_BODY_URGENCY"
+msgid "Urgency"
+msgstr "Urgencia"
+
+#: apps/dsc.c
+msgctxt "DSC_BODY_TEST"
+msgid "Test"
+msgstr "Prueba"
+
+#: apps/dsc.c
+msgctxt "DSC_BODY_SAFETY"
+msgid "Safety"
+msgstr "Seguridad"
+
+#: apps/dsc.c
+msgctxt "DSC_BODY_ROUTINE"
+msgid "Routine"
+msgstr "Rutina"
+
+#: apps/dsc.c
+msgctxt "DSC_BODY_FIRE"
+msgid "Fire, explosion"
+msgstr "Fuego, explosión"
+
+#: apps/dsc.c
+msgctxt "DSC_BODY_FLOODING"
+msgid "Flooding"
+msgstr "Inundación"
+
+#: apps/dsc.c
+msgctxt "DSC_BODY_COLLISION"
+msgid "Collision"
+msgstr "Colisión"
+
+#: apps/dsc.c
+msgctxt "DSC_BODY_GROUNDING"
+msgid "Grounding"
+msgstr "Varada"
+
+#: apps/dsc.c
+msgctxt "DSC_BODY_CAPSIZING"
+msgid "Capsizing"
+msgstr "Vuelco"
+
+#: apps/dsc.c
+msgctxt "DSC_BODY_SINKING"
+msgid "Sinking"
+msgstr "Hundimiento"
+
+#: apps/dsc.c
+msgctxt "DSC_BODY_ADRIFT"
+msgid "Adrift"
+msgstr "A la deriva"
+
+#: apps/dsc.c
+msgctxt "DSC_BODY_ABANDONING"
+msgid "Abandoning ship"
+msgstr "Abandono del barco"
+
+#: apps/dsc.c
+msgctxt "DSC_BODY_PIRACY"
+msgid "Piracy"
+msgstr "Piratería"
+
+#: apps/dsc.c
+msgctxt "DSC_BODY_OVERBOARD"
+msgid "Man overboard"
+msgstr "Hombre al agua"
+
+#: apps/dsc.c
+msgctxt "DSC_BODY_UNDESIGNATED"
+msgid "Distress, no detail"
+msgstr "Socorro, sin detalle"
+
+#: apps/dsc.c
+msgctxt "DSC_BODY_AREA"
+msgid "area"
+msgstr "zona"
+
+#: apps/dsc.c
+msgctxt "DSC_BODY_ALL"
+msgid "all"
+msgstr "todos"
+
+#: apps/dsc.c
+msgctxt "DSC_BODY_CHANNEL"
+msgid "Channel"
+msgstr "Canal"
+
+#: apps/dsc.c core/ui/ui_menus.c
+msgctxt "DSC_TITLE"
+msgid "Marine DSC"
+msgstr "DSC marino"
+
+#: apps/dsc.c
+msgctxt "DSC_BODY_WAITING"
+msgid "Waiting for calls on channel 70. Not a safety watch"
+msgstr "Esperando llamadas en el canal 70. No es una escucha de seguridad"
+
+#: apps/dsc.c
+msgctxt "DSC_HINT_LIST"
+msgid "OK list"
+msgstr "OK lista"
+
+#: apps/dsc.c
+msgctxt "DSC_HINT"
+msgid "OK details"
+msgstr "OK detalles"
+
+#: apps/ft8.c
+msgctxt "FT8_BODY_EMPTY"
+msgid "Nothing yet"
+msgstr "Nada todavía"
+
+#: apps/ft8.c
+msgctxt "FT8_HINT_FAR"
+msgid "# newest  Back"
+msgstr "# recientes  Volver"
+
+#: apps/ft8.c
+msgctxt "FT8_HINT_NEW"
+msgid "# farthest  Back"
+msgstr "# lejanas  Volver"
+
+#: apps/ft8.c
+msgctxt "FT8_BODY_CLOCK"
+msgid "Set the clock first, to the second: Tools > Clock"
+msgstr "Pon antes el reloj en hora, con los segundos: Herramientas > Reloj"
+
+#: apps/ft8.c
+msgctxt "FT8_BODY_WAITING"
+msgid "Waiting for messages: every 15 seconds"
+msgstr "Esperando mensajes: cada 15 segundos"
+
+#: apps/ft8.c
+msgctxt "FT8_HINT"
+msgid "OK frequency  # log"
+msgstr "OK frecuencia  # log"
+
+#: apps/ssb.c core/ui/ui_fmradio.c core/ui/ui_menus.c core/ui/ui_ook.c core/ui/ui_tetra.c
+msgctxt "TOAST_SAVED"
+msgid "Saved"
+msgstr "Guardado"
+
+#: apps/ssb.c core/ui/ui_fmradio.c
+msgctxt "FMR_TOAST_NOT_SAVED"
+msgid "Not saved"
+msgstr "No guardado"
+
+#: apps/ssb.c
+msgctxt "SSB_ROW_SAVE"
+msgid "Save"
+msgstr "Guardar"
+
+#: apps/ssb.c core/ui/ui_fmradio.c
+msgctxt "FMR_TOAST_FULL"
+msgid "Memories full"
+msgstr "Memorias llenas"
+
+#: apps/ssb.c core/ui/ui_menus.c
+msgctxt "SSB_TITLE"
+msgid "SSB and CW"
+msgstr "SSB y CW"
+
+#: apps/ssb.c
+msgctxt "SSB_HINT_MEMS"
+msgid "OK choose  # delete"
+msgstr "OK elegir  # borrar"
+
+#: apps/ssb.c
+msgctxt "SSB_HINT"
+msgid "OK step  # mode"
+msgstr "OK paso  # modo"
+
+#: apps/weather.c core/ui/ui_menus.c
+msgctxt "WX_TITLE"
+msgid "Weather 433"
+msgstr "Meteo 433"
+
+#: apps/weather.c core/ui/ui_aprs.c core/ui/ui_menus.c
+msgctxt "VALUE_AUTO"
+msgid "Auto"
+msgstr "Auto"
+
+#: apps/weather.c
+msgctxt "WX_BODY_WAITING"
+msgid "Waiting for sensors: most send once a minute"
+msgstr "Esperando sensores: la mayoría emite una vez por minuto"
+
+#: apps/weather.c
+msgctxt "WX_HINT"
+msgid "OK frequency"
+msgstr "OK frecuencia"
+
 #: core/radio/radio_tetra.c
 msgctxt "TETRA_WHY_KEY_FULL"
 msgid "No room for another network's key: not saved"
@@ -792,6 +1042,26 @@ msgctxt "ROAM_TOAST_MOVED_TO"
 msgid "Moved to "
 msgstr "Movido a "
 
+#: core/ui/ui_apptool.c core/ui/ui_find.c core/ui/ui_menus.c
+msgctxt "TITLE_TOOLS"
+msgid "Tools"
+msgstr "Herramientas"
+
+#: core/ui/ui_apptool.c
+msgctxt "APP_OTHER_FW"
+msgid "Tool of another version"
+msgstr "Herramienta de otra versión"
+
+#: core/ui/ui_apptool.c
+msgctxt "APP_NO_RAM"
+msgid "Busy: try again"
+msgstr "Ocupado: reintente"
+
+#: core/ui/ui_apptool.c
+msgctxt "APP_DAMAGED"
+msgid "Install the tools again"
+msgstr "Instale otra vez las herramientas"
+
 #: core/ui/ui_aprs.c core/ui/ui_menus.c
 msgctxt "VALUE_1_MIN"
 msgid "1 min"
@@ -827,12 +1097,7 @@ msgctxt "APRS_VALUE_BOTH"
 msgid "Both"
 msgstr "Ambos"
 
-#: core/ui/ui_aprs.c core/ui/ui_menus.c
-msgctxt "VALUE_AUTO"
-msgid "Auto"
-msgstr "Auto"
-
-#: core/ui/ui_aprs.c core/ui/ui_menus.c
+#: core/ui/ui_aprs.c core/ui/ui_clock.c core/ui/ui_menus.c
 msgctxt "POS_VALUE_COMPUTER"
 msgid "Computer"
 msgstr "PC"
@@ -1413,11 +1678,6 @@ msgid "Channels"
 msgstr "Canales"
 
 #: core/ui/ui_find.c core/ui/ui_menus.c
-msgctxt "TITLE_TOOLS"
-msgid "Tools"
-msgstr "Herramientas"
-
-#: core/ui/ui_find.c core/ui/ui_menus.c
 msgctxt "TITLE_SETTINGS"
 msgid "Settings"
 msgstr "Ajustes"
@@ -1491,16 +1751,6 @@ msgstr "Sin acciones para esto"
 msgctxt "FIND_HINT"
 msgid "PTT talk  OK open  # more"
 msgstr "PTT hablar  OK abrir  # más"
-
-#: core/ui/ui_fmradio.c
-msgctxt "FMR_TOAST_NOT_SAVED"
-msgid "Not saved"
-msgstr "No guardado"
-
-#: core/ui/ui_fmradio.c
-msgctxt "FMR_TOAST_FULL"
-msgid "Memories full"
-msgstr "Memorias llenas"
 
 #: core/ui/ui_fmradio.c
 msgctxt "FMR_TOAST_SAVED"
@@ -1657,11 +1907,6 @@ msgctxt "TITLE_FM_RADIO"
 msgid "FM radio"
 msgstr "Radio FM"
 
-#: core/ui/ui_fmradio.c core/ui/ui_pager.c
-msgctxt "FMR_BODY_PAUSED"
-msgid "Paused"
-msgstr "En pausa"
-
 #: core/ui/ui_fmradio.c
 msgctxt "FMR_BODY_FAULT"
 msgid "No FM receiver"
@@ -1706,11 +1951,6 @@ msgstr "OK memorias  # guardar"
 msgctxt "FMR_TOAST_NOT_BCAST"
 msgid "Not an FM broadcast frequency"
 msgstr "No es una frecuencia de radio FM"
-
-#: core/ui/ui_fmradio.c core/ui/ui_menus.c core/ui/ui_ook.c core/ui/ui_tetra.c
-msgctxt "TOAST_SAVED"
-msgid "Saved"
-msgstr "Guardado"
 
 #: core/ui/ui_fmradio.c core/ui/ui_ook.c core/ui/ui_tetra.c
 msgctxt "OOK_ROW_EMPTY"
@@ -1813,6 +2053,31 @@ msgid "No signal"
 msgstr "Sin señal"
 
 #: core/ui/ui_gps.c
+msgctxt "GPS_LABEL_STRONG"
+msgid "Strong"
+msgstr "Fuertes"
+
+#: core/ui/ui_gps.c
+msgctxt "GPS_HINT_OPEN_SKY"
+msgid "Needs open sky"
+msgstr "Falta cielo abierto"
+
+#: core/ui/ui_gps.c
+msgctxt "GPS_LABEL_LAST"
+msgid "Last"
+msgstr "Última"
+
+#: core/ui/ui_gps.c
+msgctxt "GPS_LABEL_LAT"
+msgid "Lat"
+msgstr "Lat"
+
+#: core/ui/ui_gps.c
+msgctxt "GPS_LABEL_LON"
+msgid "Lon"
+msgstr "Lon"
+
+#: core/ui/ui_gps.c
 msgctxt "GPS_BODY_USED"
 msgid " used, "
 msgstr " usados, "
@@ -1826,16 +2091,6 @@ msgstr " vistos"
 msgctxt "GPS_LABEL_SATS"
 msgid "Sats"
 msgstr "Sats"
-
-#: core/ui/ui_gps.c
-msgctxt "GPS_LABEL_LAT"
-msgid "Lat"
-msgstr "Lat"
-
-#: core/ui/ui_gps.c
-msgctxt "GPS_LABEL_LON"
-msgid "Lon"
-msgstr "Lon"
 
 #: core/ui/ui_gps.c
 msgctxt "GPS_LABEL_ALT"

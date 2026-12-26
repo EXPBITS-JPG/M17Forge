@@ -100,14 +100,12 @@ bool ui_svc_aprs_station_find(const char *call, aprs_station_t *out)
 
 bool ui_svc_aprs_range(const aprs_station_t *s, uint32_t *m, uint16_t *deg)
 {
-	int32_t lat, lon;
-	uint32_t err_m;
-	bool dmr_gps;
-	if (!s->has_pos || !position_now(&lat, &lon, &err_m, &dmr_gps, hal_millis())) {
+	position_fix_t f;
+	if (!s->has_pos || position_place(&f, hal_millis()) == POSITION_SRC_NONE) {
 		return false;
 	}
-	*m = aprs_distance_m(lat, lon, s->lat, s->lon);
-	*deg = aprs_bearing_deg(lat, lon, s->lat, s->lon);
+	*m = aprs_distance_m(f.lat, f.lon, s->lat, s->lon);
+	*deg = aprs_bearing_deg(f.lat, f.lon, s->lat, s->lon);
 	return true;
 }
 #endif

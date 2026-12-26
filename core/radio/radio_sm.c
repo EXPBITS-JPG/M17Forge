@@ -107,8 +107,23 @@ static void cw_cancel(radio_sm_t *sm);
 #if CONFIG_PANORAMA
 #include "radio/radio_pano.h"
 #endif
-#if CONFIG_SSTV
+#if CONFIG_APPS
+#include "apps/apps.h"
+// The tool that takes the FM receive audio: SSTV built in, or whichever app is open (core/apps)
+#define TOOL_RX			1
+#define radio_tool_service	radio_app_service
+#define radio_tool_release	radio_app_release
+#define radio_tool_wanted	radio_app_wanted
+#define radio_tool_listening	radio_app_listening
+#elif CONFIG_SSTV
 #include "radio/radio_sstv.h"
+#define TOOL_RX			1
+#define radio_tool_service	radio_sstv_service
+#define radio_tool_release	radio_sstv_release
+#define radio_tool_wanted	radio_sstv_wanted
+#define radio_tool_listening	radio_sstv_listening
+#else
+#define TOOL_RX			0
 #endif
 #include "radio/radio_bands.h"	// the listen bands, never DMR
 #if CONFIG_M17 && CONFIG_CRASH_LOG
@@ -323,6 +338,9 @@ static inline bool voice_streaming(void)
 #endif
 #if CONFIG_TETRA
 	on = on || radio_tetra_streaming();
+#endif
+#if CONFIG_APPS
+	on = on || radio_app_streaming();
 #endif
 	return on;
 }
@@ -1205,9 +1223,9 @@ static void tune(radio_sm_t *sm, uint32_t now_ms)
 		aprs_rx_release();
 	}
 #endif
-#if CONFIG_SSTV
+#if TOOL_RX
 	if (sm->view.ch.mode != RADIO_MODE_FM) {
-		radio_sstv_release();	// the same for SSTV, which also gives the air modes their memory back
+		radio_tool_release();	// the same for SSTV, which also gives the air modes their memory back
 	}
 #endif
 	if (radio_listen_band(sm->view.ch.rx_hz)) {
@@ -1221,7 +1239,8 @@ static void tune(radio_sm_t *sm, uint32_t now_ms)
 		set_temporary(sm);
 	}
 #if CONFIG_AM_RX
-	sm->view.am = radio_am_channel(&sm->view.ch);	// an FM channel in the air band: AM, no sub-audio
+	// An FM channel in the air band: AM, no sub-audio. An app takes the receiver's own output there instead
+	sm->view.am = !sm->view.app_rx && radio_am_channel(&sm->view.ch);
 #endif
 	reset_tone(sm);
 #if CONFIG_BATTERY_SAVE
@@ -1245,7 +1264,8 @@ static void tune(radio_sm_t *sm, uint32_t now_ms)
 		air_stop(sm);		// to DMR: the engine closes and the vocoder's memory is back before DMR starts
 	}
 #endif
-	radio_mode_t board_mode = air ? RADIO_MODE_DMR : mode;
+	// An app takes the modem's wide copy, which runs in its digital mode, the DMR stack stopped
+	radio_mode_t board_mode = air || sm->view.app_rx ? RADIO_MODE_DMR : mode;
 	if (board_mode != sm->board_mode) {
 		sm->board_mode = board_mode;
 		board.radio->set_mode(board_mode);
@@ -1260,7 +1280,7 @@ static void tune(radio_sm_t *sm, uint32_t now_ms)
 	bcast_tune(sm);		// the channel receiver keeps its last frequency, muted, while the broadcast one plays
 #endif
 	if (!sm->view.am && !sm->view.bcast)
-		board.radio->rx(sm->view.ch.rx_hz, air ? RADIO_BW_12K5 : mode_bw(sm->view.ch.mode, sm->view.ch.bw),
+		board.radio->rx(sm->view.ch.rx_hz, air || sm->view.app_rx ? RADIO_BW_12K5 : mode_bw(sm->view.ch.mode, sm->view.ch.bw),
 				mode != RADIO_MODE_FM ? &no_tone : &sm->view.ch.rx_tone);
 	if (mode == RADIO_MODE_DMR) {
 		dmr_begin(sm);		// after set_mode(DMR): the modem only starts in DMR mode
@@ -6762,16 +6782,16 @@ static void aprs_poll(radio_sm_t *sm, uint32_t now_ms)
 		  sm->view.state != RS_TX;
 	r.rx_hz = sm->view.ch.rx_hz;
 #endif
-#if CONFIG_SSTV
+#if TOOL_RX
 	// Tools > SSTV takes the FM receive audio while it is open: APRS receive gives it up first, in this tick
-	bool sstv_fm = sm->view.ch.mode == RADIO_MODE_FM && !sm->hotspot && sm->view.state != RS_TX && !sm->view.bcast &&
+	bool tool_fm = sm->view.ch.mode == RADIO_MODE_FM && !sm->hotspot && sm->view.state != RS_TX && !sm->view.bcast &&
 		       !sm->view.am;
 #if CONFIG_APRS_AFSK
-	sstv_fm = sstv_fm && sm->aprs_phase == APRS_RF_OFF;
-	r.fm_rx = r.fm_rx && !radio_sstv_wanted();
+	tool_fm = tool_fm && sm->aprs_phase == APRS_RF_OFF;
+	r.fm_rx = r.fm_rx && !radio_tool_wanted();
 #endif
 #if AIR_HOLD
-	sstv_fm = sstv_fm && !sm->air_bench;
+	tool_fm = tool_fm && !sm->air_bench;
 #endif
 #endif
 #if CONFIG_DMR
@@ -6779,8 +6799,8 @@ static void aprs_poll(radio_sm_t *sm, uint32_t now_ms)
 	r.own_dmr_id = sm->own_id;
 #endif
 	aprs_tick(&r, now_ms);
-#if CONFIG_SSTV
-	radio_sstv_service(sstv_fm);
+#if TOOL_RX
+	radio_tool_service(tool_fm);
 #endif
 #if CONFIG_APRS_AFSK
 	if (r.can_rf && aprs_rf_pending()) {
@@ -7931,7 +7951,7 @@ static void ptt_down(radio_sm_t *sm, uint32_t now_ms)
 #if RADIO_TOOL_CH
 	// PTT talks on the channel or VFO the FM radio's station or the pager replaced; one that can't is refused with
 	// them on
-	if ((sm->view.fmr || sm->view.pager) && !sm->tool_ch.rx_only && !radio_bcast_tx_refused(sm->tool_ch.tx_hz)) {
+	if ((sm->view.fmr || sm->view.pager || sm->view.app_rx) && !sm->tool_ch.rx_only && !radio_bcast_tx_refused(sm->tool_ch.tx_hz)) {
 		tool_off(sm, true, now_ms);
 	}
 #endif
@@ -9144,7 +9164,7 @@ static void persist(radio_sm_t *sm, uint32_t now_ms)
 	if (sm->hotspot) {
 		return;		// the hotspot's frequencies are the host's, not the radio's
 	}
-	if (sm->view.fmr || sm->view.pager) {
+	if (sm->view.fmr || sm->view.pager || sm->view.app_rx) {
 		return;		// the FM radio's station or the pager isn't the channel: a start is never on it
 	}
 	settings_t *st = settings_begin();
@@ -10072,6 +10092,7 @@ static const uint8_t req_flags[RREQ_COUNT] = {
 	[RREQ_FMR] = RQ_KEEP_ROAM,
 	[RREQ_FMR_SEEK] = RQ_KEEP_ROAM,
 	[RREQ_PAGER] = RQ_KEEP_ROAM,
+	[RREQ_APP_RX] = RQ_ALERT,	// it hops by itself: no activity
 #if CONFIG_HOTSPOT_YSF
 	[RREQ_HS_YSF_KEY] = RQ_ALERT,		// the hotspot's network traffic, not the user
 	[RREQ_HS_YSF_ABORT] = RQ_ALERT,
@@ -10114,16 +10135,20 @@ static const uint8_t req_flags[RREQ_COUNT] = {
 // comes back when the screen ends it, PTT is pressed, or anything else retunes the radio. persist() saves nothing of it
 static void tool_off(radio_sm_t *sm, bool retune, uint32_t now_ms)
 {
-	if (!sm->view.fmr && !sm->view.pager) {
+	if (!sm->view.fmr && !sm->view.pager && !sm->view.app_rx) {
 		return;
 	}
+#if CONFIG_APPS
+	radio_app_release();		// it lets go of the receiver before the channel comes back
+	radio_app_tuned(0);
+#endif
 #if CONFIG_FM_RADIO
 	radio_fmr_seek(0, 0);
 #endif
 #if CONFIG_POCSAG
 	radio_pocsag_pager(NULL);
 #endif
-	sm->view.fmr = sm->view.pager = false;
+	sm->view.fmr = sm->view.pager = sm->view.app_rx = false;
 	sm->view.ch = sm->tool_ch;
 	sm->view.vfo = sm->tool_vfo;
 	sm->base_mode = sm->tool_base_mode;	// tune() set the station's FM there
@@ -10173,6 +10198,42 @@ static void fmr_tune(radio_sm_t *sm, uint32_t hz, bool busy, uint32_t now_ms)
 	sm->view.ch.rx_hz = sm->view.ch.tx_hz = hz;
 	tune(sm, now_ms);
 	radio_fmr_tuned();
+	changed(sm);
+}
+#endif
+
+#if CONFIG_APPS
+// The broadcast band, another receiver's: an app has no samples there. The air band it has
+static bool app_other_chip(uint32_t hz)
+{
+#if CONFIG_BCAST_FM
+	return radio_bcast_band(hz);
+#else
+	(void)hz;
+	return false;
+#endif
+}
+
+// An app's receiver on hz, 0 ends it: an FM channel nobody hears (the squelch stays shut), whose signal the app takes
+static void app_tune(radio_sm_t *sm, uint32_t hz, bool busy, uint32_t now_ms)
+{
+	if (hz == 0) {
+		if (sm->view.app_rx) {
+			tool_off(sm, true, now_ms);
+		}
+		return;
+	}
+	if (busy || sm->ptt || !radio_app_wanted() || !board_in_band(hz, false) || app_other_chip(hz)) {
+		return;
+	}
+	radio_app_release();
+	if (!sm->view.app_rx) {
+		tool_on(sm, "App", RADIO_MODE_FM, now_ms);
+		sm->view.app_rx = true;
+	}
+	sm->view.ch.rx_hz = sm->view.ch.tx_hz = hz;
+	tune(sm, now_ms);
+	radio_app_tuned(hz);
 	changed(sm);
 }
 #endif
@@ -10923,6 +10984,9 @@ void radio_sm_request(radio_sm_t *sm, const radio_req_t *req, uint32_t now_ms)
 	case RREQ_OOK_TIMED: ook_timed(sm, (uint8_t)req->arg, (uint8_t)(req->arg >> 8), now_ms); break;
 #endif
 #endif
+#if CONFIG_APPS
+	case RREQ_APP_RX: app_tune(sm, (uint32_t)req->arg, busy, now_ms); break;
+#endif
 #if CONFIG_POCSAG
 	case RREQ_PAGER: pager_tune(sm, (uint32_t)req->arg, busy, now_ms); break;
 	case RREQ_POCSAG_PAGE: pocsag_page_request(sm, req, busy, now_ms); break;
@@ -11230,8 +11294,8 @@ static bool save_allowed(const radio_sm_t *sm, uint32_t now_ms)
 		return false;	// a sleeping receiver misses packets
 	}
 #endif
-#if CONFIG_SSTV
-	if (radio_sstv_listening()) {
+#if TOOL_RX
+	if (radio_tool_listening()) {
 		return false;	// nor lines of a picture
 	}
 #endif
@@ -11307,8 +11371,8 @@ static uint8_t close_polls(void)
 		return RADIO_SQL_CLOSE_POLLS_APRS;
 	}
 #endif
-#if CONFIG_SSTV
-	if (radio_sstv_listening()) {
+#if TOOL_RX
+	if (radio_tool_listening()) {
 		return RADIO_SQL_CLOSE_POLLS_APRS;	// a weak picture's line holds the squelch as a packet does
 	}
 #endif
@@ -11721,6 +11785,7 @@ void radio_sm_poll(radio_sm_t *sm, uint32_t now_ms)
 	uint8_t open_below = radio_sm_squelch_open_below(sq);
 	bool listening = bcast_listening(sm);
 	bool opens = (listening || (sm->view.tone_ok && (sq == 0 || st.noise < open_below))) && !dual_peeking(sm) &&
+		     !sm->view.app_rx &&
 		     !parked(&sm->view.ch);
 	bool holds = listening || (sm->view.tone_ok && (sq == 0 || st.noise < open_below + RADIO_SQL_HYST_DB));
 	uint8_t need = close_need(sm, &st, sq);		// for the close below

@@ -475,6 +475,7 @@ ground. Whether F1/F2 are routed anywhere on the DM-32UV board is unknown (3.11)
 | 0x07 | PTA7 | FD6818 serial clock (bit-banged) | out | |
 | 0x08 | PTA8 | FD6818 serial data (bit-banged, bidirectional) | in/out | |
 | 0x09 | PTA9 | UART1 RXD ← GPS TXD | in | IO_DIPLEX0 bit 9 = 0 |
+| 0x0A | PTA10 | UART1 TXD → GPS RXD | out | IO_DIPLEX0 bit 10 = 0, at the first send |
 | 0x0F | PTA15 | LCD backlight (GPIO or PWM0) | out | high = on |
 | 0x10 | PTA16 | Power switch monitor | in | 1 = knob turned off |
 | 0x11 | PTA17 | Power latch | out | 1 = keep power on; 0 = power off |
@@ -1562,7 +1563,7 @@ and over at 479.975 MHz and the key-down −34 to −45 dBc at 400.025 MHz.
 | Item | Value |
 |---|---|
 | Module | ATGM336H (NMEA, GPS + BeiDou) |
-| Data | module TXD → UART1 RXD (PTA9), 9600 8N1, NMEA sentences; MCU→module TX not wired (unverified) |
+| Data | module TXD → UART1 RXD (PTA9), 9600 8N1, NMEA sentences; UART1 TXD (PTA10) → module RXD, wired (measured: it answers PCAS06 and takes PCAS02 and the messages of [gps-aid.md](gps-aid.md)) |
 | Power | GPIO 0x2C: low = on, high = off |
 | Interrupt | UART1, vector 42, IER = 0x05 |
 
@@ -1720,7 +1721,7 @@ Hardware behaviors that bite a fresh implementation, and what is still open.
 | 5 | The mic/VOX ADC read needs a channel set-up that single-scan mode can deliver | VOX and mic level meter wrong otherwise |
 | 6 | Timer naming clash: the SDK calls the timer at 0x14000000 "Timer 0", the manual calls it "Timer 1"; both "VECTOR_TIMER0" and "VECTOR_TIMER1" are vector 33 | Use the address and the vector, not the name |
 | 7 | Timer 3 is the DMR PA one-shot and Timer 4 the AFSK top-up; a battery poll must not use either | Keep the assignment consistent |
-| 8 | UART1's transmit register is at the UART1 base, not UART3's | No GPS commands could be sent (none are needed) |
+| 8 | UART1's transmit register is at the UART1 base, not UART3's | No GPS commands could be sent |
 | 9 | Every GPIO input set-up also enables its pin interrupt; GPIO B (encoder, PTT, keypad columns and FD6818 GP0/GP1) has level-triggered pins whose interrupt needs PORTA_EOI | An unacknowledged level interrupt storms |
 | 10 | PIC init must write PIC_MASK and PIC_MASK_1 | Harmless only because of the reset value |
 | 11 | Data flash accepts only JEDEC part 0x4018 | Puya-flash radios fail flash init |

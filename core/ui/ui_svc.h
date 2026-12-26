@@ -265,6 +265,10 @@ typedef struct {
 	uint32_t utc_hms;	// hhmmss, 0xFFFFFFFF unknown
 } ui_position_t;
 bool ui_svc_position(ui_position_t *out);	// false: no GPS on this radio (or off)
+#if CONFIG_GPS_LAST
+bool ui_svc_position_last(ui_position_t *out, uint32_t *date);	// the GPS's last position and its ddmmyy, 0 unknown
+void ui_svc_position_keep(uint32_t now_ms);			// saves it when worth it: call it now and then
+#endif
 #if CONFIG_TETRA
 // The TETRA receiver (core/tetra/tetra_rx.h): its view, false without one on this radio; group row i, false past the
 // end; a group's mark, false when it can't be kept; hear only marked groups
