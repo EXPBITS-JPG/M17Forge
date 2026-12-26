@@ -553,6 +553,20 @@ SM_HOT static void emit(air_softmodem_t *m, uint32_t t_us)
 		flush(m);
 }
 
+#define WINDOW_SYMS	3
+
+// A whole number of frames (sync_any_syms) after the last sync, or near it
+static bool at_frame(const air_softmodem_t *m)
+{
+	uint16_t sp = m->p->sync_any_syms;
+	unsigned r;
+
+	if (!sp || m->since_sync == 0xFFFF)
+		return false;
+	r = m->since_sync % sp;
+	return r <= WINDOW_SYMS || r + WINDOW_SYMS >= sp;
+}
+
 // A sync's last symbol center is `back` samples back: take its timing, level and offset
 SM_HOT static void commit(air_softmodem_t *m, uint8_t back, uint16_t q_next)
 {
@@ -603,6 +617,7 @@ SM_HOT static void commit(air_softmodem_t *m, uint8_t back, uint16_t q_next)
 	m->due = (uint8_t)(d <= SPS / 2 ? m->due - d : m->due + SPS - d);
 	m->sync_wait = (uint8_t)((m->due - first) / SPS + 1);
 	m->sync_wait_id = s->id;
+	m->sure = m->locked && at_frame(m);
 	m->since_sync = 0;
 	m->locked = true;
 	m->cand_q = Q_NONE;
@@ -696,18 +711,14 @@ static inline __attribute__((always_inline)) unsigned gate(const air_softmodem_t
 
 // Locked in a mode whose syncs open frames of one length (sync_any_syms, no 24-symbol pattern): the next sync can only
 // end a whole number of frames after the last, so the fit runs near there only. Fitting at every sample is most of the
-// soft modem's time at 4800 symbols/s. A sync missed ends the lock, and the search everywhere comes back
-#define WINDOW_SYMS	3
-
+// soft modem's time at 4800 symbols/s. One sync alone may be noise that looked like it: until a second came where it
+// belongs the fit runs everywhere, or a call starting just then would lose its header. A sync missed ends the lock, and
+// the search everywhere comes back
 static bool sync_may_end(const air_softmodem_t *m)
 {
-	uint16_t sp = m->p->sync_any_syms;
-	unsigned r;
-
-	if (!m->locked || !sp || m->p->sync_every_syms || m->since_sync == 0xFFFF)
+	if (!m->locked || !m->sure || !m->p->sync_any_syms || m->p->sync_every_syms || m->since_sync == 0xFFFF)
 		return true;
-	r = m->since_sync % sp;
-	return r <= WINDOW_SYMS || r + WINDOW_SYMS >= sp;
+	return at_frame(m);
 }
 
 // One filtered sample v (summed input counts, before the gain) into the line; t_us as emit's
