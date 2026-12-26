@@ -329,6 +329,9 @@ details p { margin: var(--space-2) 0 0; font-weight: 400; }
 .tle-profile-detail { display: block; grid-column: 2; color: var(--muted); font-size: 0.88em; }
 .tle-submit-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
 .satellite-tle #satellite-tle-status { margin-top: var(--space-3); }
+.files-pictures { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: var(--space-3); }
+.files-pictures figure { margin: 0; display: grid; gap: var(--space-2); justify-items: start; }
+.files-pictures canvas { width: 100%; height: auto; border-radius: var(--radius-sm); }
 .tle-source-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .tle-browse { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; }
 .tle-browse input { position: absolute; width: 1px; height: 1px; opacity: 0; }

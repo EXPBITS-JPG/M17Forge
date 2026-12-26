@@ -128,6 +128,7 @@ jobs:
             $RUN make BOARD="$board" RELEASE="$V" -j"$(nproc)" > "build-$board.log" 2>&1 || { tail -40 "build-$board.log"; exit 1; }
             grep -E '^ +(FLASH|RAM):' "build-$board.log" | sed "s/^/$board: /"
             $RUN make BOARD="$board" RELEASE="$V" stack-check | tail -1
+            $RUN make BOARD="$board" RELEASE="$V" -j"$(nproc)" apps   # the tools kept in the data flash
             $RUN python3 tools/release.py --board "$board" --version "$V" --out "$D"   # appends to SHA256SUMS
           done
           ls -l "$D"
@@ -169,6 +170,7 @@ jobs:
           done
           python site/build.py --strict --out build/site-m17 --firmware "$F"
           python site/amsat_bulletin.py build/site-m17/data/amsat-tle.txt || true   # amsat-tle.yml tries again daily
+          (python -m pip install --quiet numpy && python site/gps_ephemeris.py build/site-m17/data/gps-eph.bin) || true   # gps-eph.yml, four times a day
           cd build/site-m17
           git init -q -b gh-pages
           git config user.name "github-actions[bot]"

@@ -383,6 +383,8 @@ class Site:
 			self.flash_page(lang)
 			self.tools_page(lang)
 			self.satellite_tle_page(lang)
+			self.gps_start_page(lang)
+			self.radio_files_page(lang)
 			self.support_pages(lang)
 			self.codeplug_page(lang)
 			self.docs_pages(lang)
@@ -474,6 +476,8 @@ class Site:
 			os.makedirs(d, exist_ok=True)
 			shutil.copy2(img, d)
 			shutil.copy2(img[:-4] + ".json", d)
+			if m.get("apps"):
+				shutil.copy2(os.path.join(os.path.dirname(img), m["apps"]["file"]), d)
 			with open(img, "rb") as f:
 				if hashlib.sha256(f.read()).hexdigest() != m["image"]["sha256"]:
 					raise repo.SourceError("%s doesn't match its manifest" % img)
@@ -773,6 +777,20 @@ class Site:
 			   '<script type="module" src="{{root}}static/js/tools.js?v=%s"></script>' % (strings, self.asset_version))
 		self.page(lang, "tools/index.html", self.t(lang, "tools.title"), self.tpl.render("tools", {}, lang),
 			  "tools", scripts=scripts, nav="tools")
+
+	def gps_start_page(self, lang):
+		strings = json.dumps(self.i18n.subset(lang, ("tools.gps.", "flash.err.")), ensure_ascii=False).replace("</", "<\\/")
+		scripts = ('<script id="i18n" type="application/json">%s</script>'
+			   '<script type="module" src="{{root}}static/js/gpstool.js?v=%s"></script>' % (strings, self.asset_version))
+		self.page(lang, "tools/gps/index.html", self.t(lang, "tools.gps.title"),
+			  self.tpl.render("gps_start", {}, lang), "tools", scripts=scripts, nav="tools")
+
+	def radio_files_page(self, lang):
+		strings = json.dumps(self.i18n.subset(lang, ("tools.files.", "flash.err.")), ensure_ascii=False).replace("</", "<\\/")
+		scripts = ('<script id="i18n" type="application/json">%s</script>'
+			   '<script type="module" src="{{root}}static/js/filestool.js?v=%s"></script>' % (strings, self.asset_version))
+		self.page(lang, "tools/files/index.html", self.t(lang, "tools.files.title"),
+			  self.tpl.render("radio_files", {}, lang), "tools", scripts=scripts, nav="tools")
 
 	def satellite_tle_page(self, lang):
 		strings = json.dumps(self.i18n.subset(lang, ("tools.title", "tools.satellite.", "flash.err.no_serial")), ensure_ascii=False).replace("</", "<\\/")

@@ -1,0 +1,51 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (c) 2026 M17Forge contributors
+#
+# The GPS satellites' orbits into the published site (gh-pages, data/gps-eph.bin) for the GPS start page
+# (site/gps_ephemeris.py): the ones in force and the predicted ones, some 15 to 21 hours ahead.
+# A file that fails its checks leaves the site as it was. A release replaces the whole branch, with a fresh copy in it: if one lands while this runs, the
+# push here is refused and the release's copy stays.
+name: GPS orbits
+
+on:
+  schedule:
+    - cron: "40 3,9,15,21 * * *"   # the ultra-rapid orbits come out some 3 h after 0, 6, 12 and 18 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write   # the gh-pages branch
+
+concurrency:
+  group: amsat-tle   # one push to gh-pages at a time
+  cancel-in-progress: false
+
+jobs:
+  orbits:
+    if: github.repository == 'pyopower/M17Forge'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+          sparse-checkout: |
+            site
+            tools
+      - name: Fetch, check, publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          python3 -m pip install --quiet numpy
+          git clone -q --depth 1 --filter=blob:none --no-checkout -b gh-pages \
+            "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$RUNNER_TEMP/pages"
+          cd "$RUNNER_TEMP/pages"
+          git sparse-checkout set --no-cone /data/gps-eph.bin
+          git checkout -q gh-pages
+          python3 "$GITHUB_WORKSPACE/site/gps_ephemeris.py" data/gps-eph.bin
+          git add --sparse data/gps-eph.bin
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -m "GPS orbits of $(date -u +%FT%H:%MZ)"
+          git push -q origin gh-pages

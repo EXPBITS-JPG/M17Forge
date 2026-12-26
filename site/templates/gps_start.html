@@ -1,0 +1,26 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Copyright (c) 2026 M17Forge contributors -->
+<section class="wrap section page-head">
+	<p class="eyebrow"><a href="{{home}}tools/index.html">{{t tools.title}}</a></p>
+	<h1>{{t tools.gps.title}}</h1>
+	<p class="lead">{{t tools.gps.text}}</p>
+</section>
+<section class="wrap section satellite-tle" id="gps-start">
+	<div class="tle-source-actions">
+		<button class="btn" type="button" id="gps-here">{{t tools.gps.here}}</button>
+	</div>
+	<label class="tle-provider">
+		<span>{{t tools.gps.lat}}</span>
+		<input id="gps-lat" type="number" min="-90" max="90" step="any" inputmode="decimal">
+	</label>
+	<label class="tle-provider">
+		<span>{{t tools.gps.lon}}</span>
+		<input id="gps-lon" type="number" min="-180" max="180" step="any" inputmode="decimal">
+	</label>
+	<p class="small muted">{{t tools.gps.privacy}}</p>
+	<div class="tle-submit-actions">
+		<button class="btn" type="button" id="gps-send" disabled>{{t tools.gps.send}}</button>
+	</div>
+	<p id="gps-status" class="small muted" role="status" aria-live="polite">{{t tools.gps.status.pick}}</p>
+	<p class="small muted">{{t tools.gps.after}}</p>
+</section>

@@ -15,7 +15,7 @@
 // it is written, and a second pass checks them all; a failed or interrupted install is resumed by running it again
 // (only what still differs is written).
 
-import { h, t, HOME, notice, button, panel, progressBar, logBox, download, filePicker, localTime, partNames } from "./dom.js";
+import { h, t, HOME, ROOT, notice, button, panel, progressBar, logBox, download, filePicker, localTime, partNames } from "./dom.js";
 import { hex, sha256, sleep } from "./bytes.js";
 import { SerialStream, Link, CableError, probe, serialSupported, serialApi, knownRadioPort, grantedPorts, CABLES } from "./link.js";
 import { Stub, stubImages, univForBoard, StubError, DONE_LED, MEM, ROM_REPEAT, hasRomFlag } from "./stub.js";
@@ -38,6 +38,7 @@ import { errorNotice, reportLine, reportButton } from "../report.js";
 import * as diag from "../diag.js";
 import { fromSerialInfo, isCh340 } from "./adapter.js";
 import * as crumbs from "./trail.js";
+import { fetchApps, installApps } from "./apps.js";
 
 const CH340 = 0x1A86;
 const ROM_WAIT = 180000;		// how long the page listens for the boot ROM per try
@@ -1361,7 +1362,15 @@ export function doneView() {
 						await dropC7();
 						location.assign(`${HOME}tools/satellite/index.html`);
 					}, { primary: true }))));
+			if (features.has("GPS") && features.has("APPS"))
+				status.append(h("div", { class: "notice info" }, h("p", {}, t("flash.done.gps_offer")),
+					h("div", { class: "actions" }, button(t("flash.done.gps_load"), async () => {
+						await dropC7();
+						location.assign(`${HOME}tools/gps/index.html`);
+					}))));
 		}
+		if (good) await bringTools(c, status, left);
+		if (left()) return;
 		if (good) await bringChannels(c, status, left);
 		if (left()) return;
 		S().forward(button(t("flash.nav.finish"), () => ctx.reset(), { primary: true }));
@@ -1369,6 +1378,31 @@ export function doneView() {
 	};
 	check();
 	return box;
+}
+
+// The tools the release keeps in the radio's data flash (apps.js): they run with this very firmware only, so they go in
+// with it, without asking
+async function bringTools(c, status, left) {
+	const fw = S().firmware, entry = fw?.manifest?.apps;
+	if (!["install", "update"].includes(S().task) || S().fakeC7 || !entry || !fw.release || !c.stream) return;
+	const box = h("div");
+	status.append(box);
+	const run = async () => {
+		const prog = progressBar();
+		fill(box, h("p", { class: "small muted" }, t("flash.done.tools_writing")), prog.el);
+		try {
+			const d = await fetchApps(ROOT + fw.release.image.replace(/[^/]*$/, entry.file), entry);
+			const blocks = await installApps(new Link(c.stream), d, (k, n) => prog.set(k, n, ""));
+			diag.note("tools", { blocks });
+			fill(box, notice(t("flash.done.tools_ok"), "ok"));
+			return true;
+		} catch (e) {
+			diag.error("flash/c7 tools", e);
+			return false;
+		}
+	};
+	if (await run() || left() || await run() || left()) return;
+	fill(box, notice(t("flash.done.tools_failed"), "bad"), reportLine());
 }
 
 // After an install over the stock firmware, its channels (migrate.js convertPagedStock, writeConverted): the stock
