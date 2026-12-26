@@ -25,6 +25,7 @@
 #include "codeplug/codeplug.h"
 #include "storage/storage.h"
 #include "settings/settings.h"
+#include "settings/power_pin.h"
 #include "radio/radio.h"
 #include "input/input.h"
 #include "ui/ui.h"
@@ -111,6 +112,9 @@ static void startup_task(void *arg)
 	written = tftp_codeplug_resume() || written;	// and a TFTP codeplug write's commit (before the codeplug is read)
 #endif
 	settings_init();
+#if CONFIG_POWER_PIN
+	power_pin_start();		// before the tasks that wait for it
+#endif
 	settings_t *cp = settings_begin();
 	if (written) {
 		cp->cp_flags &= (uint8_t)~SETTINGS_CP_ACCEPTED;	// "Use anyway" was for the codeplug replaced

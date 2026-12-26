@@ -592,6 +592,30 @@ bool storage_write(uint32_t addr, const void *buf, uint32_t len)
 	return ok;
 }
 
+#if CONFIG_POWER_PIN
+static bool erase_range(uint32_t a, uint32_t end)
+{
+	bool ok = true;
+	for (; ok && a < end; a += STORAGE_SECTOR) {
+		storage_lock();
+		ok = blank(a, STORAGE_SECTOR) || (er(a) && blank(a, STORAGE_SECTOR));
+		storage_unlock();
+	}
+	return ok;
+}
+
+bool storage_openfw_erase(void)
+{
+	const hal_flash_map_t *m = storage_map();
+	if (!storage_ready() || m == NULL || m->openfw_end > board.flash->size) {
+		return false;
+	}
+	uint32_t end = m->openfw_flash + 0x100000u;
+	return erase_range(m->openfw_eeprom, m->openfw_eeprom + 0x10000u) &&
+	       erase_range(m->openfw_flash, end < m->openfw_end ? end : m->openfw_end);
+}
+#endif
+
 storage_native_t storage_native_erase(void)
 {
 	const hal_flash_map_t *m = storage_map();

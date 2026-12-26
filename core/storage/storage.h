@@ -104,6 +104,10 @@ typedef enum {
 // erase per sector that isn't blank (a 1 MB area: up to 256)
 storage_native_t storage_native_erase(void);
 
+// Erase the open-firmware codeplug: the "EEPROM" image, then the first 1 MB of the "flash" image (the codeplug's own part). Not
+// the ID database after it, the settings or the calibration. Slow: up to 272 sector erases. False when one failed
+bool storage_openfw_erase(void);
+
 // --- Deferred flash work: a task that must not wait for the flash (the UI) hands a job to the housekeeping task,
 // which runs it from its loop (storage_job_poll, every 100 ms). One job at a time, posted from one task ---
 typedef void (*storage_job_fn)(void *ctx);

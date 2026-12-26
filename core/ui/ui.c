@@ -20,6 +20,9 @@
 #include "input/input.h"
 #include "radio/radio.h"
 #include "config.h"
+#include "settings/power_pin.h"
+#include "ui_pin.h"
+#include "ui_nav.h"
 
 #ifndef RFOUNDRY_RELEASE
 #define RFOUNDRY_RELEASE ""
@@ -102,6 +105,42 @@ void ui_get_status(ui_app_status_t *st)
 		st->query = "";
 }
 
+#if CONFIG_POWER_PIN
+#define PIN_LIGHT_MS		30000u
+
+// The power-on PIN, before anything else runs: the radio core and the host link wait for it (power_pin.h)
+static void pin_gate(bool have_fb)
+{
+	static const uint8_t ids[] = { UI_SET_BRIGHTNESS, UI_SET_LARGE_TEXT, UI_SET_THEME, UI_SET_ACCENT, UI_SET_STRIP,
+				       UI_SET_LANGUAGE };
+	input_event_t ev;
+	uint32_t key = hal_millis();
+	bool dirty = true;
+
+	for (uint8_t i = 0; i < sizeof ids; i++)
+		ui_apply_setting(ids[i], ui_svc_setting_get(ids[i]));
+	ui_pin_start();
+	while (input_next(&ev, 0))
+		;
+	while (power_pin_locked()) {
+		if (dirty && have_fb) {
+			gfx_frame_begin();
+			ui_pin_draw();
+			gfx_flush();
+		}
+		bool dark = backlight_now == 0;
+		dirty = ui_pin_poll();
+		if (input_next(&ev, 250)) {
+			key = hal_millis();
+			if (!dark)		// the first key only lights the screen
+				(void)ui_pin_key(&ev);
+			dirty = true;
+		}
+		set_backlight(hal_millis() - key < PIN_LIGHT_MS ? ui_app_brightness() : 0);
+	}
+}
+#endif
+
 static void ui_task(void *arg)
 {
 	(void)arg;
@@ -117,6 +156,12 @@ static void ui_task(void *arg)
 		ui_draw_splash(board.name, RFOUNDRY_RELEASE[0] != '\0' ? RFOUNDRY_RELEASE : RFOUNDRY_GIT, line1, line2);
 		gfx_flush();
 	}
+#if CONFIG_POWER_PIN
+	if (power_pin_locked()) {
+		vTaskDelay(pdMS_TO_TICKS(SPLASH_MS));
+		pin_gate(have_fb);
+	}
+#endif
 	ui_app_init();
 	set_backlight(ui_app_brightness());
 	vTaskDelay(pdMS_TO_TICKS(SPLASH_MS));

@@ -41,6 +41,7 @@
 #include "net/ppp.h"
 #endif
 #include "debuglink/dlog.h"
+#include "settings/power_pin.h"
 #include "settings/settings.h"
 #if CONFIG_WATCHDOG
 #include "app/watchdog.h"
@@ -529,6 +530,14 @@ static void hostlink_task(void *arg)
 		watchdog_task_pass(now);	// the stall check (watchdog.h): a pass that never comes back keeps a record
 #endif
 
+#if CONFIG_POWER_PIN
+		if (power_pin_locked()) {
+			while (more && (port->read(buf, sizeof(buf)) != 0)) {
+				// dropped: no program reads or writes the radio before the PIN
+			}
+			continue;
+		}
+#endif
 		exit_requested = false;
 		(void)exit_now;
 

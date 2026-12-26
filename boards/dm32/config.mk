@@ -68,6 +68,9 @@ CONFIG_MDNS ?= n
 CONFIG_TFTP ?= n
 # With the services below off, KISS over TCP was all that kept TCP in the image: the KISS TNC on the serial host port stays
 CONFIG_NET_TCP ?= n
+# No room beside the power-on PIN: the calls through a trunked system's telephone gateways, and the data sent along a call
+CONFIG_DMR_TRUNK_GW ?= n
+CONFIG_DMR_TRUNK_SUPL ?= n
 CONFIG_NET_HTTP ?= n
 CONFIG_NET_HTTP_GZIP ?= n
 CONFIG_NET_WEBCTL ?= n

@@ -241,6 +241,10 @@
 #ifndef CONFIG_UI_SETTINGS
 #define CONFIG_UI_SETTINGS		1
 #endif
+// A PIN asked at power-on (core/settings/power_pin.c, core/ui/ui_pin.c); needs CONFIG_UI_SETTINGS
+#ifndef CONFIG_POWER_PIN
+#define CONFIG_POWER_PIN		0
+#endif
 #ifndef CONFIG_SCAN
 #define CONFIG_SCAN			1
 #endif
@@ -602,6 +606,9 @@
 #endif
 #if (CONFIG_SFR_DUALPATH_RX || CONFIG_SFR_CWID) && !CONFIG_SFR
 #error "CONFIG_SFR_DUALPATH_RX and CONFIG_SFR_CWID need CONFIG_SFR"
+#endif
+#if CONFIG_POWER_PIN && !CONFIG_UI_SETTINGS
+#error "CONFIG_POWER_PIN needs CONFIG_UI_SETTINGS"
 #endif
 #if CONFIG_DSTAR_COMMANDS && !CONFIG_DSTAR
 #error "CONFIG_DSTAR_COMMANDS needs CONFIG_DSTAR"

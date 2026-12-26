@@ -3,9 +3,13 @@
 #include "config.h"
 #include "input/input_forward.h"
 #include "radio/radio.h"
+#include "settings/power_pin.h"
 
 void input_forward(const input_event_t *ev, bool ptt_blocked)
 {
+	if (power_pin_locked()) {
+		return;		// the radio core hasn't started (radio_task)
+	}
 	if (ev->action == ACT_PTT && (ev->gesture == GESTURE_UP || (ev->gesture == GESTURE_DOWN && !ptt_blocked))) {
 		radio_req_ptt(ev->gesture == GESTURE_DOWN);
 #if CONFIG_FM_TX_TONES

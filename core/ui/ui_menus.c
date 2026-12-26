@@ -73,8 +73,9 @@ extern const ui_scr_def_t ui_pano_screen;	// ui_pano.c
 #endif
 #if CONFIG_POCSAG
 extern const ui_scr_def_t ui_pager_screen, ui_pager_set_screen;	// ui_pager.c
-extern const ui_scr_def_t ui_dstar_screen;	// ui_dstar.c
 #endif
+extern const ui_scr_def_t ui_pin_screen;	// ui_pin.c
+extern const ui_scr_def_t ui_dstar_screen;	// ui_dstar.c
 #if CONFIG_FM_RADIO
 extern const ui_scr_def_t ui_fmr_screen, ui_fmr_mems_screen, ui_fmr_mem_screen;	// ui_fmradio.c
 #endif
@@ -6884,7 +6885,7 @@ static const ui_scr_def_t tools_screen = {
 typedef enum { ST_TOGGLE, ST_LIST, ST_NUMBER, ST_ACTION } set_type_t;
 enum { SA_DIAG, SA_FIRMWARE, SA_CODEPLUG, SA_RESET, SA_MY_RADIO, SA_CRASH, SA_LANGUAGE, SA_HARDWARE, SA_FIXED_POS,
 	SA_SAVE_GPS_POS, SA_DATA_SERVICES, SA_BL_TEST, SA_SIG_BEGIN, SA_SIG_END, SA_SIG_IDLE,	// signaling tone steps, by sig_event_t
-	SA_M17_SRC, SA_M17_DST };	// M17's callsigns (m17_call_edit)
+	SA_PIN, SA_M17_SRC, SA_M17_DST };	// M17's callsigns (m17_call_edit)
 
 typedef struct {
 	tr_id_t name;			// TRN; TR_NONE for a key's row (set_name)
@@ -7250,6 +7251,9 @@ static const set_item_t s_lock[] = {
 	LIST(TRN(SET_LABEL_AUTO_LOCK, "Auto lock"), "keylock", UI_SET_AUTO_LOCK_S, v_lock, n_lock),
 	TOGGLE_NOT(TRN(SET_LABEL_LOCK_PTT, "Lock PTT"), "PTT when locked", UI_SET_PTT_LOCKED),
 	TOGGLE(TRN(SET_LABEL_KNOB_WHEN_LOCKED, "Knob when locked"), "volume knob key lock", UI_SET_KNOB_WHEN_LOCKED),
+#if CONFIG_POWER_PIN
+	ACTION(TRN(PIN_TITLE, "Power-on PIN"), "password code security lock", SA_PIN),
+#endif
 };
 static const set_item_t s_location[] = {
 	TOGGLE(TRX(WORD_GPS, "GPS"), NULL, UI_SET_GPS),
@@ -8088,6 +8092,9 @@ static void group_select(uint16_t i, bool hold)
 		case SA_MY_RADIO: ui_push(SCR_DMR_ID, 0); break;
 		case SA_RESET: ui_push(SCR_CONFIRM, 0); break;
 		case SA_LANGUAGE: ui_push(SCR_LANGUAGE, 0); break;
+#if CONFIG_POWER_PIN
+		case SA_PIN: ui_push(SCR_PIN, 0); break;
+#endif
 #if CONFIG_SIG_TONES
 		case SA_SIG_BEGIN ... SA_SIG_IDLE: ui_push(SCR_SIG_CHAIN, (uint16_t)(s->id - SA_SIG_BEGIN)); break;
 #endif
@@ -8923,6 +8930,9 @@ static const ui_scr_def_t wx_rooms_screen = {
 const ui_scr_def_t *const ui_scr[SCR_COUNT] = {
 #if CONFIG_YSF
 	[SCR_YSF_WX] = &wx_screen, [SCR_YSF_WX_ROOMS] = &wx_rooms_screen,
+#endif
+#if CONFIG_POWER_PIN
+	[SCR_PIN] = &ui_pin_screen,
 #endif
 #if CONFIG_DSTAR_COMMANDS
 	[SCR_DSTAR] = &ui_dstar_screen,

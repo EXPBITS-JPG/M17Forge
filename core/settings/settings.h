@@ -268,6 +268,12 @@ typedef struct {
 	// ("" = broadcast); kept only with SETTINGS_M17_STORED in m17_can
 	char m17_src[10];
 	char m17_dst[10];
+	// The power-on PIN (power_pin.h; appended: an older record reads 0, no PIN): the salt, never 0 with a PIN, and the
+	// salted hashes of the PIN and of its recovery code
+	uint32_t pin_salt;
+#define SETTINGS_PIN_HASH	8u
+	uint8_t pin_hash[SETTINGS_PIN_HASH];
+	uint8_t pin_code[SETTINGS_PIN_HASH];
 } settings_t;
 #define SETTINGS_M17_STORED	0x80u
 // m17_can: D-STAR's TX tone Flat (0 = Treble, the default: an older record reads Treble); not tied to

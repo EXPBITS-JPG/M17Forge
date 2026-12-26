@@ -4792,6 +4792,11 @@ msgctxt "SET_LABEL_KNOB_WHEN_LOCKED"
 msgid "Knob when locked"
 msgstr "Manopola da bloccata"
 
+#: core/ui/ui_menus.c core/ui/ui_pin.c
+msgctxt "PIN_TITLE"
+msgid "Power-on PIN"
+msgstr "PIN di accensione"
+
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_POSITION_FORMAT"
 msgid "Position format"
@@ -5701,6 +5706,106 @@ msgstr "Avvio..."
 msgctxt "PANO_HINT"
 msgid "Up/Dn tune  1-6 span"
 msgstr "Su/Giù freq  1-6 ampiezza"
+
+#: core/ui/ui_pin.c
+msgctxt "PIN_TOAST_OFF"
+msgid "PIN off"
+msgstr "PIN disattivato"
+
+#: core/ui/ui_pin.c
+msgctxt "PIN_TOAST_ON"
+msgid "PIN on: asked at power-on"
+msgstr "PIN attivo: richiesto all'accensione"
+
+#: core/ui/ui_pin.c
+msgctxt "PIN_WRONG"
+msgid "Wrong. Try again"
+msgstr "Errato. Riprova"
+
+#: core/ui/ui_pin.c
+msgctxt "PIN_WAIT"
+msgid "Wrong. Wait 30 s and try again"
+msgstr "Errato. Attendi 30 s e riprova"
+
+#: core/ui/ui_pin.c
+msgctxt "PIN_SHORT"
+msgid "4 to 6 digits"
+msgstr "Da 4 a 6 cifre"
+
+#: core/ui/ui_pin.c
+msgctxt "PIN_DIFFERENT"
+msgid "Not the same. New PIN:"
+msgstr "Non coincide. Nuovo PIN:"
+
+#: core/ui/ui_pin.c
+msgctxt "PIN_ERASE_FAILED"
+msgid "Couldn't erase. Turn the radio off and on"
+msgstr "Cancellazione fallita. Spegni e riaccendi"
+
+#: core/ui/ui_pin.c
+msgctxt "PIN_ASK"
+msgid "PIN or recovery code:"
+msgstr "PIN o codice di recupero:"
+
+#: core/ui/ui_pin.c
+msgctxt "PIN_ERASE_ASK"
+msgid "Erase channels, contacts, keys and settings to get in? Can't be undone."
+msgstr "Cancellare canali, contatti, chiavi e impostazioni per entrare? Irreversibile."
+
+#: core/ui/ui_pin.c
+msgctxt "PIN_ERASING"
+msgid "Erasing. Don't turn the radio off"
+msgstr "Cancellazione. Non spegnere la radio"
+
+#: core/ui/ui_pin.c
+msgctxt "PIN_WARNING"
+msgid "WARNING: lose the PIN and its recovery code and only erasing the whole codeplug gets you in."
+msgstr "ATTENZIONE: senza il PIN e il suo codice di recupero, per entrare si dovrà cancellare tutto il codeplug."
+
+#: core/ui/ui_pin.c
+msgctxt "PIN_OLD"
+msgid "PIN in use:"
+msgstr "PIN attuale:"
+
+#: core/ui/ui_pin.c
+msgctxt "PIN_NEW_OR_OFF"
+msgid "New PIN (empty: no PIN):"
+msgstr "Nuovo PIN (vuoto: nessuno):"
+
+#: core/ui/ui_pin.c
+msgctxt "PIN_NEW"
+msgid "New PIN, 4 to 6 digits:"
+msgstr "Nuovo PIN, da 4 a 6 cifre:"
+
+#: core/ui/ui_pin.c
+msgctxt "PIN_AGAIN"
+msgid "The same PIN again:"
+msgstr "Ripeti il PIN:"
+
+#: core/ui/ui_pin.c
+msgctxt "PIN_CODE"
+msgid "Recovery code. Write it down, it won't be shown again:"
+msgstr "Codice di recupero. Annotalo, non sarà più mostrato:"
+
+#: core/ui/ui_pin.c
+msgctxt "PIN_HINT_ASK"
+msgid "OK  Hold Back: forgot it"
+msgstr "OK  Indietro lungo: perso"
+
+#: core/ui/ui_pin.c
+msgctxt "PIN_HINT_ERASE"
+msgid "Hold OK: erase  Back: no"
+msgstr "OK lungo: cancella  Indietro"
+
+#: core/ui/ui_pin.c
+msgctxt "PIN_HINT_CODE"
+msgid "OK: written down"
+msgstr "OK: annotato"
+
+#: core/ui/ui_pin.c
+msgctxt "PIN_HINT"
+msgid "OK next  Back"
+msgstr "OK avanti  Indietro"
 
 #: core/ui/ui_position.c
 msgctxt "POS_LABEL_LATITUDE"

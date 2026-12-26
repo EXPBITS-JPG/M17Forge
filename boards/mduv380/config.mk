@@ -60,3 +60,9 @@ CONFIG_SATELLITE_TLE ?= $(if $(VARIANT),$(if $(filter n,$(CONFIG_DEBUGLINK)),n,y
 CONFIG_PANORAMA ?= $(if $(VARIANT),y,n)
 # SSTV's picture needs a 16 KB block of RAM the hamdv profile has no room for
 CONFIG_SSTV ?= $(if $(filter scanner,$(VARIANT)),$(CONFIG_APRS_RX),n)
+# No room beside the power-on PIN in the full image: the calls through a trunked system's telephone gateways, and the
+# data sent along a call. The variants have both
+ifeq ($(VARIANT),)
+CONFIG_DMR_TRUNK_GW ?= n
+CONFIG_DMR_TRUNK_SUPL ?= n
+endif

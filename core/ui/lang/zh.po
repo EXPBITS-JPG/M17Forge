@@ -4794,6 +4794,11 @@ msgctxt "SET_LABEL_KNOB_WHEN_LOCKED"
 msgid "Knob when locked"
 msgstr "锁定时旋钮"
 
+#: core/ui/ui_menus.c core/ui/ui_pin.c
+msgctxt "PIN_TITLE"
+msgid "Power-on PIN"
+msgstr "开机密码"
+
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_POSITION_FORMAT"
 msgid "Position format"
@@ -5703,6 +5708,106 @@ msgstr "正在启动..."
 msgctxt "PANO_HINT"
 msgid "Up/Dn tune  1-6 span"
 msgstr "上下 调谐  1-6 宽度"
+
+#: core/ui/ui_pin.c
+msgctxt "PIN_TOAST_OFF"
+msgid "PIN off"
+msgstr "密码已关闭"
+
+#: core/ui/ui_pin.c
+msgctxt "PIN_TOAST_ON"
+msgid "PIN on: asked at power-on"
+msgstr "密码已开启：开机时输入"
+
+#: core/ui/ui_pin.c
+msgctxt "PIN_WRONG"
+msgid "Wrong. Try again"
+msgstr "不正确，请重试"
+
+#: core/ui/ui_pin.c
+msgctxt "PIN_WAIT"
+msgid "Wrong. Wait 30 s and try again"
+msgstr "不正确，请等待 30 秒后重试"
+
+#: core/ui/ui_pin.c
+msgctxt "PIN_SHORT"
+msgid "4 to 6 digits"
+msgstr "4 至 6 位数字"
+
+#: core/ui/ui_pin.c
+msgctxt "PIN_DIFFERENT"
+msgid "Not the same. New PIN:"
+msgstr "不一致。新密码:"
+
+#: core/ui/ui_pin.c
+msgctxt "PIN_ERASE_FAILED"
+msgid "Couldn't erase. Turn the radio off and on"
+msgstr "无法删除，请重新开机"
+
+#: core/ui/ui_pin.c
+msgctxt "PIN_ASK"
+msgid "PIN or recovery code:"
+msgstr "密码或恢复码:"
+
+#: core/ui/ui_pin.c
+msgctxt "PIN_ERASE_ASK"
+msgid "Erase channels, contacts, keys and settings to get in? Can't be undone."
+msgstr "删除信道、联系人、密钥和设置？无法恢复。"
+
+#: core/ui/ui_pin.c
+msgctxt "PIN_ERASING"
+msgid "Erasing. Don't turn the radio off"
+msgstr "正在删除，请不要关机"
+
+#: core/ui/ui_pin.c
+msgctxt "PIN_WARNING"
+msgid "WARNING: lose the PIN and its recovery code and only erasing the whole codeplug gets you in."
+msgstr "注意：没有密码和恢复码时，要进入只能删除全部信道数据。"
+
+#: core/ui/ui_pin.c
+msgctxt "PIN_OLD"
+msgid "PIN in use:"
+msgstr "当前密码:"
+
+#: core/ui/ui_pin.c
+msgctxt "PIN_NEW_OR_OFF"
+msgid "New PIN (empty: no PIN):"
+msgstr "新密码（空：关闭）:"
+
+#: core/ui/ui_pin.c
+msgctxt "PIN_NEW"
+msgid "New PIN, 4 to 6 digits:"
+msgstr "新密码，4 至 6 位数字:"
+
+#: core/ui/ui_pin.c
+msgctxt "PIN_AGAIN"
+msgid "The same PIN again:"
+msgstr "再次输入密码:"
+
+#: core/ui/ui_pin.c
+msgctxt "PIN_CODE"
+msgid "Recovery code. Write it down, it won't be shown again:"
+msgstr "恢复码。请记录，不再显示:"
+
+#: core/ui/ui_pin.c
+msgctxt "PIN_HINT_ASK"
+msgid "OK  Hold Back: forgot it"
+msgstr "OK  长按返回：没有密码"
+
+#: core/ui/ui_pin.c
+msgctxt "PIN_HINT_ERASE"
+msgid "Hold OK: erase  Back: no"
+msgstr "长按 OK：删除  返回"
+
+#: core/ui/ui_pin.c
+msgctxt "PIN_HINT_CODE"
+msgid "OK: written down"
+msgstr "OK：已记录"
+
+#: core/ui/ui_pin.c
+msgctxt "PIN_HINT"
+msgid "OK next  Back"
+msgstr "OK 继续  返回"
 
 #: core/ui/ui_position.c
 msgctxt "POS_LABEL_LATITUDE"

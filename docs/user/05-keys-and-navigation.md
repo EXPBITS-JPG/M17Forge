@@ -134,6 +134,33 @@ side keys (no keypad, no Back key) never locks by itself: nothing could unlock i
 
 <img src="../ux/screens/160x120i5/home_locked.png" width="200" alt="Home with the keys locked">
 
+## Power-on PIN
+
+**Settings > Key lock > Power-on PIN** makes the radio ask for a PIN of 4 to 6 digits each time it is switched on. It is off until
+you set one. Not every radio has it ([feature matrix](../feature-matrix.md)).
+
+**Warning: if you forget the PIN and don't have its recovery code, the only way in is to erase the whole codeplug (channels, contacts
+and keys) and the settings.** Keep a copy of your codeplug on the computer first.
+
+To turn it on:
+
+1. Read the warning and press **OK**.
+2. Type the PIN, **OK**, then the same PIN again, **OK**.
+3. The radio shows a **recovery code** of 8 digits. It makes it at random, for this PIN and this radio only, and never shows it
+   again: write it down and keep it away from the radio. **OK** turns the PIN on. Going back before that leaves it off.
+
+Until the PIN is typed the radio receives and transmits nothing, and no program on the computer can read or write it. After three
+wrong ones, each further one costs a wait of 30 s. If you forgot the PIN, type the recovery code in its place: the radio
+opens and asks for a new PIN. If you lost both, hold **Back**, then hold **OK** to erase the codeplug and the settings.
+
+To change the PIN or turn it off, open the same row: it asks for the PIN in use, then for the new one. **OK** with nothing typed turns
+it off. A new PIN comes with a new recovery code. A factory reset also turns it off.
+
+The radio asks again after every restart, also the one that follows writing a codeplug from the computer.
+
+**What it doesn't do:** it keeps someone who finds the radio from using it and from reading your codeplug over the cable. It doesn't stop
+someone who puts another firmware on the radio, or who reads its memory chip.
+
 ## Toasts and banners
 
 Short messages ("toasts") appear in the hint row for about two seconds. A toast shows the result of an action, or why

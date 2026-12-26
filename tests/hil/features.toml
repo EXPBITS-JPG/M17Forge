@@ -455,6 +455,10 @@ switch = "HOTSPOT"
 spec = "docs/spec/mmdvm-protocol.md"
 source = ["core/hotspot", "core/hostlink", "docs/spec/mmdvm-protocol.md"]
 
+[feature.power_pin]
+switch = "POWER_PIN"
+spec = "docs/spec/power-pin.md"
+
 [feature.dstar_commands]
 switch = "DSTAR_COMMANDS"
 spec = "docs/spec/dstar.md"

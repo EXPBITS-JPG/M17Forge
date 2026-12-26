@@ -79,6 +79,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "settings/power_pin.h"
+#include "settings/settings.h"
+#include "ui/ui_pin.h"
 #include "ui_sim.h"
 #if CONFIG_SATELLITE_TLE
 #include "satellite/store.h"
@@ -534,6 +537,31 @@ board_t board = {
 static uint32_t now_ms = 1000;
 uint32_t hal_millis(void) { return now_ms; }
 uint32_t sim_now(void) { return now_ms; }
+#if CONFIG_POWER_PIN
+// The settings the PIN is kept in (power_pin.c)
+static settings_t pin_settings;
+static bool pin_erase_fails;
+#if !CONFIG_APPS		// apps_sim.c has it
+uint32_t hal_micros(void) { return now_ms * 1000u + 7u; }
+#endif
+settings_t *settings_begin(void) { return &pin_settings; }
+void settings_end(uint32_t ms) { (void)ms; }
+uint32_t settings_read_field(size_t offset, size_t size)
+{
+	uint32_t v = 0;
+	memcpy(&v, (const uint8_t *)&pin_settings + offset, size);
+	return v;
+}
+bool ui_svc_codeplug_erase(void)
+{
+	if (!pin_erase_fails) {		// the job, then the restart
+		memset(&pin_settings, 0, sizeof pin_settings);
+		power_pin_unlock();
+	}
+	return true;
+}
+bool ui_svc_codeplug_erase_failed(void) { return pin_erase_fails; }
+#endif
 
 // Stand-ins for firmware pieces core/ui calls
 static bool hotspot_on;
@@ -3156,6 +3184,13 @@ static void step(void)
 	}
 	view.hotspot = hotspot_on;
 	view.hs_power = view.power;	// as the radio core with the host's RF level at its default (FF)
+#if CONFIG_POWER_PIN
+	if (power_pin_locked()) {	// ui.c's gate: nothing else of the UI runs
+		(void)ui_pin_poll();
+		ui_pin_draw();
+		return;
+	}
+#endif
 	if (ui_app_tick(&view, now_ms))
 		ui_app_draw();
 	if (tick_hook != NULL)
@@ -3396,6 +3431,11 @@ void sim_reset(const sim_geom_t *g, sim_map_t map)
 #endif
 	memset(&crash_sim, 0, sizeof crash_sim);
 	memset(&zs_sim, 0, sizeof zs_sim);
+#if CONFIG_POWER_PIN
+	memset(&pin_settings, 0, sizeof pin_settings);
+	pin_erase_fails = false;
+	power_pin_unlock();
+#endif
 	ptt_blocked = false;
 #if CONFIG_TETRA
 	sim_tetra_open = sim_tetra_resume = false;
@@ -3499,6 +3539,15 @@ static bool press(const char *name, bool lng, char *err, size_t len)
 			sim_tune(hop_next);
 			hop_next = -1;
 		}
+#if CONFIG_POWER_PIN
+		if (power_pin_locked()) {
+			(void)ui_pin_key(&ev);
+			if (!power_pin_locked())
+				ui_app_init();
+			advance(PRESS_MS / 2);
+			return true;
+		}
+#endif
 		ui_app_key(&ev);
 		advance(PRESS_MS / 2);
 		return true;
@@ -3531,6 +3580,10 @@ static bool check(const char *kv, char *err, size_t len)
 	ui_app_status_t s;
 	ui_app_status(&s);
 	bool prefix = false;
+#if CONFIG_POWER_PIN
+	if (power_pin_locked())
+		s.screen = "pinlock";
+#endif
 	if (strcmp(key, "screen") == 0) snprintf(got, sizeof got, "%s", s.screen);
 	else if (strcmp(key, "focus") == 0) { snprintf(got, sizeof got, "%s", ui_app_focus_label()); prefix = true; }
 	else if (strcmp(key, "zone") == 0) snprintf(got, sizeof got, "%u", view.zone_index);
@@ -4357,7 +4410,25 @@ static bool run_token(char *t, char *err, size_t len)
 		advance(300);
 		return true;
 	}
+#if CONFIG_POWER_PIN
+	if (strcmp(t, "pin") == 0) {		// a PIN is stored: 2580, its recovery code 12345678
+		power_pin_store("2580", "12345678", 99);
+		return true;
+	}
+	if (strcmp(t, "pinerasefails") == 0) {
+		pin_erase_fails = true;
+		return true;
+	}
+#endif
 	if (strcmp(t, "reboot") == 0) {		// power off and on: the screens start over, the settings stay
+#if CONFIG_POWER_PIN
+		power_pin_start();
+		if (power_pin_locked()) {
+			ui_pin_start();
+			advance(200);
+			return true;
+		}
+#endif
 		to_selected();	// the saved position is the selected channel's (radio-features.md 2.1)
 		view.scan = 0;
 #if CONFIG_TETRA

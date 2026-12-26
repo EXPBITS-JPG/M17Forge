@@ -998,12 +998,12 @@ i18nTestDefault: i18nTest.c $(I18N) $(LANG_H) $(wildcard $(CORE)/ui/*.h $(CORE)/
 # (ui_svc_stub.c) give way to the simulator's.
 UIAPP   := $(UI) $(CORE)/ui/ui_app.c $(CORE)/ui/ui_menus.c $(CORE)/ui/ui_find.c $(CORE)/ui/ui_aprs.c $(CORE)/ui/ui_position.c $(CORE)/ui/ui_gps.c $(CORE)/ui/ui_satellite.c $(CORE)/ui/ui_dual.c $(CORE)/radio/tones.c \
            $(CORE)/codeplug/codeplug_talk.c $(CORE)/codeplug/zone_edit.c $(CORE)/codeplug/zone_shift.c $(CORE)/radio/radio_am.c \
-           $(CORE)/radio/radio_bcast.c $(CORE)/ui/ui_fmradio.c $(CORE)/ui/ui_pager.c $(CORE)/ui/ui_dstar.c $(CORE)/pocsag/pager.c $(CORE)/clock/calendar.c $(CORE)/support/sha256.c $(CORE)/support/image_hash.c \
+           $(CORE)/radio/radio_bcast.c $(CORE)/ui/ui_fmradio.c $(CORE)/ui/ui_pager.c $(CORE)/ui/ui_dstar.c $(CORE)/ui/ui_pin.c $(CORE)/settings/power_pin.c $(CORE)/pocsag/pager.c $(CORE)/clock/calendar.c $(CORE)/support/sha256.c $(CORE)/support/image_hash.c \
            $(CORE)/support/support_info.c sim/ui_sim.c sim/ui_png.c $(CORE)/ui/ui_clock.c $(CORE)/ui/ui_ook.c $(CORE)/ook/ook.c $(CORE)/ook/ook_timer.c $(CORE)/clock/wallclock.c $(CORE)/ui/ui_pano.c $(CORE)/pano/pano.c $(CORE)/ui/ui_sstv.c
 # The About page's data header, as the firmware build makes it (tools/gen_about.py; the STM32F4 list stands in)
 ABOUT_H := out/gen/rfoundry_about.h
 $(shell python3 $(ROOT)/tools/gen_about.py $(ROOT)/MAINTAINERS $(ROOT)/platform/stm32f4/THIRD_PARTY $(ABOUT_H) >/dev/null)
-UIFLAGS := -std=gnu99 -Wall -Wextra -Wno-unused-parameter -Wshadow -g $(COVFLAGS) $(SANFLAGS) -I$(CORE) -I$(ROOT)/hal -I. -Iout/gen -DCONFIG_PANORAMA=1 -DCONFIG_SSTV=1 -DCONFIG_POCSAG=1 \
+UIFLAGS := -std=gnu99 -Wall -Wextra -Wno-unused-parameter -Wshadow -g $(COVFLAGS) $(SANFLAGS) -I$(CORE) -I$(ROOT)/hal -I. -Iout/gen -DCONFIG_POWER_PIN=1 -DCONFIG_PANORAMA=1 -DCONFIG_SSTV=1 -DCONFIG_POCSAG=1 \
            '-DGFX_FB_BYTES=(320u*320u*2u)' -DGFX_MAX_ROWS=320 -DCONFIG_FONT_XL=1 -DFONT_BOTH -DGFX_INDEXED=1 -DGFX_FIT_TRACE
 UIDEPS  := $(UIAPP) $(ABOUT_H) $(LANG_H) $(wildcard $(CORE)/ui/*.h $(CORE)/ui/fonts/*.inc sim/ui_sim.h)
 TESTS   += uiFlowTest uiFlowTestNoColor uiSim
@@ -1811,6 +1811,16 @@ endif
 
 # The sector journal and the settings store on a simulated NOR flash, with power cuts at every point of a write
 STORE   := $(CORE)/storage/storage.c $(CORE)/settings/settings.c sim/sim_flash.c
+TESTS   += powerPinTest
+# The power-on PIN (core/settings/power_pin.c) and the codeplug erase for whoever lost it
+powerPinTest: powerPinTest.c $(CORE)/settings/power_pin.c $(STORE) $(wildcard $(CORE)/storage/*.h $(CORE)/settings/*.h sim/sim_flash.h)
+	$(CC) $(CFLAGS) -I$(ROOT)/hal -I. -Wshadow -DCONFIG_POWER_PIN=1 -o $@ powerPinTest.c $(CORE)/settings/power_pin.c $(CORE)/support/sha256.c $(STORE)
+
+run: run-power-pin
+run-power-pin: powerPinTest
+	./powerPinTest
+.PHONY: run-power-pin
+
 TESTS   += settingsTest
 
 settingsTest: settingsTest.c $(STORE) $(wildcard $(CORE)/storage/*.h $(CORE)/settings/*.h sim/sim_flash.h)

@@ -84,8 +84,8 @@ is `tools/bringup.py list --radio <id>`.
 | `dmr_roaming` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | pass, needs re-run | pass, needs re-run |
 | `dmr_trunk` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded |
 | `dmr_trunk_tx` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded |
-| `dmr_trunk_supl` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded |
-| `dmr_trunk_gw` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded |
+| `dmr_trunk_supl` | off | not recorded | not recorded | not recorded | not recorded | off | not recorded | not recorded |
+| `dmr_trunk_gw` | off | not recorded | not recorded | not recorded | not recorded | off | not recorded | not recorded |
 | `voice_capture` | off | off | off | off | off | off | off | off |
 | `dmr_signaling` | not recorded | pass (seed) | not recorded | not recorded | not recorded | not recorded | pass, needs re-run | pass, needs re-run |
 | `vfo` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | pass, needs re-run | ✕ |
@@ -129,6 +129,7 @@ is `tools/bringup.py list --radio <id>`.
 | `usb` | ✕ | pass (seed) | ✕ | ✕ | not recorded | not recorded | not recorded | ✕ |
 | `hostlink` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded |
 | `hotspot` | pass (seed) | pass (seed) | pass (seed) | pass (seed) | not recorded | not recorded | pass, needs re-run | off |
+| `power_pin` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | off | off |
 | `dstar_commands` | not recorded | not recorded | off | off | off | not recorded | off | off |
 | `hotspot_ysf` | not recorded | not recorded | off | off | off | not recorded | not recorded | off |
 | `home_history` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded |
@@ -240,8 +241,8 @@ clock`; ? = not known yet). No driver reads the clock yet ([radio-features.md](s
 | `DMR_ROAMING` | ● | ● | ● | ● | ● | ● | ● | ● |
 | `DMR_TRUNK` | ● | ● | ● | ● | ● | ● | ● | ● |
 | `DMR_TRUNK_TX` | ● | ● | ● | ● | ● | ● | ● | ● |
-| `DMR_TRUNK_SUPL` | ● | ● | ● | ● | ● | ● | ● | ● |
-| `DMR_TRUNK_GW` | ● | ● | ● | ● | ● | ● | ● | ● |
+| `DMR_TRUNK_SUPL` | ○ | ● | ● | ● | ● | ○ | ● | ● |
+| `DMR_TRUNK_GW` | ○ | ● | ● | ● | ● | ○ | ● | ● |
 | `VOICE_CAPTURE` | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
 | `DMR_IP_GATEWAY` | ● | ○ | ● | ● | ● | ○ | ○ | ○ |
 | `ZONE_SHARE` | ○ | ● | ● | ● | ● | ● | ● | ✕ |
@@ -297,6 +298,7 @@ clock`; ? = not known yet). No driver reads the clock yet ([radio-features.md](s
 | `LANG_DEFAULT_ZH` | ○ | ○ | ✕ | ✕ | ✕ | ○ | ○ | ✕ |
 | `UI_COLOR` | ● | ● | ✕ | ● | ● | ● | ✕ | ✕ |
 | `UI_SETTINGS` | ● | ● | ● | ● | ● | ● | ● | ✕ |
+| `POWER_PIN` | ● | ● | ● | ● | ● | ● | ○ | ○ |
 | `SCAN` | ● | ● | ● | ● | ● | ● | ● | ● |
 | `DUAL_WATCH` | ● | ● | ● | ● | ● | ● | ● | ✕ |
 | `BEEP` | ● | ● | ● | ● | ● | ● | ● | ● |

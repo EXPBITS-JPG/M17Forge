@@ -481,9 +481,13 @@ static void air_raw(bool on)
 // The gain of a tap whose level matters: from full, the loop in status() takes it down
 static void tap_gain(bool on)
 {
-	uint16_t w = fd.variant->gain_lo;
+	static uint16_t before;
+	uint16_t w;
 
 	fd6818_agc_reset(&tap_agc);
+	if (on)
+		before = fd6818_read(&fd, FD6818_REG_GAIN);
+	w = before;		// set-up B has no word by frequency: nothing else writes this one again until power-on
 	if (!on)
 		(void)fd6818_rx_gain_word(fd.variant, fd.freq_10hz, &w);
 	fd6818_write(&fd, FD6818_REG_GAIN, on ? fd6818_agc_word(&tap_agc) : w);

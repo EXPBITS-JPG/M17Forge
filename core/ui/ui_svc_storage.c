@@ -1588,8 +1588,27 @@ bool ui_svc_save_talk_target(uint32_t id, bool private_call)
 // or nothing (storage_native_erase leaves another firmware's data alone), then a restart so every task starts from
 // the defaults. Never the open-firmware codeplug, the calibration, or the settings ring and journal as raw flash (the
 // defaults go in as a new record, through the foreign region guard)
+#if CONFIG_POWER_PIN
+static volatile bool erase_failed;
+#endif
+
+static void reset_failed(tr_id_t why)
+{
+#if CONFIG_POWER_PIN
+	erase_failed = true;	// the PIN's screen says so: the UI's toasts aren't up yet
+#endif
+	save_failed(why);
+}
+
 static void factory_reset_job(void *ctx)
 {
+#if CONFIG_POWER_PIN
+	// The PIN's way out: the codeplug first, the settings with the PIN after it, so a cut in between still asks for it
+	if (ctx != NULL && !storage_openfw_erase()) {
+		erase_failed = true;
+		return;
+	}
+#endif
 	(void)ctx;
 	settings_t *st = settings_begin();
 	settings_defaults(st);	// cp_flags too: "Use anyway" doesn't outlive a reset
@@ -1600,11 +1619,11 @@ static void factory_reset_job(void *ctx)
 	// A detour's hold saves nothing (settings_flush false): no erase then, never half a reset
 	storage_native_t n = settings_held() ? STORAGE_NATIVE_FAILED : storage_native_erase();
 	if (!saved && storage_ready()) {
-		save_failed(TRN(STORE_ERR_RESET_SETTINGS, "Reset: the settings couldn't be saved"));
+		reset_failed(TRN(STORE_ERR_RESET_SETTINGS, "Reset: the settings couldn't be saved"));
 		return;
 	}
 	if (n == STORAGE_NATIVE_FAILED && storage_ready()) {
-		save_failed(TRN(STORE_ERR_RESET_ERASE, "Reset: native area couldn't be erased"));
+		reset_failed(TRN(STORE_ERR_RESET_ERASE, "Reset: native area couldn't be erased"));
 		return;
 	}
 	if (board.system != NULL && board.system->reboot != NULL) {
@@ -1612,6 +1631,15 @@ static void factory_reset_job(void *ctx)
 	}
 	radio_req_reload();	// no restart: the radio core takes the defaults now
 }
+
+#if CONFIG_POWER_PIN
+bool ui_svc_codeplug_erase(void)
+{
+	erase_failed = false;
+	return storage_job_post(factory_reset_job, (void *)&erase_failed);	// any pointer: with the codeplug
+}
+bool ui_svc_codeplug_erase_failed(void) { return erase_failed; }
+#endif
 
 bool ui_svc_factory_reset(void)
 {

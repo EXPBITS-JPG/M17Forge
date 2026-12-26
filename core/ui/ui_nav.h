@@ -53,6 +53,7 @@ typedef enum {
 					// memories, one memory, the network (CONFIG_TETRA)
 	SCR_YSF_WX,			// WIRES-X: the node's rooms (Quick tile 3 in YSF, CONFIG_YSF)
 	SCR_YSF_WX_ROOMS,		// WIRES-X > Rooms: a page of the node's rooms, OK links one (CONFIG_YSF)
+	SCR_PIN,			// the power-on PIN: set, change, off (Settings > Key lock, CONFIG_POWER_PIN)
 	SCR_DSTAR,			// D-STAR reflectors: link, unlink, ask, echo (Quick tile 3 in D-STAR, CONFIG_DSTAR_COMMANDS)
 	SCR_PANO,			// Tools > Panorama: the receiver swept around the channel (CONFIG_PANORAMA)
 	SCR_FMR, SCR_FMR_MEMS, SCR_FMR_MEM,	// Tools > FM radio and its memories (CONFIG_FM_RADIO)

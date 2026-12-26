@@ -18,6 +18,7 @@
 #include "radio/radio_bands.h"
 #include "ui_app.h"
 #include "ui_nav.h"
+#include "ui_pin.h"
 #include "ui_svc.h"
 #include "ui_svc_aprs.h"
 #include "hs_history.h"		// the hotspot screen's recent callers (CONFIG_HOTSPOT_HISTORY)
@@ -2374,6 +2375,9 @@ void ui_app_init(void)
 	ui_st.home_hint = home_hint;
 #if CONFIG_CRASH_SCREEN
 	ui_crash_reset();
+#endif
+#if CONFIG_POWER_PIN
+	ui_pin_opened();
 #endif
 	dirty = true;
 }

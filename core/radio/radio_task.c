@@ -6,6 +6,7 @@
 // so the host link's MMDVM replies stay fast (docs/testing/mmdvm-audit.md A-15).
 #include <string.h>
 #include "radio/radio.h"
+#include "settings/power_pin.h"
 #include "radio/radio_sm.h"
 #include "radio/radio_trunk.h"
 #include "hal_time.h"
@@ -275,6 +276,11 @@ static void radio_task(void *arg)
 	(void)arg;
 #if CONFIG_SATELLITE_TLE
 	satellite_service_init(satellite_service);
+#endif
+#if CONFIG_POWER_PIN
+	while (power_pin_locked()) {	// nothing is received or sent until the PIN is in
+		vTaskDelay(pdMS_TO_TICKS(50));
+	}
 #endif
 	TickType_t period = pdMS_TO_TICKS(RADIO_POLL_MS);
 	TickType_t tick_period = pdMS_TO_TICKS(RADIO_TICK_MS);
