@@ -1,0 +1,3 @@
+Repetidor de frecuencia única (SFR), como usuario, en MD-9600, DM-1701 y familia MD-UV380: las llamadas se veían un segundo y se quedaban mudas. Ahora suenan sin tocar ningún ajuste
+Canales YSF de un codeplug hecho con RadioFoundry: salían sin modo. Ahora se leen con sus DG-ID, en la radio y en el editor web
+Gracias a Jose Juan por los avisos y las pruebas. Comprobado en pruebas, aún no en una radio: contadnos
