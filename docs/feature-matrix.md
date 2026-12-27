@@ -148,10 +148,10 @@ is `tools/bringup.py list --radio <id>`.
 | `fault_trace` | not recorded | ✕ | not recorded | not recorded | ✕ | ✕ | ✕ | not recorded |
 | `usb_network` | ✕ | off | ✕ | ✕ | not recorded | off | off | ✕ |
 | `usb_serial_request` | off | off | off | off | not recorded | off | off | off |
-| `dmr_ip_gateway` | not recorded | off | pass (seed) | not recorded | not recorded | off | off | off |
+| `dmr_ip_gateway` | off | off | pass (seed) | not recorded | not recorded | off | off | off |
 | `dmr_tx_spacing` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | pass, needs re-run | partial, needs re-run |
 | `zone_share` | off | not recorded | not recorded | not recorded | not recorded | not recorded | partial, needs re-run | ✕ |
-| `dmr_control_station` | not recorded | off | not recorded | not recorded | not recorded | off | off | off |
+| `dmr_control_station` | off | off | not recorded | not recorded | not recorded | off | off | off |
 | `net_tcp` | off | off | pass (seed) | pass (seed) | not recorded | off | off | off |
 | `net_kiss` | off | off | not recorded | not recorded | not recorded | off | off | off |
 | `net_http` | off | off | not recorded | not recorded | not recorded | off | off | off |
@@ -166,7 +166,7 @@ is `tools/bringup.py list --radio <id>`.
 | `dmr_iddb` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | pass | ✕ |
 | `iddb_compact` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | pass, needs re-run | pass, needs re-run |
 | `snmp` | off | off | not recorded | not recorded | not recorded | off | off | off |
-| `net_ppp` | not recorded | off | pass (seed) | pass (seed) | off | off | off | off |
+| `net_ppp` | off | off | pass (seed) | pass (seed) | off | off | off | off |
 | `ui_navigation` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | pass, needs re-run | pass, needs re-run |
 | `key_lock` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | pass, needs re-run | ✕ |
 | `channel_knob` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | pass | pass |
@@ -245,7 +245,7 @@ clock`; ? = not known yet). No driver reads the clock yet ([radio-features.md](s
 | `DMR_TRUNK_SUPL` | ○ | ● | ● | ● | ● | ○ | ● | ● |
 | `DMR_TRUNK_GW` | ○ | ● | ● | ● | ● | ○ | ● | ● |
 | `VOICE_CAPTURE` | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
-| `DMR_IP_GATEWAY` | ● | ○ | ● | ● | ● | ○ | ○ | ○ |
+| `DMR_IP_GATEWAY` | ○ | ○ | ● | ● | ● | ○ | ○ | ○ |
 | `ZONE_SHARE` | ○ | ● | ● | ● | ● | ● | ● | ✕ |
 | `DMR_UDP_COMPRESS` | ● | ● | ● | ● | ● | ● | ● | ● |
 | `NET_TCP` | ○ | ○ | ● | ● | ● | ○ | ○ | ○ |
@@ -260,7 +260,7 @@ clock`; ? = not known yet). No driver reads the clock yet ([radio-features.md](s
 | `TFTP` | ○ | ○ | ● | ● | ● | ○ | ○ | ○ |
 | `TFTP_IDDB` | ○ | ○ | ● | ● | ● | ○ | ○ | ○ |
 | `IDDB_COMPACT` | ● | ● | ● | ● | ● | ● | ● | ● |
-| `DMR_CONTROL_STATION` | ● | ○ | ● | ● | ● | ○ | ○ | ○ |
+| `DMR_CONTROL_STATION` | ○ | ○ | ● | ● | ● | ○ | ○ | ○ |
 | `SNMP` | ○ | ○ | ● | ● | ● | ○ | ○ | ○ |
 | `SFR` | ○ | ● | ● | ● | ✕ | ● | ● | ● |
 | `SFR_DUALPATH_RX` | ○ | ● | ● | ● | ✕ | ● | ● | ● |
@@ -269,7 +269,7 @@ clock`; ? = not known yet). No driver reads the clock yet ([radio-features.md](s
 | `USB` | ✕ | ● | ✕ | ✕ | ● | ● | ● | ✕ |
 | `HOSTLINK` | ● | ● | ● | ● | ● | ● | ● | ● |
 | `USB_NETWORK` | ✕ | ○ | ✕ | ✕ | ● | ○ | ○ | ✕ |
-| `NET_PPP` | ● | ○ | ● | ● | ○ | ○ | ○ | ○ |
+| `NET_PPP` | ○ | ○ | ● | ● | ○ | ○ | ○ | ○ |
 | `HOTSPOT` | ● | ● | ● | ● | ● | ● | ● | ○ |
 | `HOTSPOT_SPLIT` | ○ | ● | ● | … | … | ● | ● | … |
 | `HOTSPOT_YSF` | ● | ● | ○ | ○ | ○ | ● | ● | ○ |
@@ -498,7 +498,7 @@ clock`; ? = not known yet). No driver reads the clock yet ([radio-features.md](s
 | DMR ID database over TFTP (`iddb.bin`, combined `codeplug.bin`) | `TFTP_IDDB` | 2,096 | 2,036 | Follows `TFTP` |
 | Compact DMR ID database (format C) read beside format N | `IDDB_COMPACT` | 848 | 1,028 | Follows `DMR` ([iddb-compact.md](spec/iddb-compact.md)) |
 | SNMP v2c agent and traps (USB and over the air) | `SNMP` | 7,824 | 7,728 |  |
-| PPP on the serial host port (IPv4 into the gateway) | `NET_PPP` | 5,308* | 4,832* | Interop tested with pppd; checked on the DB25-D PRO and the DM-1801 Pro (`docs/spec/ppp.md` 8). DM-32: its only IP link, on by default with the gateway and every service (Whole images, DM-32UV) |
+| PPP on the serial host port (IPv4 into the gateway) | `NET_PPP` | 5,308* | 4,832* | Interop tested with pppd; checked on the DB25-D PRO and the DM-1801 Pro (`docs/spec/ppp.md` 8). DM-32: off by default, with the gateway: the room goes to the screens |
 
 ## User interface
 

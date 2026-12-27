@@ -28,6 +28,9 @@ CONFIG_DISPLAY_INSET_BOTTOM ?= 5
 DM32_FB_BYTES := $(shell echo $$(( (240 - $(CONFIG_DISPLAY_INSET_LEFT) - $(CONFIG_DISPLAY_INSET_RIGHT) + 1) / 2 * \
 	(320 - $(CONFIG_DISPLAY_INSET_TOP) - $(CONFIG_DISPLAY_INSET_BOTTOM)) )))
 MCU_DEFS += -DGFX_FB_BYTES=$(DM32_FB_BYTES)u
+# IP over the programming cable (PPP and the IP gateway behind it): off, its 16 KB of flash and 5 KB of RAM go to the
+# screens. Both still build: CONFIG_NET_PPP=y
+CONFIG_NET_PPP ?= n
 # USRP voice over UDP: received audio alone is 352 B every 20 ms (about 17.6 KB/s before PPP, IP and UDP headers),
 # more than the programming cable's 115200 baud PPP link carries (about 11.5 KB/s each way)
 CONFIG_NET_USRP ?= n
