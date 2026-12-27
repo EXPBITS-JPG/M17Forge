@@ -3720,6 +3720,28 @@ static void test_sfr_user(void)
 	dmr_call_get_stats(&st);
 	CHECK(sink_log.begins == 0 && sink_log.frames == 0 && st.rx_calls == 0 && st.rx_sfr_direct == 15);
 
+	// ... but for a modem that hears one copy of a call: on the talker's, which comes first, that one plays
+	{
+		hal_dmr_modem_t one = *modem;
+		const hal_dmr_modem_t *was = modem;
+		unsigned f = 1;
+
+		one.rx_one_slot = true;
+		modem = &one;
+		setup(&c);
+		for (int h = 0; h < 3; h++) {
+			rx_header(lc, 1, 1, DMR_SYNC_TS1, false);
+			run_ms(60);
+		}
+		for (int i = 0; i < 12; i++) {
+			rx_voice((uint8_t)(i % 6), 1, 1, DMR_SYNC_TS1, &f, i % 6 == 5 ? lc : NULL, false);
+			run_ms(60);
+		}
+		dmr_call_get_stats(&st);
+		CHECK(sink_log.begins == 1 && sink_log.frames == 36 && sink_log.losts == 0 && st.rx_calls == 1);
+		modem = was;
+	}
+
 	// Both, first arrival: each voice burst played once, in order, nothing concealed
 	c.sfr_rx = DMR_SFR_RX_FIRST;
 	setup(&c);

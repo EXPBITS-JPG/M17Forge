@@ -400,10 +400,11 @@ static bool sfr_user(void)
 	return CONFIG_SFR && s.cfg.sfr_user && !s.cfg.rmo;
 }
 
-// SFR user hearing both copies (first arrival or dual-path RX), and dual-path RX
+// SFR user hearing both copies (first arrival or dual-path RX), and dual-path RX. A modem that hears one copy of a call
+// is mostly on the talker's, which comes first: with only the repeat wanted, the call would be silent
 static bool sfr_both(void)
 {
-	return sfr_user() && s.cfg.sfr_rx != DMR_SFR_RX_REPEATER;
+	return sfr_user() && (s.cfg.sfr_rx != DMR_SFR_RX_REPEATER || (s.modem != NULL && s.modem->rx_one_slot));
 }
 
 #if CONFIG_SFR && CONFIG_SFR_DUALPATH_RX

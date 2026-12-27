@@ -201,6 +201,8 @@ typedef struct {
 	// tx_listen_split hears the repeater in only some of the slots between our bursts, at times in none for seconds:
 	// enough for its reverse channel, but silence there doesn't mean the repeater dropped (no drop check)
 	bool tx_listen_gaps;
+	// In direct mode the chip decodes the call of the slot it found first, never one on each slot (gotchas 14.12)
+	bool rx_one_slot;
 	// Optional: b takes the place of the oldest DMR_BURST_EMPTY still queued (not yet set up). Returns how many queued
 	// entries come after it, -1 when none is left (an SFR's repeat then goes out 90 ms after the inbound burst instead
 	// of behind the placeholders queued for the gap)

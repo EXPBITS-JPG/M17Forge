@@ -842,6 +842,8 @@ decodes the voice stream of the slot it locked onto. Reports for the other slot 
 over from one copy to the other between calls or after a loss, never take frames from both. Not timing (the repeat
 sat 0.13 ms off the talker's slot grid) and not the repeat's sync (clean TS2 voice sync); a stronger repeat made it
 worse. Rule: don't count on both copies from an HR_C6000; hearing both needs the raw RX RAM path (sfr.md 3).
+A user that plays only the repeat is silent when the chip is on the talker's copy (a user near the talker, 2026-12-27,
+with First copy the same calls played): on this chip every receive mode plays the copy heard (`rx_one_slot`).
 
 **14.13 The HR_C7000 repeat carries bit errors (SDR bench, 2026-10-19).** The repeater's own receiver takes errors while it switches
 TX/RX every burst: on air 212 of 216 repeated voice frames needed Golay corrections and 4 were uncorrectable, where
