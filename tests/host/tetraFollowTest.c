@@ -117,6 +117,52 @@ static void testGroups(void)
 	CHECK(f.play_um == 0, "encrypted, individual and data calls aren't played: %u", f.play_um);
 }
 
+static void callId(uint32_t ssi, uint8_t um, uint8_t pdu, uint8_t service, uint32_t party, uint16_t id)
+{
+	tetra_res_t r = { .ssi = ssi, .usage_marker = um, .addr_type = um ? 6 : 1, .alloc = um != 0, .carrier = um ? A : 0,
+			  .timeslots = 4, .pdu = pdu, .service = service, .party = party, .call_id = id };
+
+	tetra_follow_res(&f, &r);
+}
+
+// A group call's PDUs to one radio, with the call's marker: the call stays the group's
+static void testGroupCaller(void)
+{
+	const tetra_call_t *c;
+
+	start();
+	on_air[A] = 1ull << 20;
+	callId(300, 20, TETRA_D_SETUP, GROUP_VOICE, 9001, 77);
+	run(200);
+	callId(9001, 20, TETRA_D_CONNECT, 0, 0, 77);
+	run(200);
+	c = tetra_follow_playing(&f);
+	CHECK(f.play_um == 20 && c && c->ssi == 300 && c->party == 9001 && !c->individual, "the caller's answer: still the group's");
+	callId(9002, 20, TETRA_D_TX_GRANTED, 0, 0, 77);
+	run(200);
+	c = tetra_follow_playing(&f);
+	CHECK(c && c->ssi == 300 && c->party == 9002 && !c->individual, "who may talk now");
+	// Another call with the marker: a private one
+	callId(9003, 20, TETRA_D_CONNECT, 0, 0, 78);
+	run(200);
+	CHECK(f.play_um == 0, "a private call isn't played");
+	// Announced before it had a channel
+	start();
+	on_air[A] = 1ull << 21;
+	callId(400, 0, TETRA_D_SETUP, GROUP_VOICE, 9001, 79);
+	callId(9001, 21, TETRA_D_CONNECT, 0, 0, 79);
+	run(200);
+	c = tetra_follow_playing(&f);
+	CHECK(f.play_um == 21 && c && c->ssi == 400 && c->party == 9001, "announced without a marker");
+	// A private call announced the same way stays private
+	start();
+	on_air[A] = 1ull << 22;
+	callId(9004, 0, TETRA_D_SETUP, 0x00, 9001, 80);
+	callId(9001, 22, TETRA_D_CONNECT, 0, 0, 80);
+	run(200);
+	CHECK(f.play_um == 0, "private: not played");
+}
+
 static void testFollow(void)
 {
 	static const uint32_t one[1] = { 100 };
@@ -608,6 +654,7 @@ int main(void)
 {
 	testPrivate();
 	testGroups();
+	testGroupCaller();
 	testFollow();
 	testLeaveEncrypted();
 	testRoam();
