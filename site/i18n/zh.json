@@ -1986,6 +1986,8 @@
  "editor.t3.sites_help": "留空则允许任何站点。",
  "editor.t3.lcn": "信道号",
  "editor.t3.cc_system": "使用系统的",
+ "editor.t3.voice_keys": "语音密钥（AES-256、ARC4）",
+ "editor.t3.voice_keys_help": "用于您有权收听的本系统加密通话：电台按通话声明的 ID 选择密钥。仅接收：可播放但不能回复，您自己的通话以明文发出。尚未在真实系统上测试。",
  "editor.t3.key": "密钥 K",
  "editor.t3.key_help": "32 位十六进制数字。",
  "editor.t3.psn": "PSN",

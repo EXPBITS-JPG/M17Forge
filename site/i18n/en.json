@@ -1986,6 +1986,8 @@
  "editor.t3.sites_help": "Leave blank to allow any site.",
  "editor.t3.lcn": "Channel no.",
  "editor.t3.cc_system": "The system's",
+ "editor.t3.voice_keys": "Voice keys (AES-256, ARC4)",
+ "editor.t3.voice_keys_help": "For encrypted calls of this system that you are allowed to hear: the radio picks the key by the ID the call announces. Receive only: it plays them but doesn't answer them, and your own calls go out unencrypted. Not tried on a real system yet.",
  "editor.t3.key": "Key K",
  "editor.t3.key_help": "32 hex digits.",
  "editor.t3.psn": "PSN",

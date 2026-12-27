@@ -463,6 +463,17 @@ press again to speak once the system grants the call.
 
 A channel that is receive only in the editor stays receive only on the system: the radio listens and refuses PTT.
 
+**Encrypted calls.** If the system's operator has given you its voice keys, add them under **Voice keys (AES-256, ARC4)**
+in the system's form, each with its algorithm and key ID (0–255). An ARC4 key is 10 hexadecimal digits (40 bits), an
+AES-256 key 64. You choose nothing on the channel: each call says which key it uses. This is separate from the
+**Key** section, which only identifies your radio to the system.
+
+- The radio only listens to these calls. After you hear one, PTT is refused until the call ends ("No key or TX
+  disabled"), because your answer would go out unencrypted. Calls you start yourself are unencrypted.
+- If the radio joins a call late, it can stay silent until the next person talks.
+- It hasn't been tried on a real system yet. Which radios have it is in the [Feature matrix](../feature-matrix.md) (the
+  `DMR_TRUNK_KEYS` row).
+
 ### A ham system
 
 For a ham Tier III system, RadioFoundry recommends one setup, so that a radio set up once works on every ham site

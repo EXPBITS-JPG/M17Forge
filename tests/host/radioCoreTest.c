@@ -4391,6 +4391,7 @@ static void test_pager(void)
 	pager_clock_t utc, local;
 	settings_t s0, s1;
 
+	air_rng = 0x1234567;	// the same noise whatever ran before: with every page shown, noise can now and then pass for one
 	dmr_start(true);
 	far_hz = 0;
 	channel_t was = sm.view.ch;
@@ -12376,6 +12377,176 @@ static void test_t3_emergency_other_system(void)
 	t3_cp_done();
 }
 
+#if CONFIG_DMR_TRUNK_KEYS
+// Encrypted calls of a system (docs/spec/dmr-voice.md 5.3): the PI header's algorithm and key ID find the key in the
+// codeplug. The frames the vocoder got are the ones that were encrypted, or the count says none was played
+static const uint8_t *t3_enc_want;	// the 49 bits a frame of silence decodes to, one a byte or packed
+static unsigned t3_enc_good, t3_enc_bad;
+static uint8_t t3_enc_silence[VOCODER_BITS];
+static void t3_enc_hook(const uint8_t *bits)
+{
+	if (t3_enc_want == NULL) {
+		memcpy(t3_enc_silence, bits, VOCODER_BITS);
+		t3_enc_good++;
+		return;
+	}
+	// The late-entry words on the air cost the last bits of some frames: the first 24 (A and B's data) are whole
+	if (memcmp(bits, t3_enc_want, 24) == 0) {
+		t3_enc_good++;
+	} else {
+		t3_enc_bad++;
+	}
+}
+
+static void t3_enc_voice(dmrAesState_t *st, uint8_t alg, uint8_t id, uint32_t mi, unsigned n)
+{
+	dmr_burst_t b;
+	memset(&b, 0, sizeof(b));
+	b.kind = DMR_BURST_VOICE;
+	b.voice_index = (uint8_t)(n % 6);
+	b.sync = n % 6 == 0 ? DMR_SYNC_BS : DMR_SYNC_NONE;
+	b.ts = 2;
+	b.cc = 2;
+	b.crc_ok = b.in_step = true;
+	b.len = 27;
+	for (int f = 0; f < 3; f++) {
+		memcpy(&b.payload[f * 9], dmr_ambe_silence, 9);
+	}
+	if (st != NULL) {
+		struct dmr_crypt_pos pos = { .alg = alg, .key_id = id, .mi = mi, .superframe = n / 6, .voice_index = b.voice_index };
+		CHECK(dmrAesCallHook(b.payload, &pos, true, st));
+	}
+	sim_rx(&b);
+	run(60);
+}
+
+// A group call to TG 201 granted on TS2 and heard: clear (key NULL) or encrypted. The voice bursts not played
+static unsigned t3_enc_call(uint8_t alg, uint8_t id, const uint8_t *key)
+{
+	dmr_call_stats_t c0, c1;
+	dmrAesState_t st;
+	dmrAesSeq_t seq;
+	const uint32_t mi = 0x531699C4u;
+	t3_csbk_t g = { .lb = true, .op = T3_OP_TV_GRANT };
+
+	t3_site_run(300);
+	CHECK(radio_t3v.state == T3_CAMPED);
+	g.u.grant.lpcn = 1;
+	g.u.grant.slot = 2;
+	g.u.grant.dst = 201;
+	g.u.grant.src = 2345680u;
+	t3_csbk_rx(&g, 1);
+	run(200);
+	CHECK(radio_t3v.state == T3_FOLLOW && sm.view.ch.timeslot == 2);
+	dmr_call_get_stats(&c0);
+	t3_enc_good = t3_enc_bad = 0;
+
+	dmr_lc_t l = { .flco = DMR_FLCO_GROUP_VOICE, .dst = 201, .src = 2345680u };
+	if (key != NULL) {
+		l.fid = 0x10;
+		l.svc = DMR_SVC_PRIVACY;
+	}
+	dmr_burst_t b;
+	uint8_t lc[9];
+	memset(&b, 0, sizeof(b));
+	b.kind = DMR_BURST_VOICE_LC_HEADER;
+	b.sync = DMR_SYNC_BS;
+	b.ts = 2;
+	b.cc = 2;
+	b.crc_ok = b.in_step = true;
+	b.len = 12;
+	dmr_lc_pack(&l, lc);
+	dmr_lc_encode_full(lc, DMR_RS_MASK_VOICE_HEADER, b.payload);
+	sim_rx(&b);
+	run(60);
+	if (key != NULL) {
+		uint8_t pi[12] = { alg, 0x10, id, (uint8_t)(mi >> 24), (uint8_t)(mi >> 16), (uint8_t)(mi >> 8), (uint8_t)mi, 0, 0, 201 };
+		uint16_t crc = (uint16_t)(dmr_crc_ccitt(pi, 10) ^ DMR_CRC_MASK_PI);
+		pi[10] = (uint8_t)(crc >> 8);
+		pi[11] = (uint8_t)crc;
+		b.kind = DMR_BURST_PI_HEADER;
+		memcpy(b.payload, pi, 12);
+		sim_rx(&b);
+		run(60);
+		dmrAesStateInit(&st);
+		CHECK(dmrAesSetKey(&st, 0, alg, id, key));
+		dmrAesSeqInit(&seq);
+		seq.tx_mi = mi;
+		seq.left = DMR_AES_SF_MAX;
+		st.seq = &seq;
+	}
+	for (unsigned n = 0; n < 18; n++) {
+		t3_enc_voice(key != NULL ? &st : NULL, alg, id, mi, n);
+	}
+	dmr_call_get_stats(&c1);
+	return c1.rx_enc_dropped - c0.rx_enc_dropped;
+}
+
+// The call over: back on the control channel
+static void t3_enc_end(void)
+{
+	run(4000);
+	CHECK(radio_t3v.state != T3_FOLLOW);
+	t3_site_run(900);
+	CHECK(radio_t3v.state == T3_CAMPED);
+}
+
+static bool t3_enc_ptt(void)
+{
+	unsigned from = sim.air_count;
+	req(RREQ_PTT, 1);
+	run(300);
+	bool refused = sm.view.state == RS_TX_DENIED && sm.view.tx_deny == TXDENY_AES_KEY && sim.air_count == from;
+	req(RREQ_PTT, 0);
+	run(100);
+	return refused;
+}
+
+static void test_t3_encrypted(void)
+{
+	uint8_t aes[CODEPLUG_TRAFFIC_HDR + 32] = { 0, 0x25, 15, 0, 0, 1, 2, 3 };
+	const uint8_t arc4[CODEPLUG_TRAFFIC_HDR + 5] = { 0, 0x21, 15, 0, 0, 0x37, 0x33, 0x74, 0xAB, 0xE8 };
+	const uint8_t other[CODEPLUG_TRAFFIC_HDR + 5] = { 1, 0x21, 16, 0, 0, 1, 2, 3, 4, 5 };	// another system's
+	uint8_t rc4_key[32] = { 0x37, 0x33, 0x74, 0xAB, 0xE8 }, other_key[32] = { 1, 2, 3, 4, 5 };
+	bool codec = codec_present, feed = aud.feed;
+
+	t3_cp_zone(T3_OPT_PRIVATE, 0, 0, NULL);
+	kv_t3_set(CODEPLUG_KEY_TRAFFIC, aes, sizeof aes);
+	kv_t3_set(CODEPLUG_KEY_TRAFFIC + 1, arc4, sizeof arc4);
+	kv_t3_set(CODEPLUG_KEY_TRAFFIC + 2, other, sizeof other);
+	codec_present = true;
+	sm.codec = true;
+	aud.feed = true;
+	v_decode_hook = t3_enc_hook;
+	req(RREQ_ZONE, 2);
+	t3_site_run(600);
+
+	t3_enc_want = NULL;
+	CHECK(t3_enc_call(0, 0, NULL) == 0 && t3_enc_good > 0);		// clear: played, and can be answered
+	t3_enc_want = t3_enc_silence;
+	CHECK(!t3_enc_ptt());
+	t3_enc_end();
+	CHECK(t3_enc_call(0x21, 15, rc4_key) == 0 && t3_enc_good > 30 && t3_enc_bad == 0);
+	CHECK(t3_enc_ptt());						// not answered in the clear
+	t3_enc_end();
+	CHECK(t3_enc_call(0x25, 15, &aes[CODEPLUG_TRAFFIC_HDR]) == 0 && t3_enc_good > 30 && t3_enc_bad == 0);
+	t3_enc_end();
+	CHECK(t3_enc_call(0x21, 16, other_key) == 18 && t3_enc_good == 0 && t3_enc_bad == 0);	// not this system's key
+	t3_enc_end();
+	CHECK(t3_enc_call(0x21, 15, rc4_key) == 0 && t3_enc_bad == 0);	// and the next call finds its own again
+	t3_enc_end();
+	CHECK(t3_enc_call(0, 0, NULL) == 0 && t3_enc_bad == 0);
+	CHECK(!t3_enc_ptt());						// the encrypted call before it is forgotten
+	t3_enc_end();
+
+	v_decode_hook = NULL;
+	codec_present = codec;
+	sm.codec = codec;
+	aud.feed = feed;
+	t3_cp_done();
+}
+#endif
+
 // No ID to register with (the system's record has none, nor the radio): the channel shows as unavailable, the engine
 // never starts and nothing is sent
 // A system set up with another network number than the site's: the radio searches, the view names the system it
@@ -14566,6 +14737,9 @@ int main(void)
 	test_t3_no_id();
 	test_t3_system_late();
 	test_t3_other_system();
+#if CONFIG_DMR_TRUNK_KEYS
+	test_t3_encrypted();
+#endif
 	test_t3_other_kind();
 	test_t3_fallback();
 	test_t3_follow_all();

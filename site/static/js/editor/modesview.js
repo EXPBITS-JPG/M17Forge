@@ -261,6 +261,7 @@ function trafficFields({ t, h, button }, system, traffic) {
 	const blank = (col) => (col.type === "hexbytes" ? t("editor.err.hex_bytes", { n: col.bytes }) : t("editor.err.range", { min: col.min, max: col.max }));
 	return [
 		{ group: t(labels.title) },
+		...(traffic.help ? [{ type: "note", key: "sys.trafficnote", text: () => t(traffic.help) }] : []),
 		{ type: "custom", key: "trafficKeys", render: () => table, parse: (form) => {
 			const errors = [], keys = [], ids = new Set();
 			for (const row of rows) {

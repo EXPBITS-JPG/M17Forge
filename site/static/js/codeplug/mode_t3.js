@@ -6,6 +6,7 @@
 
 import { u8, u16, u32, s8, put16, put32, grow, hex, unhex } from "./modebytes.js";
 import { ID_MAX } from "./kv.js";
+import { dmrTraffic } from "./mode_aes.js";
 
 export const T3_BLOCK = 39, T3_SITES = 8, T3_LCN = 4094, T3_CTRL = 4;
 
@@ -173,6 +174,8 @@ export const t3System = {
 		valid: (k) => validKey(k.key) && Number.isInteger(k.psn) && k.psn >= 0 && k.psn <= 0xFFFFFF,
 		empty: () => ({ key: "", psn: 0 }),
 	},
+	// voice keys: encrypted calls of the system are played, never answered (docs/spec/dmr-voice.md 5.3)
+	traffic: { ...dmrTraffic, help: "editor.t3.voice_keys_help", labels: { ...dmrTraffic.labels, title: "editor.t3.voice_keys" } },
 	// the records of the type's own family (keys 0x0800 and 0x0900 + n: the poll setting and the supplementary data),
 	// kept as stored and removed with the system
 	ownedKeys: (n) => [0x0800 + n, 0x0900 + n],

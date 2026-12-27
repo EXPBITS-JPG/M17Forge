@@ -1986,6 +1986,8 @@
  "editor.t3.sites_help": "Lascia vuoto per consentire qualsiasi sito.",
  "editor.t3.lcn": "N. canale",
  "editor.t3.cc_system": "Quello del sistema",
+ "editor.t3.voice_keys": "Chiavi vocali (AES-256, ARC4)",
+ "editor.t3.voice_keys_help": "Per le chiamate cifrate di questo sistema che sei autorizzato ad ascoltare: la radio sceglie la chiave in base all'ID annunciato dalla chiamata. Solo ricezione: le riproduce ma non risponde, e le tue chiamate partono in chiaro. Non ancora provato su un sistema reale.",
  "editor.t3.key": "Chiave K",
  "editor.t3.key_help": "32 cifre esadecimali.",
  "editor.t3.psn": "PSN",

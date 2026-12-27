@@ -359,6 +359,22 @@ have nothing better, AES-256 is the one to choose.
 The HR_C6000 reports the EMB PI bit unreliably for voice, so its driver clears it (`modem-hrc6000.md`); on that modem
 privacy is recognized from the service options and PI headers only.
 
+### 5.3 A Tier III system's keys, receive only
+
+With `CONFIG_DMR_TRUNK_KEYS`, a trunked channel plays the encrypted calls of its system. The keys are the system's
+traffic keys ([channel-modes.md](channel-modes.md) 5.4, algorithms and key IDs as in 5.1 and 5.2). No channel names one:
+the call's PI header does, by algorithm and key ID (`trunk_hook` in `core/radio/radio_aes.c`). The key is read from the
+codeplug when a call first needs it and kept until another call needs a different one; a key the system lacks is
+remembered as missing until the radio is tuned again, so the codeplug isn't walked at every burst.
+
+- A call with no key, or whose PI header was missed (5.1, #863), is not played.
+- Our overs on a trunked system are always in the clear. Once a call has been decrypted, PTT on it is refused with
+  `aes_key` until the radio leaves that traffic channel, so nobody answers an encrypted call in the clear by
+  accident. An emergency goes out all the same. A new call from the control channel is a clear one.
+- The grant's service options aren't used: a call is known as encrypted from its own LC and PI header.
+
+`test_t3_encrypted` in `tests/host/radioCoreTest.c` checks it on a simulated site. Not yet tried on a real system.
+
 ## 6. Encoding the microphone
 
 The vocoder encodes each 20 ms of microphone audio (`core/dmr/ambe/ambeVoice.c`, in the audio task). Before that the

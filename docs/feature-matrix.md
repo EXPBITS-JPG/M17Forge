@@ -77,7 +77,8 @@ is `tools/bringup.py list --radio <id>`.
 | `dmr_voice` | pass (seed) | pass (seed) | pass (seed) | pass (seed) | pass (seed) | not recorded | partial, needs re-run | partial, needs re-run |
 | `dmr_privacy` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | pass, needs re-run | partial, needs re-run |
 | `dmr_aes` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded |
-| `dmr_arc4` | not recorded | off | not recorded | not recorded | not recorded | not recorded | off | not recorded |
+| `dmr_arc4` | not recorded | off | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded |
+| `dmr_trunk_keys` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded |
 | `dmr_data_privacy` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded |
 | `dmr_talker_alias` | not recorded | pass (seed) | not recorded | not recorded | not recorded | not recorded | pass, needs re-run | pass, needs re-run |
 | `dmr_gps` | not recorded | pass (seed) | not recorded | not recorded | not recorded | not recorded | pass, needs re-run | off |
@@ -85,7 +86,7 @@ is `tools/bringup.py list --radio <id>`.
 | `dmr_roaming` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | pass, needs re-run | pass, needs re-run |
 | `dmr_trunk` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded |
 | `dmr_trunk_tx` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded |
-| `dmr_trunk_supl` | off | not recorded | not recorded | not recorded | not recorded | off | not recorded | not recorded |
+| `dmr_trunk_supl` | off | not recorded | not recorded | not recorded | not recorded | off | off | not recorded |
 | `dmr_trunk_gw` | off | not recorded | not recorded | not recorded | not recorded | off | not recorded | not recorded |
 | `voice_capture` | off | off | off | off | off | off | off | off |
 | `dmr_signaling` | not recorded | pass (seed) | not recorded | not recorded | not recorded | not recorded | pass, needs re-run | pass, needs re-run |
@@ -233,7 +234,7 @@ clock`; ? = not known yet). No driver reads the clock yet ([radio-features.md](s
 | `DMR` | ● | ● | ● | ● | ● | ● | ● | ● |
 | `DMR_PRIVACY` | ● | ● | ● | ● | ● | ● | ● | ● |
 | `DMR_AES` | ● | ● | ● | ● | ● | ● | ● | ● |
-| `DMR_ARC4` | ● | ○ | ● | ● | ● | ● | ○ | ● |
+| `DMR_ARC4` | ● | ○ | ● | ● | ● | ● | ● | ● |
 | `DMR_TALKER_ALIAS` | ● | ● | ● | ● | ● | ● | ● | ● |
 | `DMR_GPS` | ● | ● | ● | ● | ● | ● | ● | ○ |
 | `DMR_SMS` | ● | ● | ● | ● | ● | ● | ● | ✕ |
@@ -244,8 +245,9 @@ clock`; ? = not known yet). No driver reads the clock yet ([radio-features.md](s
 | `DMR_EMERGENCY` | ● | ● | ● | ● | ● | ● | ● | ● |
 | `DMR_ROAMING` | ● | ● | ● | ● | ● | ● | ● | ● |
 | `DMR_TRUNK` | ● | ● | ● | ● | ● | ● | ● | ● |
+| `DMR_TRUNK_KEYS` | ● | ● | ● | ● | ● | ● | ● | ● |
 | `DMR_TRUNK_TX` | ● | ● | ● | ● | ● | ● | ● | ● |
-| `DMR_TRUNK_SUPL` | ○ | ● | ● | ● | ● | ○ | ● | ● |
+| `DMR_TRUNK_SUPL` | ○ | ● | ● | ● | ● | ○ | ○ | ● |
 | `DMR_TRUNK_GW` | ○ | ● | ● | ● | ● | ○ | ● | ● |
 | `VOICE_CAPTURE` | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
 | `DMR_IP_GATEWAY` | ○ | ○ | ● | ● | ● | ○ | ○ | ○ |
@@ -408,13 +410,14 @@ clock`; ? = not known yet). No driver reads the clock yet ([radio-features.md](s
 | YSF conventional voice: lyra XE1POC's frames, FEC and engine (GPL-3.0-or-later) on the air interface, DN and V/D mode 1 voice through the DMR vocoder, the VFO's YSF mode and YSF channels (DG-IDs, destination) | `YSF` | ~11,900 | ~140 | Needs `DMR` and a board with an air interface provider (`board.air`). Runs in P25's idle memory; VW calls are shown, not played. Host tests only, not yet tried on air ([ysf.md](spec/ysf.md)). Sizes on the MD-UV380 |
 | Basic privacy, 8-bit and 16-bit keys | `DMR_PRIVACY` | 6,260 | 7,340 |  |
 | AES-256 DMR voice, PI header and late-entry signaling | `DMR_AES` | 3,484 | 4,692 | Requires `DMR_PRIVACY`. DM-1701: 480 B RAM. TX to a receiver of another make needs the modem driver's burst F field (`set_burst_f`, [dmr-voice.md](spec/dmr-voice.md) 5.1): only the HR_C7000 driver has it (DM-32UV); on the HR_C6000 and other radios our encrypted overs reach radios running RadioFoundry only (#864). |
-| ARC4 DMR voice (Motorola Enhanced Privacy, 40-bit keys) on the AES channels | `DMR_ARC4` | 430 | — | Needs `DMR_AES`, and its note on other makes applies. Not yet tried on air ([dmr-voice.md](spec/dmr-voice.md) 5.2). DM-1701 and MD-9600: in the release profiles only, the full image has no room |
+| ARC4 DMR voice (Motorola Enhanced Privacy, 40-bit keys) on the AES channels | `DMR_ARC4` | 430 | — | Needs `DMR_AES`, and its note on other makes applies. Not yet tried on air ([dmr-voice.md](spec/dmr-voice.md) 5.2). DM-1701: in the release profiles only, the full image has no room |
 | Talker alias receive and send | `DMR_TALKER_ALIAS` | 1,088 | 1,068 |  |
 | ETSI GPS Info in the embedded LC | `DMR_GPS` | 992 | 892 |  |
 | DMR emergency (alarm, emergency call, hot mic) | `DMR_EMERGENCY` | 3,564 | 3,456 |  |
 | Repeater roaming | `DMR_ROAMING` | 12,136 | 12,196 |  |
 | CSBK signaling: call alert, radio check | `DMR_SIGNALING` | 1,044 | 988 |  |
 | Tier III trunked systems: control channel, registration, following calls | `DMR_TRUNK` | 37,800 | 42,208 | Includes its children. Off, a trunked channel is shown as a mode not in this build ([dmr-trunking](spec/dmr-trunking.md)). |
+| A trunked system's encrypted calls (AES-256, ARC4), receive only, with the system's keys from the codeplug | `DMR_TRUNK_KEYS` | 256 | — | Needs `DMR_TRUNK` and `DMR_AES`; ARC4 calls need `DMR_ARC4`. Host tests only, not yet tried on air ([dmr-voice.md](spec/dmr-voice.md) 5.3). Size on the MD-9600 |
 | Trunked calls and services: voice, status, short data, packet data, authentication | `DMR_TRUNK_TX` | 12,456 | 11,948 | Needs `DMR_TRUNK`. Includes its children. Off, the radio follows a system and never transmits there |
 | Trunked supplementary data and the short data poll | `DMR_TRUNK_SUPL` | 708 | 808 | Needs `DMR_TRUNK_TX` |
 | Trunked calls through a system's telephone, line and dispatcher gateways: dialed digits sent with the call | `DMR_TRUNK_GW` | 1,400 | 720 | Needs `DMR_TRUNK_TX` |

@@ -40,6 +40,35 @@ export const aesKind = {
 	},
 };
 
+// A system's DMR voice keys, a conventional system's (below) and a Tier III one's (mode_t3.js).
+// Record: system, algorithm, key ID (u16, the PI header's 8 bits), flags, the key: 32 bytes, ARC4's 5
+export const dmrTraffic = {
+	max: 512,
+	defaults: { algorithm: AES_ALG },
+	identity: keyRef,
+	labels: { title: "editor.aes.keys", add: "editor.aes.add", show: "editor.aes.show_keys" },
+	columns: [
+		{ key: "id", label: "editor.aes.id", type: "int", min: 0, max: 255 },
+		{ key: "algorithm", label: "editor.nxdn.algorithm", type: "select", options: () => ALGORITHMS },
+		{ label: "editor.aes.material", forRow: (row) => ({ key: "key", type: "hexbytes", secret: true,
+			label: row.algorithm === ARC4_ALG ? "editor.aes.arc4_key" : "editor.aes.key", bytes: keyBytes(row.algorithm),
+			generate: () => randomAesKey(globalThis.crypto, keyBytes(row.algorithm)) }) },
+	],
+	decode(v) {
+		if ((v[1] !== AES_ALG && v[1] !== ARC4_ALG) || v.length !== 5 + keyBytes(v[1]) || v[3] !== 0) return null;
+		return { id: v[2], ...(v[1] === ARC4_ALG ? { algorithm: ARC4_ALG } : {}), key: hex(v.subarray(5)), flags: v[4] };
+	},
+	encode(system, { id, algorithm = AES_ALG, key, flags = 0 }) {
+		const bytes = unhex(key);
+		if (bytes?.length !== keyBytes(algorithm) || !Number.isInteger(id) || id < 0 || id > 255)
+			throw new Error("Invalid AES traffic key");
+		const v = new Uint8Array(5 + bytes.length);
+		v.set([system, algorithm, id, 0, flags]);
+		v.set(bytes, 5);
+		return v;
+	},
+};
+
 export const aesSystem = {
 	id: AES_KIND, feature: "DMR_AES", idLen: 1, conventional: true, defaultTx: true,
 	sharingHelp: "editor.aes.sharing_help",
@@ -47,31 +76,5 @@ export const aesSystem = {
 	encode: (p, prev) => { const v = grow(prev, 1); v[0] = p.network; return v; },
 	identity: (p) => String(p.network), classes: [], ownedKeys: () => [], validate() {},
 	fields: () => [{ key: "network", label: "editor.aes.network", type: "int", min: 0, max: 255 }],
-	// Record: system, algorithm, key ID (u16, the PI header's 8 bits), flags, the key: 32 bytes, ARC4's 5
-	traffic: {
-		max: 512,
-		defaults: { algorithm: AES_ALG },
-		identity: keyRef,
-		labels: { title: "editor.aes.keys", add: "editor.aes.add", show: "editor.aes.show_keys" },
-		columns: [
-			{ key: "id", label: "editor.aes.id", type: "int", min: 0, max: 255 },
-			{ key: "algorithm", label: "editor.nxdn.algorithm", type: "select", options: () => ALGORITHMS },
-			{ label: "editor.aes.material", forRow: (row) => ({ key: "key", type: "hexbytes", secret: true,
-				label: row.algorithm === ARC4_ALG ? "editor.aes.arc4_key" : "editor.aes.key", bytes: keyBytes(row.algorithm),
-				generate: () => randomAesKey(globalThis.crypto, keyBytes(row.algorithm)) }) },
-		],
-		decode(v) {
-			if ((v[1] !== AES_ALG && v[1] !== ARC4_ALG) || v.length !== 5 + keyBytes(v[1]) || v[3] !== 0) return null;
-			return { id: v[2], ...(v[1] === ARC4_ALG ? { algorithm: ARC4_ALG } : {}), key: hex(v.subarray(5)), flags: v[4] };
-		},
-		encode(system, { id, algorithm = AES_ALG, key, flags = 0 }) {
-			const bytes = unhex(key);
-			if (bytes?.length !== keyBytes(algorithm) || !Number.isInteger(id) || id < 0 || id > 255)
-				throw new Error("Invalid AES traffic key");
-			const v = new Uint8Array(5 + bytes.length);
-			v.set([system, algorithm, id, 0, flags]);
-			v.set(bytes, 5);
-			return v;
-		},
-	},
+	traffic: dmrTraffic,
 };

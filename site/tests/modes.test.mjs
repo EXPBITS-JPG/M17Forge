@@ -590,6 +590,24 @@ test("AES keys are traffic keys: round-trip by system and ID, stripped exports r
 	assert.ok(stripped.systems.every((s) => s.trafficKeys.length === 0));
 });
 
+test("Tier III: a system's voice keys beside its authentication key, secrets like the others", () => {
+	const m = empty();
+	const s = newSystem(m, 1, "Trunk");
+	s.secret = { key: "0F".repeat(16), psn: 0 };
+	s.trafficKeys = [{ id: 15, algorithm: 0x21, key: "373374ABE8" }, { id: 15, key: "12".repeat(32) }];
+	m.systems.push(s);
+	numberAll(m);
+	const img = encode(m), again = decode(img);
+	assert.equal(hexOf(getValue(area(img), MODE_KEY.traffic)), "00210F0000373374ABE8");
+	assert.deepEqual(again.systems[0].trafficKeys.map(({ id, algorithm, key }) => ({ id, algorithm, key })),
+		[{ id: 15, algorithm: 0x21, key: "373374ABE8" }, { id: 15, algorithm: undefined, key: "12".repeat(32) }]);
+	assert.equal(again.systems[0].secret.key.toUpperCase(), "0F".repeat(16));
+	assert.deepEqual(encode(again).bytes, img.bytes);
+	assert.equal(countSecrets(img.bytes), 3);
+	withoutSecrets(img.bytes);
+	assert.equal(countSecrets(img.bytes), 0);
+});
+
 test("TETRA: a network's keys by its MCC and MNC, one a cipher, secrets like the others", () => {
 	const m = empty();
 	const net = newSystem(m, 14, "Red 213");

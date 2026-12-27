@@ -176,6 +176,9 @@ to voice. The editor keeps them in the system's traffic key table (`aesSystem.tr
 **Generate** filling a key from `crypto.getRandomValues()`) and omits traffic keys when saving an image without keys. On the radio the voice key row cycles
 through provisioned system number/key ID pairs (AES keys, then ARC4 ones) and None. Save applies the selection.
 
+A Tier III system (type 1) takes the same traffic keys, with the same algorithm ids and lengths, for receive only: the
+call's PI header names the key ([dmr-voice.md](dmr-voice.md) 5.3).
+
 A mode claims an id by adding a row to all three in one change, with its spec: the parameter block, the type's
 system block and channel tail, its targets' address format, its traffic keys' algorithm ids and its radio-wide
 record. The order of work is in [Adding a mode](../dev/adding-a-mode.md).

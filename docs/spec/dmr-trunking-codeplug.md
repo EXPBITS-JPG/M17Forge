@@ -66,6 +66,9 @@ channels come after them has none: it is not usable.
 Key 0x0300 + n: K (16 octets, the first the most significant), then the PSN (3 octets, most significant first; absent
 or 0: none). Shorter than 16 octets: no key.
 
+This key only authenticates the radio. Keys for encrypted calls are the system's traffic keys
+([channel-modes.md](channel-modes.md) 5.4), receive only: [dmr-voice.md](dmr-voice.md) 5.3.
+
 ## 4. Channels (kind 1)
 
 The channel tag ([channel-modes.md](channel-modes.md) 2) names the system. Tag flag bit 0 is transmit allowed

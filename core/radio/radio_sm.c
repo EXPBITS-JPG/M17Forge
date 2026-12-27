@@ -3764,6 +3764,9 @@ static void t3_retune(radio_sm_t *sm, const t3_chan_t *c, uint8_t slot, uint32_t
 {
 	sm->t3_tune_held = false;
 	sm->t3_tx_end_ms = 0;	// the turnaround counts on the channel transmitted on only
+#if CONFIG_DMR_TRUNK_KEYS
+	radio_aes_trunk_tuned();
+#endif
 	t3_rx_sleep(sm, false, now_ms);
 	channel_t *ch = &sm->view.ch;
 	uint8_t ts = slot == 2 ? 2 : 1;
@@ -4629,6 +4632,17 @@ static bool t3_ptt_down(radio_sm_t *sm, uint32_t now_ms)
 		return false;
 	}
 	if (t3_ms_can_talk(&t3m)) {
+#if CONFIG_DMR_TRUNK_KEYS
+		// An encrypted call: our over would be in the clear (docs/spec/dmr-voice.md 5.3). An emergency goes out anyway
+		if (radio_aes_trunk_played()
+#if CONFIG_DMR_EMERGENCY
+		    && !dmr_emergency_in_progress()
+#endif
+		) {
+			deny(sm, TXDENY_AES_KEY);
+			return true;
+		}
+#endif
 		sm->t3_talking = true;
 		return false;	// on the payload channel: the stack sends the voice
 	}

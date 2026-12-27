@@ -24,6 +24,55 @@ static uint8_t channel_key_system;
 static bool channel_tx_allowed;
 static dmrAesSeq_t aes_seq;		// the radio's MI sequence, every key
 
+#if CONFIG_DMR_TRUNK_KEYS
+// A trunked system's calls (docs/spec/dmr-voice.md 5.3), receive only: the PI header names the key, looked up among the
+// system's when a call first needs it and kept in the one slot. A lookup walks the codeplug, so a key the system
+// lacks is remembered too, not looked for at every burst
+static struct {
+	uint8_t system;
+	bool missing;		// it has no key miss_alg / miss_id
+	uint8_t miss_alg, miss_id;
+	bool played;		// a call on the channel tuned now was decrypted
+} trunk;
+
+static bool trunk_key(uint8_t alg, uint8_t id)
+{
+	uint8_t key[DMR_AES_KEY_BYTES];
+	int want = alg == DMR_AES_ALG_AES256 ? DMR_AES_KEY_BYTES : CONFIG_DMR_ARC4 && alg == DMR_AES_ALG_ARC4 ? DMR_ARC4_KEY_BYTES : 0;
+
+	if (dmrAesFindKey(&channel_keys, alg, id) >= 0)
+		return true;
+	if (want == 0 || (trunk.missing && trunk.miss_alg == alg && trunk.miss_id == id))
+		return false;
+	bool ok = codeplug_traffic_key(trunk.system, alg, id, key, sizeof key) == want &&
+		  dmrAesSetKey(&channel_keys, 0, alg, id, key);
+
+	dmrAesWipe(key, sizeof key);
+	trunk.missing = !ok;
+	trunk.miss_alg = alg;
+	trunk.miss_id = id;
+	return ok;
+}
+
+static bool trunk_hook(uint8_t ambe27[27], const struct dmr_crypt_pos *pos, bool tx, void *ctx)
+{
+	if (tx || !trunk_key(pos->alg, pos->key_id) || !dmrAesCallHook(ambe27, pos, false, ctx))
+		return false;
+	trunk.played = true;
+	return true;
+}
+
+void radio_aes_trunk_tuned(void)
+{
+	trunk.played = false;
+}
+
+bool radio_aes_trunk_played(void)
+{
+	return trunk.played;
+}
+#endif
+
 void radio_aes_start(uint32_t saved)
 {
 	dmrAesSeqStart(&aes_seq, saved);	// TX waits for the next reservation
@@ -46,6 +95,14 @@ bool radio_aes_configure(const channel_t *ch, dmr_call_config_t *cfg)
 			channel_key_ref = 0;
 			channel_tx_allowed = false;
 		}
+#if CONFIG_DMR_TRUNK_KEYS
+		if (ch->kind == CODEPLUG_KIND_DMR_TRUNK) {
+			trunk.system = ch->system;
+			trunk.missing = false;
+			cfg->crypt = trunk_hook;
+			cfg->crypt_ctx = &channel_keys;
+		}
+#endif
 		return false;
 	}
 
