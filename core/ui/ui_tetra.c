@@ -309,7 +309,7 @@ static void draw_receiver(const tetra_view_t *v, int y)
 				center(sm, mid, buf, !v->playing ? ui_col.dim : v->voice ? ui_col.fg : ui_col.warn);
 		} else {
 			f = gfx_text_width(ui_layout.medium, state_word(v)) <= w ? ui_layout.medium : sm;
-			mid = y + (foot - y - f->h) / 2;
+			mid = y + (foot - y - f->h - (v->hidden && v->voice ? 1 + sm->h : 0)) / 2;
 			mid = mid < y ? y : mid;
 			center(f, mid, state_word(v), v->state == TETRA_LOST || v->network ? ui_col.warn : ui_col.dim);
 			// A small display has no lines of their own for these
