@@ -120,6 +120,7 @@ jobs:
           RUN: ${{ steps.tc.outputs.run }}
         run: |
           set -eu
+          REL=$V   # empty without a tag: an image that names no release
           V=${V:-dev-${GITHUB_SHA::8}}
           D=build/dist
           rm -rf "$D"
@@ -136,7 +137,7 @@ jobs:
               esac
             done
             for lang in $LANGS; do
-              set -- BOARD="$BOARD" $opts UI_LANG="$lang" RELEASE="$V"
+              set -- BOARD="$BOARD" $opts UI_LANG="$lang" RELEASE="$REL"
               $RUN make "$@" -j"$(nproc)" > build.log 2>&1 || { tail -40 build.log; exit 1; }
               grep -E '^ +(FLASH|RAM|CCMRAM):' build.log | sed "s/^/$BOARD $opts $lang: /"
               $RUN make "$@" stack-check | tail -1
