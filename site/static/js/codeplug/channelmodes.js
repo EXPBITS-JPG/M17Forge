@@ -19,6 +19,7 @@ import { tetraEntries } from "./tetra.js";
 import { decodeArea, getValue, setValue, deleteValue, dedupe, putArea, KV_ADDR, KV_SIZE, KV_HDR, KEYS } from "./kv.js";
 import { getName, putName } from "./fields.js";
 import { KINDS, kindRow, typeRow, radioRuns } from "./modes.js";
+import { ysfKind, RF_KIND, rfParams } from "./mode_ysf.js";
 import { u16, u32, put16, put32, sameBytes, sameValue, nameCheck } from "./modebytes.js";
 
 export const MODE_KEY = { system: 0x0100, entry: 0x0200, secret: 0x0300, tag: 0x0400, setting: 0x0A00, traffic: 0x1900 };
@@ -33,12 +34,19 @@ const find = (list, n) => list.find((x) => x.number === n) || n;
 
 // --- Bytes ---
 
+// A kind's radio-wide record; YSF's is RadioFoundry's callsign where only that is there
+function settingValue(entries, id) {
+	const v = getValue(entries, MODE_KEY.setting + id);
+	return v || id !== ysfKind.id ? v : getValue(entries, MODE_KEY.setting + RF_KIND)?.slice(0, 10) ?? null;
+}
+
 // A tag (2.1): {kind, system, check, flags, fbChan, fbCheck, params}; null when the value is no tag
 export function decodeTag(v) {
 	if (!v || v.length < TAG_HDR || v[0] === 0 || v[0] === 0xFF) return null;
 	const fb = (v[4] & TAG.fallback) !== 0;
 	if (fb && v.length < TAG_HDR + TAG_FB) return null;
-	return { kind: v[0], system: v[1], check: u16(v, 2), flags: v[4], fbChan: fb ? u16(v, 5) : 0, fbCheck: fb ? u16(v, 7) : 0, params: v.subarray(fb ? TAG_HDR + TAG_FB : TAG_HDR) };
+	const params = v.subarray(fb ? TAG_HDR + TAG_FB : TAG_HDR), rf = v[0] === RF_KIND;
+	return { kind: rf ? ysfKind.id : v[0], system: v[1], check: u16(v, 2), flags: v[4], fbChan: fb ? u16(v, 5) : 0, fbCheck: fb ? u16(v, 7) : 0, params: rf ? rfParams(params) : params };
 }
 
 export function encodeTag(t) {
@@ -159,7 +167,7 @@ export function decodeModes(m, b) {
 	}
 	for (const k of KINDS) {
 		const set = k.module.settings;
-		if (set) m.modeSettings[k.id] = set.decode(getValue(entries, MODE_KEY.setting + k.id));
+		if (set) m.modeSettings[k.id] = set.decode(settingValue(entries, k.id));
 	}
 }
 
@@ -383,18 +391,23 @@ export function modeEntries(m, entries, baseNames = () => new Map(), sizing = fa
 		const fb = fallbackOut(c.fallback, src?.fbChan, src?.fbCheck);
 		if (fb.chan) flags |= TAG.fallback;
 		const sys = c.system == null ? 0xFF : (typeof c.system === "number" ? c.system : c.system.number) - 1;
-		set(key, encodeTag({ kind: c.kind, system: sys & 0xFF, check: nameCheck(c.name), flags, fbChan: fb.chan, fbCheck: fb.check, params }));
+		const v = encodeTag({ kind: c.kind, system: sys & 0xFF, check: nameCheck(c.name), flags, fbChan: fb.chan, fbCheck: fb.check, params });
+		// RadioFoundry's YSF tag stays as it is until something in it changes
+		if (!(prev?.[0] === RF_KIND && sameValue(here, decodeTag(v)))) set(key, v);
 	}
 
 	// The kinds' radio-wide records: written when a field changed; none when the module says so
 	for (const k of KINDS) {
 		const st = k.module.settings, s = m.modeSettings?.[k.id];
 		if (!st || !s) continue;
-		const key = MODE_KEY.setting + k.id, prev = getValue(out, key);
+		const key = MODE_KEY.setting + k.id, prev = settingValue(out, k.id);
 		if (sameValue(st.decode(prev), s)) continue;
 		const v = st.encode(s, prev);
 		if (v) set(key, v);
-		else del(key);
+		else {
+			del(key);
+			if (k.id === ysfKind.id) del(MODE_KEY.setting + RF_KIND);	// or its callsign would come back
+		}
 	}
 	return overflow.length ? [...out, ...overflow] : out;
 }

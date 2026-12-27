@@ -27,6 +27,7 @@
 
 typedef struct {
 	uint8_t kind;
+	uint8_t stored;		// the kind byte as stored: another than kind for CODEPLUG_KIND_RF_YSF
 	uint8_t system;		// key CODEPLUG_KEY_SYSTEM + system, or CODEPLUG_SYSTEM_NONE
 	uint8_t flags;
 	uint16_t check;		// the channel's name check

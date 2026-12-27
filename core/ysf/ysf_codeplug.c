@@ -102,6 +102,13 @@ void ysf_identity_load(ysf_identity_t *out)
 	uint8_t b[YSF_CP_IDENTITY_LEN];
 	int len = codeplug_mode_settings(CODEPLUG_KIND_YSF, b, sizeof b);
 
+	if (len < 0) {
+		// RadioFoundry's record: its first field is the callsign
+		len = codeplug_mode_settings(CODEPLUG_KIND_RF_YSF, b, sizeof b);
+		if (len > (int)YSF_CALLSIGN_LEN)
+			len = (int)YSF_CALLSIGN_LEN;
+	}
+
 	ysf_identity_decode(b, len, out);	// M17Forge: an empty source is the digital modes' callsign (radio_ysf.c)
 }
 

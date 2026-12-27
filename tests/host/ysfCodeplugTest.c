@@ -301,8 +301,51 @@ static void test_conv_save(void)
 	}
 }
 
+// A codeplug RadioFoundry wrote: kind 103 with its own block, its callsign record (ysf-codeplug.md 4)
+static void test_radiofoundry(void)
+{
+	channel_t c, r;
+	ysf_conv_cfg_t got;
+	codeplug_tag_t t;
+	uint8_t raw[32];
+	const codeplug_tag_t rf = { .kind = CODEPLUG_KIND_RF_YSF, .system = CODEPLUG_SYSTEM_NONE, .flags = CODEPLUG_TAG_TX };
+
+	fresh();
+	fits = true;
+	c = make("Room", 438125000, 438125000);
+	CHECK(codeplug_kv_set(CODEPLUG_KEY_MODE_SET + CODEPLUG_KIND_RF_YSF, "N0CALL\0\0\0\0", 10));
+	CHECK(codeplug_set_channel(40, &c) && codeplug_tag_write(40, "Room", &rf, (const uint8_t[]){ 32, 40, 1 }, 3));
+	CHECK(codeplug_set_channel(41, &c) && codeplug_tag_write(41, "Room", &rf, NULL, 0));
+	CHECK(codeplug_channel(40, &r) && r.kind == CODEPLUG_KIND_YSF && codeplug_kind_built(r.kind) && !r.rx_only);
+	CHECK(ysf_conv_load(40, &r, &got) && got.conv.dt == YSF_DT_VOICE_FR && !got.conv.narrow && got.conv.tx_dgid == 32 &&
+	      got.conv.rx_dgid == 40 && strcmp(got.conv.dest, "ALL") == 0 && strcmp(got.id.src, "N0CALL") == 0);
+	CHECK(codeplug_channel(41, &r) && ysf_conv_load(41, &r, &got) && got.conv.dt == YSF_DT_VD_MODE2 &&
+	      got.conv.tx_dgid == 0 && got.conv.rx_dgid == 0);
+	// Renamed on the radio: its tag follows as it was. A copy the same
+	CHECK(codeplug_channel(40, &r));
+	strcpy(r.name, "Sala");
+	CHECK(codeplug_set_channel(40, &r) && codeplug_channel(40, &r) && codeplug_tag_read(40, &t) &&
+	      t.stored == CODEPLUG_KIND_RF_YSF && t.kind == CODEPLUG_KIND_YSF);
+	CHECK(ysf_conv_load(40, &r, &got) && got.conv.tx_dgid == 32);
+	CHECK(codeplug_set_channel(42, &r) && codeplug_tag_copy(40, 42, &r) && codeplug_channel(42, &r) &&
+	      ysf_conv_load(42, &r, &got) && got.conv.rx_dgid == 40);
+	// Its block edited on the radio: stored as ours from then on
+	CHECK(codeplug_channel(40, &r) && ysf_conv_load(40, &r, &got));
+	got.conv.rx_dgid = 0;
+	CHECK(ysf_conv_save(40, &r, &got.conv) && codeplug_tag_read(40, &t) && t.stored == CODEPLUG_KIND_YSF);
+	CHECK(codeplug_channel(40, &r) && ysf_conv_load(40, &r, &got) && got.conv.dt == YSF_DT_VOICE_FR &&
+	      got.conv.rx_dgid == 0 && got.conv.tx_dgid == 32);
+	// A short buffer is never overrun, and the length says what there is
+	memset(raw, 0x55, sizeof raw);
+	CHECK(codeplug_channel(42, &r) && codeplug_tag_params(42, &r, raw, 4) == (int)YSF_CP_CONV_LEN && raw[13] == 0x55);
+	// Our own record goes first
+	CHECK(codeplug_kv_set(CODEPLUG_KEY_MODE_SET + CODEPLUG_KIND_YSF, "OWN       ", 10));
+	CHECK(ysf_conv_load(42, &r, &got) && strcmp(got.id.src, "OWN") == 0);
+}
+
 int main(void)
 {
+	test_radiofoundry();
 	test_vectors();
 	test_conv_load();
 	test_conv_save();

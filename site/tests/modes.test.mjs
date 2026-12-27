@@ -18,6 +18,7 @@ import { decodeConv, encodeConv, decodeUnit, decodeTsys, p25System, p25Traffic, 
 import { t3System, OPTS as T3_OPTS } from "../static/js/codeplug/mode_t3.js";
 import { aesSystem, randomAesKey } from "../static/js/codeplug/mode_aes.js";
 import { tetraSystem } from "../static/js/codeplug/mode_tetra.js";
+import { rfSettings } from "../static/js/codeplug/mode_ysf.js";
 import { m17Kind, decodeConv as m17Decode, encodeConv as m17Encode, m17CallValid } from "../static/js/codeplug/mode_m17.js";
 
 const VECTORS = new URL("../../tests/vectors/channel-modes.txt", import.meta.url);
@@ -70,6 +71,40 @@ test("vectors: M17 channel block (lyra's layout)", () => {
 	assert.ok(!m17CallValid("C31AG*") && !m17CallValid("ABCDEFGHIJ"));
 	assert.equal(KINDS.find((k) => k.id === 7)?.module, m17Kind);
 	assert.equal(kindName(7), "M17");
+});
+
+test("RadioFoundry's YSF channels (kind 103) read as YSF, and stay as stored until changed", () => {
+	const m = empty();
+	const c = newChannel({ name: "Room", rxHz: 438125000, txHz: 438125000 });
+	m.channels.push(c);
+	numberAll(m);
+	setKind(m, c, 6);
+	const img = encode(m);
+	let e = decodeArea(img.bytes).entries;
+	const key = MODE_KEY.tag + c.number - 1, tag = getValue(e, key);
+	const rf = Uint8Array.of(103, ...tag.subarray(1, 5), 32, 40, 1);
+	e = setValue(setValue(e, key, rf), MODE_KEY.setting + 103, new TextEncoder().encode("N0CALL\0\0\0\0"));
+	putArea(img.bytes, e);
+	const got = decode(img), ch = got.channels.find((x) => x.name === "Room");
+	assert.equal(ch.kind, 6);
+	assert.deepEqual(ch.params, { dt: 3, narrow: false, rxDgid: 40, txDgid: 32, dest: "ALL" });
+	assert.equal(got.modeSettings[6].src, "N0CALL");
+	// unchanged: byte for byte
+	let out = area(encode(got));
+	assert.equal(hexOf(getValue(out, key)), hexOf(rf));
+	assert.equal(getValue(out, MODE_KEY.setting + 6), null);
+	// changed: ours
+	ch.params.rxDgid = 0;
+	got.modeSettings[6].src = "";
+	out = area(encode(got));
+	assert.equal(getValue(out, key)[0], 6);
+	assert.equal(getValue(out, MODE_KEY.setting + 103), null);
+	const again = decode(encode(got)).channels.find((x) => x.name === "Room");
+	assert.deepEqual(again.params, { dt: 3, narrow: false, rxDgid: 0, txDgid: 32, dest: "ALL" });
+	// a YAML file: DN is left out there
+	assert.equal(rfSettings({ txDgid: 1 }, true).dt, 2);
+	assert.equal(rfSettings({ txVw: true }, false).dt, 3);
+	assert.equal(rfSettings({ txDgid: 1 }, false).dt, undefined);
 });
 
 test("vectors: P25 trunked system block and identifier plan rows", () => {

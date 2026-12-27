@@ -36,7 +36,8 @@ static bool parse(const uint8_t *v, int len, codeplug_tag_t *t)
 	    ((v[4] & CODEPLUG_TAG_FALLBACK) != 0 && len < (int)CODEPLUG_TAG_HEAD_MAX)) {
 		return false;
 	}
-	t->kind = v[0];
+	t->kind = v[0] == CODEPLUG_KIND_RF_YSF ? CODEPLUG_KIND_YSF : v[0];
+	t->stored = v[0];
 	t->system = v[1];
 	t->check = rd16(&v[2]);
 	t->flags = v[4];
@@ -44,6 +45,21 @@ static bool parse(const uint8_t *v, int len, codeplug_tag_t *t)
 	t->fb_check = (t->flags & CODEPLUG_TAG_FALLBACK) != 0 ? rd16(&v[7]) : 0u;
 	t->len = (uint16_t)len;
 	return true;
+}
+
+// RadioFoundry's YSF block (transmit DG-ID, receive DG-ID, flags with bit 0 VW; DN by default) as this firmware's (the
+// data type, receive and transmit DG-IDs, the destination ALL)
+#define RF_YSF_DGID_MAX	99u
+#define RF_YSF_VW	0x01u
+static int rf_ysf_params(uint8_t *buf, int n, uint16_t cap)
+{
+	uint8_t tx = n >= 1 && buf[0] <= RF_YSF_DGID_MAX ? buf[0] : 0u;
+	uint8_t rx = n >= 2 && buf[1] <= RF_YSF_DGID_MAX ? buf[1] : 0u;
+	uint8_t v[13] = { n >= 3 && (buf[2] & RF_YSF_VW) != 0 ? 3u : 2u, rx, tx == rx ? 0u : (uint8_t)(0x80u | tx),
+			  'A', 'L', 'L', ' ', ' ', ' ', ' ', ' ', ' ', ' ' };
+
+	memcpy(buf, v, cap < sizeof v ? cap : sizeof v);
+	return (int)sizeof v;
 }
 
 bool codeplug_tag_read(uint16_t number, codeplug_tag_t *t)
@@ -71,7 +87,7 @@ int codeplug_tag_params(uint16_t number, const channel_t *ch, uint8_t *buf, uint
 	uint16_t at = codeplug_tag_params_at(&t);
 	int n = len - (int)at;
 	memmove(buf, buf + at, (size_t)(n < (int)cap ? n : (int)cap));
-	return n;
+	return t.stored == CODEPLUG_KIND_RF_YSF ? rf_ysf_params(buf, n < (int)cap ? n : (int)cap, cap) : n;
 }
 
 bool codeplug_tag_write(uint16_t number, const char *name, const codeplug_tag_t *t, const uint8_t *params, uint16_t len)
@@ -106,6 +122,7 @@ static bool rewrite_checked(uint16_t number, uint16_t check, const char *name, c
 		return false;
 	}
 	uint16_t at = codeplug_tag_params_at(&old);
+	v[0] = t->kind;		// (RadioFoundry's YSF tag takes our kind with our block)
 	v[1] = t->system;
 	wr16(&v[2], codeplug_name_check(name));
 	v[4] = (uint8_t)((old.flags & ~CODEPLUG_TAG_TX) | (t->flags & CODEPLUG_TAG_TX));
@@ -234,7 +251,7 @@ bool codeplug_tag_after_write(uint16_t number, const channel_t *ch, uint8_t acti
 	}
 	// The header only, from the front: the fallback and the parameter block stay as stored
 	uint8_t v[CODEPLUG_TAG_HDR];
-	v[0] = t->kind;
+	v[0] = t->stored;	// the block stays, so its kind byte does
 	v[1] = ch->system;
 	wr16(&v[2], codeplug_name_check(ch->name));
 	v[4] = (uint8_t)((t->flags & ~CODEPLUG_TAG_TX) | (ch->rx_only ? 0u : CODEPLUG_TAG_TX));

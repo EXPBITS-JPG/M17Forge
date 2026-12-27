@@ -105,3 +105,13 @@ settings'.
 
 A zone share carries a YSF channel's tag as it is ([zone-share.md](zone-share.md) 4.2): the block is 13 octets,
 inside the share's limit of 64.
+
+## 4. RadioFoundry's YSF channels
+
+RadioFoundry stores a YSF channel as kind 103 (0x67) with a block of three octets: transmit DG-ID (0-99), receive DG-ID
+(0-99, 0 = every one) and flags (bit 0: VW, else DN). Its radio-wide record (key 0x0A67) is the callsign, ten octets.
+The radio and the editor read such a channel as kind 6: DN or VW, those DG-IDs, normal deviation, destination `ALL`;
+the callsign is the source where there is no record of kind 6. The tag stays as stored while only the channel's name,
+frequencies or power change. A change to its YSF settings writes it as kind 6, which RadioFoundry doesn't read.
+RadioFoundry's YAML file names the channel's mode `YSF` too, with other settings: the editor reads its `txVw` and takes DN
+where the file has RadioFoundry's `callsign`.

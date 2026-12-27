@@ -115,6 +115,10 @@ enum { CODEPLUG_KIND_NONE = 0, CODEPLUG_KINDS(CODEPLUG_KIND_ENUM) };
 enum { CODEPLUG_SYSTYPE_NONE = 0, CODEPLUG_SYSTEM_TYPES(CODEPLUG_SYSTYPE_ENUM) };
 #undef CODEPLUG_SYSTYPE_ENUM
 
+// RadioFoundry's id for a YSF channel, with a block of its own: read as CODEPLUG_KIND_YSF (codeplug_tag.c,
+// docs/spec/ysf-codeplug.md 4), never written
+#define CODEPLUG_KIND_RF_YSF	103u
+
 // Whether this build runs a kind or a system type: false for 0, 0xFF and every id it doesn't know. The short name shown
 // for one: "?" for an id this build doesn't know
 #define CODEPLUG_REG_BUILT(id, token, name, built)	case id: return (built) != 0;

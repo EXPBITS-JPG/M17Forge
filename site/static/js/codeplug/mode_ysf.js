@@ -71,6 +71,22 @@ export function encodeIdentity(s, prev = null) {
 	return v;
 }
 
+// --- RadioFoundry's YSF channels (4): kind 103 with a block of its own, read as this editor's ---
+
+export const RF_KIND = 103;
+
+// Its block (transmit DG-ID, receive DG-ID, flags: bit 0 VW, else DN) as this module's
+export function rfParams(b) {
+	const id = (v) => (v <= 99 ? v : 0);
+	return encodeConv({ dt: u8(b, 2) & 1 ? DT_VW : DT_VD2, narrow: false, rxDgid: id(u8(b, 1)), txDgid: id(u8(b, 0)), dest: DEST_ALL });
+}
+
+// A channel's settings in a RadioFoundry YAML file (rf: the file has its callsign record), which leaves DN out
+export function rfSettings(s, rf) {
+	const vw = s?.txVw === true;
+	return (vw || rf) && s?.dt === undefined ? { ...s, dt: vw ? DT_VW : DT_VD2 } : s;
+}
+
 const dgidField = (key, label, extra) => ({ key, label, type: "int", min: 0, max: DGID_MAX, ...extra });
 
 export const ysfKind = {

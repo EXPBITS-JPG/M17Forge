@@ -7,6 +7,7 @@
 
 import { flow, Raw } from "./yaml.js";
 import { KINDS, SYSTEM_TYPES, kindRow, typeRow } from "./modes.js";
+import { ysfKind, rfSettings } from "./mode_ysf.js";
 import { newSystem, identityKey, systemTx, SHARE } from "./channelmodes.js";
 import { sameValue } from "./modebytes.js";
 
@@ -188,9 +189,11 @@ export function importModes(m, top, chans, chById, note, values) {
 	// the radio-wide records: a kind the block leaves out takes its defaults
 	m.modeSettings = {};
 	const settings = top?.modeSettings && typeof top.modeSettings === "object" ? top.modeSettings : {};
+	const rfCall = String(untag(settings.YSF?.callsign) ?? "").trim();	// a RadioFoundry file
 	for (const k of KINDS) {
 		const set = k.module.settings;
-		if (set) m.modeSettings[k.id] = fieldsIn(set.decode(null), settings[k.short], set.fields, values);
+		if (set && k.id === ysfKind.id && rfCall) m.modeSettings[k.id] = { ...set.decode(null), src: rfCall };
+		else if (set) m.modeSettings[k.id] = fieldsIn(set.decode(null), settings[k.short], set.fields, values);
 	}
 
 	for (const [c, b] of chans) {
@@ -201,11 +204,11 @@ export function importModes(m, top, chans, chById, note, values) {
 			note("mode_unknown");
 			continue;
 		}
-		const mod = row.module;
+		const mod = row.module, given = row.id === ysfKind.id ? rfSettings(b.settings, !!rfCall) : b.settings;
 		Object.assign(c, {
 			kind: row.id, system: b.system == null ? null : sysById.get(String(untag(b.system))) ?? null,
 			tagTx: b.transmit == null ? !!mod.defaultTx : b.transmit === true, baseOwn: b.ownFrequencies === true,
-			fallback: ref(b.fallback), params: fieldsIn(mod.newParams(), b.settings, mod.fields, values, mod.optionalParams), tagRaw: null,
+			fallback: ref(b.fallback), params: fieldsIn(mod.newParams(), given, mod.fields, values, mod.optionalParams), tagRaw: null,
 		});
 		for (const k of Object.keys(mod.flags ?? {})) c[k] = b[k] === true;
 		if (b.system != null && !c.system) note("mode_unknown");
