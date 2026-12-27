@@ -1,0 +1,6 @@
+Un idioma por imagen, a elegir en el instalador web: español, inglés, francés, italiano y, nuevo, portugués. Para cambiarlo hay que volver a instalar
+DM-32UV: aspecto nuevo de la pantalla principal y de las llamadas
+DMR: claves ARC4 de 40 bits en canales normales, recibir y transmitir (en la DM-1701, solo en las variantes)
+DMR Tier III: escucha de llamadas cifradas ARC4 y AES-256 con las claves del sistema; solo recibe
+Guía del menú Herramientas en el manual, en español
+⚠️ Probado solo en pruebas y emulador, aún no en una radio: contadnos qué tal
