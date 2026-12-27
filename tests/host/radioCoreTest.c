@@ -12757,6 +12757,7 @@ static void test_t3_channels(void)
 	zones[2].count = 2;
 
 	req(RREQ_ZONE, 0);		// a conventional channel: the system goes
+	req(RREQ_ZONE_POS, 0);
 	run(100);
 	CHECK(!radio_t3v.on && radio_t3v.sys == 0 && hw.rx_hz == 146520000);
 

@@ -480,7 +480,7 @@ toast until voice prompts exist).
 
 A channel switch read as a position (`hal_input_t.position`, `drivers/input/chswitch`) isn't a step: the input task
 selects that position in the zone (`radio_req_zone_pos`), at power-on too, so the channel is always the one the knob
-points at, and again after a zone change (a new zone starts on its first channel). It asks again until the radio is
+points at, and again after a zone change (a new zone starts on the last channel chosen in it, else its first). It asks again until the radio is
 on it, so a turn during a transmission, in hotspot mode or before the codeplug is loaded takes effect afterward; a
 position past the end of the zone changes nothing. Once on it, the knob is left alone until it moves or the zone
 changes, so a scan stands. A host's zone and channel request ([tcp-services.md](tcp-services.md) 8) holds too: the

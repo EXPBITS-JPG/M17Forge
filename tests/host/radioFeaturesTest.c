@@ -2393,6 +2393,49 @@ static void test_dual_wait(void)
 	CHECK(sm.set.dual_delay_ms == RADIO_DUAL_DELAY_MS);
 }
 
+// A zone entered again: the last channel the user chose in it, not where a scan stopped
+static void test_zone_last(void)
+{
+	start();
+	add(8, "Far", 445900000, RADIO_MODE_FM);
+	memset(&zone2, 0, sizeof(zone2));
+	strcpy(zone2.name, "Far zone");
+	zone2.count = 2;
+	zone2.channels[0] = 8;
+	zone2.channels[1] = 5;
+	nzones = 2;
+	req(RREQ_ZONE, 1);
+	CHECK(sm.view.zone_index == 1 && sm.view.zone_pos == 0);	// none chosen there yet
+	req(RREQ_ZONE_POS, 1);
+	req(RREQ_ZONE, 0);
+	req(RREQ_CH_STEP, 1);
+	uint16_t mine = sm.view.zone_pos;
+	CHECK(mine != 0);
+	req(RREQ_ZONE, 1);
+	CHECK(sm.view.zone_pos == 1 && sm.view.channel_number == 5);
+	req(RREQ_ZONE, 0);
+	CHECK(sm.view.zone_pos == mine);
+	// A scan stopped where it stood, on another channel
+	req(RREQ_SCAN, RSCAN_ZONE);
+	for (int i = 0; i < 200 && sm.view.zone_pos == mine; i++) {
+		run(25);
+	}
+	CHECK(sm.view.zone_pos != mine);
+	req(RREQ_ZONE, 1);
+	req(RREQ_ZONE, 0);
+	CHECK(sm.view.zone_pos == mine);
+	// The channel isn't in the zone any more: the first
+	zone2.count = 1;
+	req(RREQ_ZONE, 1);
+	CHECK(sm.view.zone_index == 1 && sm.view.zone_pos == 0);
+	// Switched off and on: only the zone it was on
+	req(RREQ_ZONE, 0);
+	radio_sm_init(&sm, now);
+	zone2.count = 2;
+	req(RREQ_ZONE, 1);
+	CHECK(sm.view.zone_pos == 0);
+}
+
 // What the debug link sends during the watch (radio-features.md 2.1): a position, a zone or a frequency acts on the
 // selected channel; a scan stop ends the watch and says so (view.dual_stops), so the UI doesn't start it again
 static void test_dual_requests(void)
@@ -2414,12 +2457,12 @@ static void test_dual_requests(void)
 	req(RREQ_ZONE_POS, 1);
 	CHECK(sm.view.scan == SCAN_OFF && sm.view.zone_index == 1 && sm.view.zone_pos == 1);
 
-	// A zone: from the selected channel, to that zone's first channel
+	// A zone: from the selected channel, to the last one chosen in that zone
 	req(RREQ_ZONE, 0);
 	dual(home, far, 1);
 	CHECK(wait_on(home, 1500));
 	req(RREQ_ZONE, 1);
-	CHECK(sm.view.scan == SCAN_OFF && sm.view.zone_index == 1 && sm.view.zone_pos == 0);
+	CHECK(sm.view.scan == SCAN_OFF && sm.view.zone_index == 1 && sm.view.zone_pos == 1);
 
 	// A frequency with the other channel on a VFO: the selected one gets the VFO the other isn't on
 	req(RREQ_VFO_SET, 146000000);
@@ -4965,6 +5008,7 @@ int main(void)
 #if CONFIG_DUAL_WATCH
 	test_dual_wait();
 	test_dual_requests();
+	test_zone_last();
 	test_dual_rx2();
 #endif
 	test_tot_and_beeps();

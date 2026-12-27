@@ -1512,6 +1512,27 @@ static void set_channel(radio_sm_t *sm, uint16_t pos, const channel_t *ch)
 #endif
 }
 
+// The channel the user is on, for the next time they enter its zone. Only their own choices: not where a scan stopped or
+// roaming went
+static void zone_remember(radio_sm_t *sm)
+{
+	if (!sm->view.vfo && sm->have_channels && sm->view.zone_index < CODEPLUG_ZONES_MAX) {
+		sm->zone_last[sm->view.zone_index] = sm->view.channel_number;
+	}
+}
+
+// Its position in zone index's list z; 0, the first, when none was chosen or the zone doesn't hold it any more
+static int zone_last_pos(const radio_sm_t *sm, uint16_t index, const zone_t *z)
+{
+	uint16_t number = index < CODEPLUG_ZONES_MAX ? sm->zone_last[index] : 0;
+	for (uint16_t i = 0; number != 0 && i < z->count; i++) {
+		if (z->channels[i] == number) {
+			return i;
+		}
+	}
+	return 0;
+}
+
 static bool read_zone(uint16_t index, zone_t *z)
 {
 	if (!codeplug_zone(index, z)) {
@@ -9496,6 +9517,7 @@ static uint16_t follow_zones(radio_sm_t *sm, bool *gone, uint32_t now_ms)
 	if (from == to) {
 		return zi;
 	}
+	memset(sm->zone_last, 0, sizeof(sm->zone_last));	// by index: another zone may have it now
 	zone_map_t m = zone_edit_map(from, to, zi, &out);
 	if (m != ZONE_MAP_LOST) {
 		zi = out;
@@ -10002,6 +10024,7 @@ void radio_sm_init(radio_sm_t *sm, uint32_t now_ms)
 	// The saved zone and channel; else zone 0 and its first channel; if zone 0 has none, the first zone that has one
 	load_own_id(sm);
 	select_position(sm, st.zone_index, st.channel, st.zone_pos);
+	zone_remember(sm);
 	apply_prefs(sm, &st);
 #if CONFIG_DMR
 	sm->hs_power = sm->view.hs_power = default_power();
@@ -10311,6 +10334,7 @@ static void ch_step_request(radio_sm_t *sm, const radio_req_t *req, bool busy, u
 			channel_step(sm, dir, now_ms);
 		}
 	}
+	zone_remember(sm);
 }
 
 static void vfo_step_request(radio_sm_t *sm, const radio_req_t *req, bool busy, uint32_t now_ms)
@@ -10334,6 +10358,7 @@ static void zone_pos_request(radio_sm_t *sm, const radio_req_t *req, bool busy, 
 	uint16_t pos = (uint16_t)req->arg;
 	if (channel_read(sm->zone.channels[pos], &ch)) {
 		set_channel(sm, pos, &ch);
+		zone_remember(sm);
 		tune(sm, now_ms);
 	}
 }
@@ -10346,7 +10371,8 @@ static void zone_request(radio_sm_t *sm, const radio_req_t *req, bool busy, uint
 	if (busy || req->arg < 0 || req->arg >= codeplug_zone_count()) {
 		return;
 	}
-	if (read_zone((uint16_t)req->arg, &z) && find_channel(&z, 0, 1, &pos, &ch)) {
+	if (read_zone((uint16_t)req->arg, &z) &&
+	    find_channel(&z, zone_last_pos(sm, (uint16_t)req->arg, &z), 1, &pos, &ch)) {
 		set_zone(sm, (uint16_t)req->arg, &z);
 		set_channel(sm, pos, &ch);
 		sm->have_channels = true;

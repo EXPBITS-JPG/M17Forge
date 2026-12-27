@@ -26,6 +26,9 @@ Changing the channel ends temporary changes, the reply window, digital monitor a
   **OK**. The radio switches to it and returns to Home.
 - Or type the zone's name on Home. Find lists zones too.
 
+The radio goes back to the channel you last chose in that zone, until it is switched off. A channel where a scan stopped
+doesn't count. In a zone you haven't used since then, or when the channel isn't in it any more, it starts on the first.
+
 <img src="../ux/screens/160x120i5/zones.png" width="200" alt="Zones: the VFO and the zones">
 
 The Zones list shows the VFO first, then every zone with its number of channels. Type letters to filter it.

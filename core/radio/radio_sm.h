@@ -318,6 +318,7 @@ typedef struct {
 	uint32_t serial;		// bumped on every visible change
 
 	zone_t zone;			// the current zone's channel list
+	uint16_t zone_last[CODEPLUG_ZONES_MAX];	// each zone's last channel number the user chose, 0 none (until power off)
 	channel_t vfo_ch;		// the VFO's settings, kept while on a channel
 	bool vfo_seeded;		// vfo_ch holds a frequency
 	uint32_t vfo_step_set;		// the VFO's step as set, 0 = auto: from the width (view.vfo_step_hz has the one in use)

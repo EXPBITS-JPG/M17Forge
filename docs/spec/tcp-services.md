@@ -215,7 +215,7 @@ can't be sent (as `/api/screen.bmp`'s 404) or a raw row doesn't fit a frame. Com
 | `e<n>` | n encoder detents, -127..127 (forward is positive) |
 | `a1` / `a0` | receive audio on / off |
 | `s1` / `s0` | the screen on / off; `s1` sends every row again |
-| `select?zone=Z[&pos=P]` | to zone Z, its first channel or position P, leaving the VFO (8) |
+| `select?zone=Z[&pos=P]` | to zone Z, the last channel chosen in it (else its first) or position P, leaving the VFO (8) |
 | `step?channel=N` / `step?zone=N` | N channels or zones on, negative back, as 8 |
 | `gps` / `gps?off` | the board GPS's fixes on / off |
 | `status?changes` / `status` | the status only when the zone or channel changes / whenever it changes (the default) |
@@ -370,9 +370,9 @@ comes in the status (`zone pos zone_name channel_number codeplug`).
 
 | Request | |
 |---|---|
-| `select?zone=Z` / `select?zone=Z&pos=P` | to zone Z, its first channel or position P, leaving the VFO |
+| `select?zone=Z` / `select?zone=Z&pos=P` | to zone Z, the last channel chosen in it (else its first) or position P, leaving the VFO |
 | `step?channel=N` | N channels on, negative back (-100 to 100, not 0), wrapping in the zone. From the VFO: back to the channel the VFO came from is the first step (VFO from position 5: +1 lands on 5, +3 on 7) |
-| `step?zone=N` | N zones on, wrapping at the ends, to the zone's first channel |
+| `step?zone=N` | N zones on, wrapping at the ends, to the last channel chosen in it (else its first) |
 
 - Zones and positions are 0-based indexes, the same in every request and in the status.
 - ASCII, at most 124 bytes (a `/ws` frame).
@@ -385,7 +385,7 @@ comes in the status (`zone pos zone_name channel_number codeplug`).
 - Wrapping: a channel step wraps at the zone's ends in the radio core; a zone step wraps here, modulo the zone count
   (from the first zone, -1 is the last).
 - A position in the current zone is checked against its size (in the view). Another zone's isn't read (no zone in
-  RAM): the radio ignores a position past its end and stays on the zone's first channel.
+  RAM): the radio ignores a position past its end and stays on the channel the zone started on.
 - The knob: on a radio whose knob is read as steps, its next detent moves on from the host's channel. On one whose
   knob is read as a position (`hal_input_t.position`), the host's choice stands, the zone too, until the knob is
   turned ([ui.md](ui.md) 3).
