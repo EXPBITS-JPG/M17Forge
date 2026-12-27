@@ -5665,6 +5665,9 @@ static void dual_request(radio_sm_t *sm, const radio_req_t *req, uint32_t now_ms
 	if (sm->view.state == RS_TX || sm->hotspot || sm->ptt) {
 		return;
 	}
+	if (BENCH_HELD(sm)) {
+		return;		// TETRA or the panorama has the receiver: the UI asks again until the watch is back
+	}
 	if (((a | b) & RADIO_DUAL_SEL) == 0) {
 		if (dual_running(sm)) {
 			scan_stop(sm, true, now_ms);	// on the selected channel

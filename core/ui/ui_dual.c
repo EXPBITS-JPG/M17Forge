@@ -172,6 +172,12 @@ static uint8_t tuned_pane(const radio_view_t *v)
 	return UI_DUAL_NONE;
 }
 
+// A tool has the receiver (Tools > FM radio, Pager, an app): the watch waits, and goes on when the tool ends
+static bool tool_on(const radio_view_t *v)
+{
+	return v->fmr || v->pager || v->app_rx;
+}
+
 // The mode a channel runs in: a stored channel of a kind keeps DMR in its record (channel-modes.md 2), its kind's mode
 // is the one shown. A Tier III channel runs on its record's DMR
 static uint8_t shown_mode(const channel_t *c)
@@ -429,8 +435,8 @@ const radio_view_t *ui_dual_view(const radio_view_t *v)
 {
 	static radio_view_t mixed;	// static: too big for the UI task's stack
 	const ui_dual_t *d = dual();
-	if (!d->on)
-		return v;
+	if (!d->on || tool_on(v))
+		return v;	// (a tool's frequency is neither channel's)
 	uint8_t t = tuned_pane(v);
 	if (t != UI_DUAL_NONE)
 		snap_take(t, v);
@@ -1115,8 +1121,8 @@ __attribute__((noinline)) bool ui_dual_tick(const radio_view_t *v, uint32_t now)
 #endif
 	if (!d->on)
 		return resume_poll(d, v) || adopt_poll(d, v);
-	if (v->hotspot)
-		return false;	// the host has the radio; the watch comes back after
+	if (v->hotspot || tool_on(v))
+		return false;	// the host or a tool has the radio; the watch comes back after
 	if (stop_asked && v->scan != 3 /* SCAN_DUAL */) {
 		stop(false);
 		return true;

@@ -1,0 +1,3 @@
+Arreglado: con la doble escucha activada (DUAL), Radio FM se quedaba «En pausa». También afectaba al Busca y a las apps, y podía cortar TETRA
+Ahora la doble escucha espera mientras usas una herramienta y sigue sola al salir
+Gracias a quien nos mandó el vídeo. Comprobado en pruebas, aún no en una radio: contadnos si ya os va

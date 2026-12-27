@@ -1726,6 +1726,7 @@ void radio_req_fmr(uint32_t hz)
 		return;
 	}
 	if (!view.fmr) {
+		view.scan = 0;		// a watch stops, as in the core's tool_on
 		fmr_back = view.ch;
 		fmr_back_vfo = view.vfo;
 		memset(&view.ch, 0, sizeof view.ch);
@@ -2465,6 +2466,7 @@ bool ui_svc_dual(const ui_dual_ref_t ref[2], uint8_t sel)
 		changed();
 		return true;
 	}
+	radio_req_fmr(0);			// asked for again, it ends the tool, as in the core
 	for (int i = 0; i < 2; i++) {
 		if (!ref[i].vfo) {
 			zone_t z;

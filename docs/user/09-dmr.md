@@ -469,7 +469,8 @@ AES-256 key 64. You choose nothing on the channel: each call says which key it u
 **Key** section, which only identifies your radio to the system.
 
 - The radio only listens to these calls. After you hear one, PTT is refused until the call ends ("No key or TX
-  disabled"), because your answer would go out unencrypted. Calls you start yourself are unencrypted.
+  disabled"), because your answer would go out without that key. Calls you start yourself don't use these keys
+  either.
 - If the radio joins a call late, it can stay silent until the next person talks.
 - It hasn't been tried on a real system yet. Which radios have it is in the [Feature matrix](../feature-matrix.md) (the
   `DMR_TRUNK_KEYS` row).

@@ -368,9 +368,10 @@ codeplug when a call first needs it and kept until another call needs a differen
 remembered as missing until the radio is tuned again, so the codeplug isn't walked at every burst.
 
 - A call with no key, or whose PI header was missed (5.1, #863), is not played.
-- Our overs on a trunked system are always in the clear. Once a call has been decrypted, PTT on it is refused with
-  `aes_key` until the radio leaves that traffic channel, so nobody answers an encrypted call in the clear by
-  accident. An emergency goes out all the same. A new call from the control channel is a clear one.
+- Our overs on a trunked system never use these keys: they go out in the clear, or with basic privacy when the user has
+  it on (5). Once a call has been decrypted, PTT on it is refused with
+  `aes_key` until the radio leaves that traffic channel, so nobody answers an encrypted call without its key by
+  accident. An emergency goes out all the same. A new call from the control channel doesn't use them either.
 - The grant's service options aren't used: a call is known as encrypted from its own LC and PI header.
 
 `test_t3_encrypted` in `tests/host/radioCoreTest.c` checks it on a simulated site. Not yet tried on a real system.

@@ -1482,6 +1482,15 @@ static void test_tetra_channels(void)
 	CHECK(!tet_on && sm.view.ch.mode != RADIO_MODE_TETRA);
 	req(RREQ_TETRA, 1);				// the tool from another channel, as before
 	CHECK(tet_on && !tet_channel && sm.air_bench);
+#if CONFIG_DUAL_WATCH
+	{
+		// The UI asks for its watch again and again: not while the tool has the receiver
+		const radio_dual_ref_t two[2] = { { false, sm.view.zone_index, 0 }, { false, sm.view.zone_index, 1 } };
+		uint32_t rx = hw.rx_hz;
+		radio_req_dual(two, 0);
+		CHECK(tet_on && sm.air_bench && sm.view.scan == 0 && hw.rx_hz == rx && !sim.started);
+	}
+#endif
 	req(RREQ_TETRA, 0);
 	CHECK(!tet_on && !sm.air_bench);
 	req(RREQ_ZONE, 1);
