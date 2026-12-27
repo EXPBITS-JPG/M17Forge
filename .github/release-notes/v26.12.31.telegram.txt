@@ -1,0 +1,3 @@
+TETRA en DM-32UV, set-up A y B: gasta menos procesador con el mismo resultado, para que la voz y los menús vayan más sueltos. Probado en emulador, aún no en una radio: si os va peor, decidnos si es A o B
+RTTY en texto en la DM-32UV: Herramientas > SSB y CW, tecla # hasta RTTY, o la memoria 28.085. Solo recibe; sin confirmar en el aire
+Set-up B: seguimos esperando que nos contéis cómo suena TETRA con la pantalla encendida
