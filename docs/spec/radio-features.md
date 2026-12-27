@@ -31,7 +31,7 @@ quick changes therefore never reads back a value from before its own last change
 | `scan_resume` | carrier | time (move on after `scan_hold_s` on a signal, or when it ends), carrier (move on `scan_delay_ms` after it ends), stop (the scan ends on the first signal) |
 | `scan_hold_s` | 5 | time mode's hold |
 | `scan_delay_ms` | 2000 | wait after a signal ends before moving on (a pause between overs) |
-| `scan_dwell_ms` | 150 | listen time per channel with nothing heard (at least 50) |
+| `scan_dwell_ms` | 150 | listen time per channel with nothing heard (at least 50; the digital modes at least 100). Under 150 it applies to empty channels only, and not to dual watch. Settings > Talk > Scan time: 75, 100, 150 |
 | `scan_priority` | off | zone scan: the start channel again after every 2 others |
 | `scan_beep` | off | a short beep when the scan stops on a signal |
 | `dual_delay_ms` | 1000 | dual watch on one receiver: its wait after a signal ends, in place of `scan_delay_ms` (0-10000; section 2.1) |
@@ -69,7 +69,8 @@ tuned channel or frequency is the core view's as usual.
   screens, the keys) is in [dual-watch.md](../ux/dual-watch.md).
 - **Priority** (zone scan): the start channel again after every 2 others.
 
-Each stop: 50 ms settle (readings from the previous frequency are ignored), then `scan_dwell_ms` listening. A signal
+Each stop: 50 ms settle (readings from the previous frequency are ignored), then `scan_dwell_ms` listening (a stop where a
+carrier was read since the settle: at least 150 ms). A signal
 is "active" when FM squelch opens (with the RX tone if the channel needs one) or DMR plays a call (`dmr.state` rx).
 A carrier that isn't active yet earns a probe: 350 ms on FM channels that need a tone (CTCSS detection takes 100 to
 250 ms), 700 ms on DMR; other FM channels move on at once. On DMR a carrier is the noise reading at the squelch level

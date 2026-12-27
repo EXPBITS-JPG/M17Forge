@@ -5499,7 +5499,8 @@ static bool scan_step(radio_sm_t *sm, uint32_t now_ms)
 static void scan_config(const radio_sm_t *sm, uint8_t kind, scan_cfg_t *cfg)
 {
 	memset(cfg, 0, sizeof(*cfg));
-	cfg->dwell_ms = sm->set.scan_dwell_ms < SCAN_SETTLE_MS ? SCAN_SETTLE_MS : sm->set.scan_dwell_ms;
+	// A setting under the usual dwell is for empty stops only (scan_service sets quiet_ms), not for dual watch
+	cfg->dwell_ms = sm->set.scan_dwell_ms < RADIO_SCAN_DWELL_MS ? RADIO_SCAN_DWELL_MS : sm->set.scan_dwell_ms;
 	cfg->hold_ms = (uint16_t)(sm->set.scan_hold_s * 1000u);
 	cfg->delay_ms = sm->set.scan_delay_ms;
 	cfg->resume = sm->set.scan_resume;
@@ -5849,6 +5850,8 @@ static void scan_service(radio_sm_t *sm, const radio_status_t *st, uint32_t now_
 			   tone_needed(sm) ? RADIO_SCAN_FM_PROBE_MS : 0;
 	sc->cfg.sync_ms = dmr ? RADIO_SCAN_DMR_SYNC_MS : air ? RADIO_SCAN_AIR_SYNC_MS : 0;
 	sc->cfg.carrier_hold_ms = dmr || air ? RADIO_SCAN_DMR_CARRIER_MS : 0;
+	uint16_t least = dmr || air ? RADIO_SCAN_TDMA_QUIET_MS : SCAN_SETTLE_MS;
+	sc->cfg.quiet_ms = sc->kind == SCAN_DUAL ? 0 : sm->set.scan_dwell_ms < least ? least : sm->set.scan_dwell_ms;
 	uint8_t was = sc->phase;
 	scan_act_t act = scan_poll(sc, now_ms, active, carrier, sync);
 	if (scan_mixed(sm, was, act, digital, now_ms)) {

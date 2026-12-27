@@ -144,6 +144,9 @@ scan_act_t scan_poll(scan_t *s, uint32_t now_ms, bool active, bool carrier, bool
 			}
 			return SCAN_ACT_NEXT;
 		}
+		if (s->cfg.quiet_ms != 0 && since_tune >= s->cfg.quiet_ms && !s->heard) {
+			return SCAN_ACT_NEXT;	// an empty stop: one with a carrier keeps the whole dwell
+		}
 		return SCAN_ACT_NONE;
 	case SCAN_PH_PROBE: {
 		if (active) {
