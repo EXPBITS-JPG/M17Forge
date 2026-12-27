@@ -206,6 +206,28 @@ static void testRoam(void)
 	CHECK(v.roam && m.follow.roam, "and on again");
 }
 
+static void testHideEnc(void)
+{
+	tetra_res_t r = { .ssi = 7001, .usage_marker = 21, .addr_type = 6, .pdu = TETRA_D_SETUP, .service = 0x14, .party = 7002 };
+
+	start();
+	run(1000, 1, 0, 0);
+	m.dl.on_res(m.dl.res_ctx, &r);
+	run(400, 1, 0, 1u << 21);
+	CHECK(!v.hide_enc && v.enc && v.ssi == 7001 && !v.hidden, "shown at first");
+	tetra_rx_hide_enc(&m, true);
+	run(400, 1, 0, 1u << 21);
+	CHECK(v.hide_enc && v.hidden && v.hidden_ssi == 7001 && !v.enc && !v.ssi && !v.playing, "hidden: not a call");
+	tetra_rx_mark(&m, 10201, true);
+	tetra_rx_filter(&m, true);
+	call(12001, 12, false, 0);
+	run(400, 1, 0, 1u << 21 | 1u << 12);
+	CHECK(!v.hidden && v.ssi == 12001 && !v.playing, "another call, not marked, is the one shown");
+	tetra_rx_filter(&m, false);
+	run(400, 1, 0, 1u << 21 | 1u << 12);
+	CHECK(!v.hidden && v.playing && v.ssi == 12001, "a clear one plays beside it");
+}
+
 static void testPrivate(void)
 {
 	tetra_res_t r = { .ssi = 5001, .usage_marker = 20, .addr_type = 6, .pdu = TETRA_D_SETUP, .party = 5002 };
@@ -296,6 +318,7 @@ int main(void)
 	testHole();
 	testSeveral();
 	testRoam();
+	testHideEnc();
 	testPrivate();
 	testAll();
 	testBefore();

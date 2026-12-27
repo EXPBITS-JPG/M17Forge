@@ -9,6 +9,7 @@
 #define CALL_MS		3000u		// a call is over this long after its marker last showed
 #define FOLLOW_MAX_MS	900000u		// back to the control carrier now and then, whatever the call does
 #define LEFT_MS		8000u		// a call just left is not followed again at once
+#define LEFT_ENC_MS	30000u		// ... nor an encrypted one for longer, unless said to be clear (or decrypted) now
 #define SETUP_MS	30000u		// a private call rings this long before it has a channel
 #define TRY_MS		3000u		// a cell sends a BSCH at least every second
 #define LOST_MS		6000u		// no bursts: the cell is gone
@@ -171,6 +172,7 @@ static void follow_end(tetra_follow_t *f)
 	f->speech_weak = 0;
 
 	f->left_ssi = c ? c->ssi : 0;
+	f->left_enc = c && c->enc;
 	f->left_ms = f->now;
 	f->follow_um = 0;
 	go(f, f->cell_hz, TETRA_CAMPED, true);
@@ -207,7 +209,7 @@ void tetra_follow_res(void *follow, const tetra_res_t *r)
 	tetra_follow_t *f = follow;
 	tetra_call_t *c;
 	uint32_t hz;
-	bool fresh;
+	bool fresh, said = false;	// said: the PDU or the announcement tells whether it is encrypted
 
 	if (f->state != TETRA_CAMPED && f->state != TETRA_FOLLOWING)
 		return;
@@ -252,6 +254,7 @@ void tetra_follow_res(void *follow, const tetra_res_t *r)
 		if (f->setup[i].ssi == r->ssi && f->now - f->setup[i].ms < SETUP_MS) {
 			service(c, f->setup[i].service);	// what the announcement said of it
 			c->party = f->setup[i].party;
+			said = true;
 		}
 	if (r->party)
 		c->party = r->party;
@@ -259,6 +262,7 @@ void tetra_follow_res(void *follow, const tetra_res_t *r)
 		c->enc = true;		// not decrypted: its traffic can't be heard
 	if (r->pdu == TETRA_D_SETUP) {
 		service(c, r->service);
+		said = true;
 	} else if (r->pdu == TETRA_D_CONNECT) {
 		c->individual = true;		// only the caller of an individual call is sent one with a traffic channel
 	}
@@ -268,8 +272,13 @@ void tetra_follow_res(void *follow, const tetra_res_t *r)
 	hz = tetra_dl_hz(f->dl, r->carrier, 0, 0);
 	if (!hz || same_hz(hz, f->hz) || f->play_um)
 		return;				// on this carrier: pick hears it
-	if (c->ssi == f->left_ssi && f->now - f->left_ms < LEFT_MS)
+	// Left as encrypted: a PDU without the service would only send the receiver there again
+	if (c->ssi == f->left_ssi && f->left_enc) {
+		if (f->now - f->left_ms < LEFT_ENC_MS && !said && !r->dec)
+			return;
+	} else if (c->ssi == f->left_ssi && f->now - f->left_ms < LEFT_MS) {
 		return;
+	}
 	f->follow_um = c->um;
 	f->alive = f->now;
 	go(f, hz, TETRA_FOLLOWING, true);
@@ -633,7 +642,10 @@ void tetra_follow_tick(tetra_follow_t *f, uint32_t now_ms, int16_t rssi_dbm)
 		pick(f);
 		if (f->play_um)
 			f->heard_ms = now_ms;
-		if (now_ms - f->alive > CALL_MS || now_ms - f->since > FOLLOW_MAX_MS)
+		// Known only here not to be one to hear (encrypted, mostly): waiting for its end would miss the clear ones
+		if (!f->play_um && !f->held_um && call_of(f, f->follow_um) && !tetra_follow_wants(f, call_of(f, f->follow_um)))
+			follow_end(f);
+		else if (now_ms - f->alive > CALL_MS || now_ms - f->since > FOLLOW_MAX_MS)
 			follow_end(f);
 		break;
 	case TETRA_MEASURING:

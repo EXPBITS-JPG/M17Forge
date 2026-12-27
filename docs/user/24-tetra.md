@@ -135,3 +135,7 @@ The options list the groups heard, also from other days (dim until heard again).
 one, and it stays in the list when unmarked. **Add group**, or just digits, adds one by number, marked. The context key
 removes the one selected; it comes back when heard again.
 **Hear** chooses between all groups and the marked ones. Private calls are off until turned on.
+
+Encrypted calls can't be heard without the network's key, and the radio never waits on one: a clear call to hear plays
+meanwhile. **Encrypted calls** in the options, **Hide**, keeps them off the screen but for a small line; **Show** is how
+it starts.

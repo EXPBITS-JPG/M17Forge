@@ -316,9 +316,15 @@ static void draw_receiver(const tetra_view_t *v, int y)
 			sb_init(&b, buf, sizeof buf);
 			if (!v->voice)
 				sb_str(&b, TR(TETRA_STATE_NO_VOICE, "No sound: no tables"));
-			else if (v->direct)
+			else if (v->hidden) {
+				sb_str(&b, TR(TETRA_CHIP_ENCRYPTED, "Encr."));
+				if (v->hidden_ssi) {
+					sb_chr(&b, ' ');
+					sb_u32(&b, v->hidden_ssi, 1);
+				}
+			} else if (v->direct)
 				sb_freq(&b, v->hz);
-			if (small && mid + f->h + 1 + sm->h <= foot)
+			if ((small || (v->hidden && v->voice)) && mid + f->h + 1 + sm->h <= foot)
 				center(sm, mid + f->h + 1, buf, v->voice ? ui_col.dim : ui_col.warn);
 		}
 		foot = call_foot;
@@ -551,7 +557,7 @@ bool ui_tetra_from_vfo(uint32_t hz)
 
 // --- The options: the mode, the filter, private calls; then the groups: marked ones, then the latest heard. Digits type one, as "Add group" does ---
 
-enum { G_MODE, G_SEARCH, G_MEMS, G_HEAR, G_PRIVATE, G_ROAM, G_ADD, G_KEY, G_FIRST };	// the rows above the groups
+enum { G_MODE, G_SEARCH, G_MEMS, G_HEAR, G_PRIVATE, G_ROAM, G_ADD, G_KEY, G_ENC, G_FIRST };	// the rows above the groups
 
 static char digits[8 + 1];
 static uint8_t ndigits;
@@ -602,6 +608,11 @@ static void groups_item(uint16_t i, ui_item_t *it)
 			str_copy(it->label, sizeof it->label, TR(TETRA_TITLE_KEY, "Encryption key"));
 			if (v.key)
 				sb_enc(&b, &v);
+			return;
+		}
+		if (i == G_ENC) {
+			str_copy(it->label, sizeof it->label, TR(TETRA_LABEL_ENC_CALLS, "Encrypted calls"));
+			sb_str(&b, v.hide_enc ? TR(TETRA_VALUE_HIDE, "Hide") : TR(TETRA_VALUE_SHOW, "Show"));
 			return;
 		}
 		if (i == G_PRIVATE) {
@@ -671,6 +682,8 @@ static void groups_select(uint16_t i, bool hold)
 		adding = true;
 	} else if (i == G_PRIVATE) {
 		ui_svc_tetra_private(!v.private_calls);
+	} else if (i == G_ENC) {
+		ui_svc_tetra_hide_enc(!v.hide_enc);
 	} else if (i == G_ROAM) {
 		ui_svc_tetra_roam(!v.roam);
 	} else if (i == G_HEAR) {

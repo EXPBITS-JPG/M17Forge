@@ -162,6 +162,50 @@ static void testFollow(void)
 	}
 }
 
+// A call entered late: only on its carrier is it known to be encrypted
+static void testLeaveEncrypted(void)
+{
+	tetra_res_t r = { .ssi = 100, .usage_marker = 22, .addr_type = 6, .enc = 2, .pdu = TETRA_PDU_NONE };
+
+	start();
+	on_air[A2] = 1ull << 22;
+	call(100, 22, A2, TETRA_PDU_NONE, 0, 0);
+	run(400);
+	CHECK(f.state == TETRA_FOLLOWING && tuned == HZ(A2) && f.play_um == 22, "followed: nothing says it is encrypted");
+	tetra_follow_res(&f, &r);
+	run(100);
+	CHECK(f.state == TETRA_CAMPED && tuned == HZ(A), "encrypted: back at once, not at its end");
+	run(10000);
+	call(100, 22, A2, TETRA_PDU_NONE, 0, 0);
+	run(100);
+	CHECK(tuned == HZ(A), "not there again 10 s later");
+	call(200, 23, A2, TETRA_D_SETUP, GROUP_VOICE, 5);
+	on_air[A2] = 1ull << 23;
+	run(400);
+	CHECK(tuned == HZ(A2) && f.play_um == 23, "a clear one meanwhile is heard");
+	on_air[A2] = 0;
+	run(5000);
+	CHECK(tuned == HZ(A), "over");
+	// The same group, clear now: at once
+	call(100, 24, A2, TETRA_PDU_NONE, 0, 0);
+	on_air[A2] = 1ull << 24;
+	run(400);
+	tetra_follow_res(&f, &(tetra_res_t){ .ssi = 100, .usage_marker = 24, .addr_type = 6, .enc = 2, .pdu = TETRA_PDU_NONE });
+	run(4000);
+	CHECK(tuned == HZ(A), "encrypted again");
+	call(100, 25, A2, TETRA_D_SETUP, GROUP_VOICE, 5);
+	on_air[A2] = 1ull << 25;
+	run(400);
+	CHECK(tuned == HZ(A2) && f.play_um == 25, "said to be clear: followed at once");
+	// Another call heard on that carrier isn't cut
+	call(300, 26, A2, TETRA_D_SETUP, GROUP_VOICE, 5);
+	on_air[A2] = 1ull << 25 | 1ull << 26;
+	run(200);
+	tetra_follow_res(&f, &(tetra_res_t){ .ssi = 100, .usage_marker = 25, .addr_type = 6, .enc = 2, .pdu = TETRA_PDU_NONE });
+	run(400);
+	CHECK(tuned == HZ(A2) && f.play_um == 26, "a clear call on the same carrier goes on: %u", f.play_um);
+}
+
 static void testRoam(void)
 {
 	uint32_t t;
@@ -565,6 +609,7 @@ int main(void)
 	testPrivate();
 	testGroups();
 	testFollow();
+	testLeaveEncrypted();
 	testRoam();
 	testFailing();
 	testInCall();

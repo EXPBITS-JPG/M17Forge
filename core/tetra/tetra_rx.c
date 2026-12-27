@@ -367,19 +367,23 @@ static bool showable(const tetra_follow_t *f, const tetra_call_t *c)
 static void pick_shown(tetra_rx_t *m)
 {
 	const tetra_follow_t *f = &m->follow;
-	uint8_t first = 0;
+	uint8_t first = 0, enc = 0;
 
 	for (unsigned i = 0; i < TETRA_CALLS_MAX; i++) {
 		const tetra_call_t *c = &f->call[i];
 
 		if (!showable(f, c))
 			continue;
+		if (m->hide_enc && c->enc) {	// only when there is no other
+			enc = c->um;
+			continue;
+		}
 		if (c->um == m->show_um)
 			return;
 		if (!first)
 			first = c->um;
 	}
-	m->show_um = first;
+	m->show_um = first ? first : enc;
 }
 
 void tetra_rx_tick(tetra_rx_t *m, uint32_t now_ms, int16_t rssi_dbm)
@@ -547,6 +551,13 @@ void tetra_rx_view(const tetra_rx_t *m, tetra_view_t *v)
 	v->rssi_dbm = !m->direct && m->follow.look ? v->cell_dbm : m->rssi;
 	for (unsigned i = 0; i < TETRA_HEARD_MAX; i++)
 		v->marks = (uint8_t)(v->marks + m->heard[i].mark);
+	v->hide_enc = m->hide_enc;
+	if (m->hide_enc && v->enc) {
+		v->hidden = true;
+		v->hidden_ssi = v->ssi;
+		v->ssi = v->party = v->call_ms = 0;
+		v->enc = v->individual = v->data = v->held = false;
+	}
 	if (m->ssi) {
 		v->playing = true;
 		v->ssi = m->ssi;
@@ -637,4 +648,5 @@ void tetra_rx_filter(tetra_rx_t *m, bool on)
 }
 
 void tetra_rx_private(tetra_rx_t *m, bool on) { tetra_follow_private(&m->follow, on); }
+void tetra_rx_hide_enc(tetra_rx_t *m, bool on) { m->hide_enc = on; }
 void tetra_rx_roam(tetra_rx_t *m, bool on) { tetra_follow_roam(&m->follow, on); }

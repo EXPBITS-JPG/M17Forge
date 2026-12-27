@@ -59,6 +59,7 @@ typedef struct {
 	uint32_t cand[TETRA_NB_MAX + 1];
 	int16_t cand_dbm[TETRA_NB_MAX];
 	int16_t cell_dbm;
+	bool left_enc;			// left_ssi's call was encrypted
 	uint8_t held_um;		// the last one heard, while its place is kept
 	uint8_t cand_n, cand_at, follow_um, weak;	// weak: two a bad window, less one a good one
 	uint8_t failing;		// windows in a row without a good block

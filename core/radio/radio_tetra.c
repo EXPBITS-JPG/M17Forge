@@ -74,6 +74,7 @@ static radio_tetra_stats_t st;
 // What outlives a session: the mode, its frequency, the filter and the marked groups
 static struct {
 	bool direct, filter, individual;
+	bool hide_enc;			// encrypted calls aren't shown as calls
 	bool no_roam;			// stay on the cell whatever its neighbors' levels (off at first: it roams)
 	uint8_t n;
 	uint32_t hz[2];
@@ -96,7 +97,7 @@ static struct {
 static bool at_off;			// saving at power off: only then does the blob say that it was open
 
 // The blob: version, flags (bit 0 direct, 1 filter, 2 private calls, 3 by hand, 4 VFO's frequency, 5 open at power off,
-// 6 stays on its cell), the count, the band; the two frequencies,
+// 6 stays on its cell, 7 hides encrypted calls), the count, the band; the two frequencies,
 // the marked groups and the cells used, 32 bits little endian. After the marked groups the ones only heard, up to 48
 // in all (32 before v26.12.25: the cells are the last ones of the record): bits 24 and 25 tell them and an encrypted one. The cells were appended: an older one ends before them
 #define BLOB_VERSION	1u
@@ -134,7 +135,7 @@ static void blob_fill(uint8_t *p, uint16_t len, void *ctx)
 	memset(p, 0, len);
 	p[0] = BLOB_VERSION;
 	p[1] = (uint8_t)((own.on ? own.direct : keep.direct) | keep.filter << 1 | keep.individual << 2 | keep.by_hand << 3 | keep.vfo_freq << 4 |
-			 (at_off && keep.open) << 5 | keep.no_roam << 6);
+			 (at_off && keep.open) << 5 | keep.no_roam << 6 | keep.hide_enc << 7);
 	h = h < TETRA_HEARD_MAX - n ? h : (uint8_t)(TETRA_HEARD_MAX - n);
 	p[2] = (uint8_t)(n + h);
 	p[3] = keep.band;
@@ -160,6 +161,7 @@ static void blob_parse(const uint8_t *p, uint16_t len, void *ctx)
 	keep.vfo_freq = (p[1] & 16u) != 0;
 	keep.resume = (p[1] & 32u) != 0;
 	keep.no_roam = (p[1] & 64u) != 0;
+	keep.hide_enc = (p[1] & 128u) != 0;
 	keep.band = p[3] <= TETRA_BAND_ALL ? p[3] : 0;
 	keep.hz[0] = get32(p + 4);
 	keep.hz[1] = get32(p + 8);
@@ -567,6 +569,7 @@ bool radio_tetra_begin(void)
 	tetra_rx_filter(&m->rx, keep.filter);
 	tetra_rx_private(&m->rx, keep.individual);
 	tetra_rx_roam(&m->rx, !keep.no_roam);
+	tetra_rx_hide_enc(&m->rx, keep.hide_enc);
 	(void)tetra_rx_voice(&m->rx, tetra_tables_room(), on_pcm, m);	// false without ETSI's tables: calls are only shown
 	pcm_head = pcm_tail = 0;
 	primed = routed = stream_want = false;
@@ -768,6 +771,7 @@ bool radio_tetra_view(tetra_view_t *v)
 		v->filter = keep.filter;
 		v->private_calls = keep.individual;
 		v->roam = !keep.no_roam;
+		v->hide_enc = keep.hide_enc;
 		v->marks = keep.n;
 		v->hz = keep.hz[keep.direct];
 		v->band = keep.band;
@@ -990,6 +994,18 @@ void ui_svc_tetra_private(bool on)
 	unsaved = true;
 	if (rx != NULL) {
 		tetra_rx_private(rx, on);
+		xSemaphoreGive(lock);
+	}
+}
+
+void ui_svc_tetra_hide_enc(bool on)
+{
+	tetra_rx_t *rx = take();
+
+	keep.hide_enc = on;
+	unsaved = true;
+	if (rx != NULL) {
+		tetra_rx_hide_enc(rx, on);
 		xSemaphoreGive(lock);
 	}
 }

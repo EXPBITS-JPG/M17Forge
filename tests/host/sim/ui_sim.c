@@ -2815,6 +2815,13 @@ bool ui_svc_tetra_view(tetra_view_t *v)
 	v->filter = sim_tetra.filter;
 	v->private_calls = sim_tetra.follow.private_calls;
 	v->roam = sim_tetra.follow.roam;
+	v->hide_enc = sim_tetra.hide_enc;
+	if (v->hide_enc && v->enc) {		// as tetra_rx_view
+		v->hidden = true;
+		v->hidden_ssi = v->ssi;
+		v->ssi = 0;
+		v->enc = false;
+	}
 	for (unsigned i = 0; i < TETRA_HEARD_MAX; i++)
 		v->marks = (uint8_t)(v->marks + sim_tetra.heard[i].mark);
 	return true;
@@ -2833,6 +2840,7 @@ bool ui_svc_tetra_key(uint16_t mcc, uint16_t mnc, uint8_t alg, const uint8_t *ke
 	return true;
 }
 void ui_svc_tetra_private(bool on) { tetra_rx_private(&sim_tetra, on); }
+void ui_svc_tetra_hide_enc(bool on) { tetra_rx_hide_enc(&sim_tetra, on); }
 void ui_svc_tetra_roam(bool on) { tetra_rx_roam(&sim_tetra, on); }
 bool ui_svc_tetra_direct(bool on) { sim_tetra_set(on ? "direct" : "idle"); return true; }
 void ui_svc_tetra_tune(uint32_t hz)

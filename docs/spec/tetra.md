@@ -138,7 +138,7 @@ Radios that talk to each other without a network, on one channel (EN 300 396-2 a
 | Finding it | Each transmitter keys up for a timeslot at a time with its own offset, so there is no loop to keep locked. A synchronization burst has 32 symbols at one steady frequency: that gives the timeslots and the offset. Then every timeslot is tried until 4 s of nothing |
 | Late entry | From the synchronization bursts in frames 6, 12 and 18: up to 0.4 s late |
 | Repeater, gateway | Shown with its address. The call is read on its master link only, so the speech isn't heard twice |
-| Encrypted | Shown, not played. With the signaling encrypted whole there is no group: "Hidden call" |
+| Encrypted | Shown, not played, never stayed on: a call entered late and only then known to be encrypted is left at once, and for 30 s its group is followed only when a PDU says it is clear. OK > Encrypted calls > Hide shows it as a small line under "No call". With the signaling encrypted whole there is no group: "Hidden call" |
 | A network's channel | Said on the screen: nothing to hear there in this mode |
 | Not read | Messages, fragments |
 
@@ -309,7 +309,7 @@ heard as blinks.
 | Tools > TETRA | Network, carrier, share of blocks received right in the last second, the group talking and who, else why a call isn't heard (encrypted, private, not marked), the last group heard, the filter |
 | Digits | A frequency to go to, in either mode |
 | VFO, quick menu, Mode | After the last mode: TETRA, opened by Back (as any mode is accepted) on the VFO's frequency. Back is the VFO, in FM |
-| OK: options | Network or direct mode, the search or scan, the memories, hear all or only the marked ones, private calls, then up to 48 groups: marked ones by number, the rest latest first. OK marks one, digits add one not heard yet. The groups heard are remembered, dim until heard again |
+| OK: options | Network or direct mode, the search or scan, the memories, hear all or only the marked ones, private calls, encrypted calls shown or hidden, then up to 48 groups: marked ones by number, the rest latest first. OK marks one, digits add one not heard yet. The groups heard are remembered, dim until heard again |
 | PTT | "TETRA: receive only" |
 | Context key: info | Color code, area, carriers, level, offset, air interface encryption, neighbors. Direct mode: the repeater or gateway, the caller's network, carrier, level, offset |
 

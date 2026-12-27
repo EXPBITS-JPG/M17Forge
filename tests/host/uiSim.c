@@ -155,6 +155,7 @@ static const struct { const char *name, *script; } gallery[] = {
 	{ "tetra_cells", "tetra:better ok 6 up ok" },
 	{ "tetra_call", "tetra:call ok 6 up ok" },
 	{ "tetra_encrypted", "tetra:enc ok 6 up ok" },
+	{ "tetra_encrypted_hidden", "tetra:enc ok 6 up ok ok down down down down down down down down ok back" },
 	{ "tetra_private", "tetra:private ok 6 up ok" },
 	{ "tetra_private_heard", "tetra:privateplay ok 6 up ok" },
 	{ "tetra_no_voice_why", "tetra:novoice ok 6 up ok" },

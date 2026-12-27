@@ -7225,6 +7225,11 @@ msgid "Group not marked"
 msgstr "群组未标记"
 
 #: core/ui/ui_tetra.c
+msgctxt "TETRA_CHIP_ENCRYPTED"
+msgid "Encr."
+msgstr "加密"
+
+#: core/ui/ui_tetra.c
 msgctxt "TETRA_LABEL_LAST"
 msgid "Last "
 msgstr "最近 "
@@ -7330,6 +7335,21 @@ msgid "Encryption key"
 msgstr "加密密钥"
 
 #: core/ui/ui_tetra.c
+msgctxt "TETRA_LABEL_ENC_CALLS"
+msgid "Encrypted calls"
+msgstr "加密呼叫"
+
+#: core/ui/ui_tetra.c
+msgctxt "TETRA_VALUE_HIDE"
+msgid "Hide"
+msgstr "隐藏"
+
+#: core/ui/ui_tetra.c
+msgctxt "TETRA_VALUE_SHOW"
+msgid "Show"
+msgstr "显示"
+
+#: core/ui/ui_tetra.c
 msgctxt "TETRA_LABEL_PRIVATE"
 msgid "Private calls"
 msgstr "单呼"
@@ -7358,11 +7378,6 @@ msgstr "收听"
 msgctxt "TETRA_VALUE_MARKED"
 msgid "Marked"
 msgstr "已标记"
-
-#: core/ui/ui_tetra.c
-msgctxt "TETRA_CHIP_ENCRYPTED"
-msgid "Encr."
-msgstr "加密"
 
 #: core/ui/ui_tetra.c
 msgctxt "TETRA_TOAST_MARK_FIRST"

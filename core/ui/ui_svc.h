@@ -283,6 +283,7 @@ void ui_svc_tetra_filter(bool on);
 // 0 removes it (key NULL). false: busy saving, try again; a write that fails later raises UI_EV_SAVE_FAILED
 bool ui_svc_tetra_key(uint16_t mcc, uint16_t mnc, uint8_t alg, const uint8_t *key);
 void ui_svc_tetra_private(bool on);	// private calls too
+void ui_svc_tetra_hide_enc(bool on);	// encrypted calls aren't shown as calls (shown at first)
 void ui_svc_tetra_roam(bool on);	// move to a neighbor cell by the levels (on at first); off: stay on this one
 bool ui_svc_tetra_direct(bool on);	// direct mode, or the network; false: this radio has no direct mode
 void ui_svc_tetra_tune(uint32_t hz);	// in the mode it is in

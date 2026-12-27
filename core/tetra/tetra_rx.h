@@ -51,6 +51,9 @@ typedef struct {
 	bool voice;			// the codebooks are there: calls are heard, not only shown
 	bool filter;			// only the marked groups
 	bool private_calls;		// private calls are heard too
+	bool hide_enc;			// encrypted calls that can't be heard aren't shown as calls
+	bool hidden;			// ... and one is on now: its group hidden_ssi, 0 not known
+	uint32_t hidden_ssi;
 	bool roam;			// the receiver moves to a neighbor cell by the levels; off: it stays on its frequency
 	bool follow;			// the call is on another carrier than the cell's
 	// Direct mode: state, cell, sysinfo, la, main_hz and the neighbors are a network's alone
@@ -118,6 +121,7 @@ typedef struct {
 	tetra_follow_t follow;
 	tetra_key_t key;		// the network's, put in by the user
 	tetra_heard_t heard[TETRA_HEARD_MAX];
+	bool hide_enc;			// tetra_rx_hide_enc
 	bool filter, individual;
 	int16_t rssi;
 	uint32_t now, win_ms, good, bad;
@@ -175,6 +179,8 @@ void tetra_rx_filter(tetra_rx_t *m, bool on);
 // The network's key (SCK or CCK) and its cipher, after tetra_rx_open; NULL ck: none. Encrypted calls are heard with it
 void tetra_rx_key(tetra_rx_t *m, tetra_tea_t alg, const uint8_t *ck);
 void tetra_rx_private(tetra_rx_t *m, bool on);
+// Only for the screen: encrypted calls are never played nor stayed on, shown or not
+void tetra_rx_hide_enc(tetra_rx_t *m, bool on);
 // Roaming between cells (on at first); off keeps the receiver on the frequency it was given (tetra_follow_roam)
 void tetra_rx_roam(tetra_rx_t *m, bool on);
 

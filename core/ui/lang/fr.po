@@ -7223,6 +7223,11 @@ msgid "Group not marked"
 msgstr "Groupe non marqué"
 
 #: core/ui/ui_tetra.c
+msgctxt "TETRA_CHIP_ENCRYPTED"
+msgid "Encr."
+msgstr "Chif."
+
+#: core/ui/ui_tetra.c
 msgctxt "TETRA_LABEL_LAST"
 msgid "Last "
 msgstr "Dernier "
@@ -7328,6 +7333,21 @@ msgid "Encryption key"
 msgstr "Clé de chiffrement"
 
 #: core/ui/ui_tetra.c
+msgctxt "TETRA_LABEL_ENC_CALLS"
+msgid "Encrypted calls"
+msgstr "Appels chiffrés"
+
+#: core/ui/ui_tetra.c
+msgctxt "TETRA_VALUE_HIDE"
+msgid "Hide"
+msgstr "Masquer"
+
+#: core/ui/ui_tetra.c
+msgctxt "TETRA_VALUE_SHOW"
+msgid "Show"
+msgstr "Afficher"
+
+#: core/ui/ui_tetra.c
 msgctxt "TETRA_LABEL_PRIVATE"
 msgid "Private calls"
 msgstr "Appels privés"
@@ -7356,11 +7376,6 @@ msgstr "Écouter"
 msgctxt "TETRA_VALUE_MARKED"
 msgid "Marked"
 msgstr "Marqués"
-
-#: core/ui/ui_tetra.c
-msgctxt "TETRA_CHIP_ENCRYPTED"
-msgid "Encr."
-msgstr "Chif."
 
 #: core/ui/ui_tetra.c
 msgctxt "TETRA_TOAST_MARK_FIRST"

@@ -315,6 +315,8 @@ static const flow_t flows[] = {
 	{ "TETRA key: saved", "tetra:idle ok 6 up ok ok down down down down down down down ok ctx 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9", "ok", "screen=tetra-key toast=Saved shows=Key_TEA2", 1, false },
 	{ "TETRA key: the wrong one", "tetra:idle ok 6 up ok ok down down down down down down down ok 0 down 0 down 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7", "ok", "screen=tetra-key toast=Saved shows=Wrong_key", 1, false },
 	{ "TETRA key: deleted, asked twice", "tetra:idle ok 6 up ok ok down down down down down down down ok 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 ok", "down down ok ok", "screen=tetra-key toast=Deleted hides=Delete_key", 4, false },
+	{ "TETRA: encrypted calls are shown at first", "tetra:enc ok 6 up ok ok down down down down down down down down", "", "screen=tetra-groups focus=Encrypted_calls shows=Show", 1, false },
+	{ "TETRA: hidden, the call is a small line", "tetra:enc ok 6 up ok ok down down down down down down down down ok", "back", "screen=tetra shows=No_call shows=Encr. hides=not_played", 2, false },
 	{ "TETRA network", "tetra:idle ok 6 up ok", "ctx", "screen=tetra-info shows=Ready", 1, false },
 	{ "TETRA: a voice that is there opens nothing", "tetra:idle ok 6 up ok ctx", "ok", "screen=tetra-info", 1, false },
 	{ "TETRA without tables says why first", "tetra:novoice", "ok 6 up ok", "screen=tetra-voice shows=No_sound", 4, false },
