@@ -400,12 +400,29 @@ static void test_am(void)
 	chip.n = 0;
 	rssi = -60;
 	CHECK(fd6818_am_status(&dev, 0x4B00u | 46u, 222, &rssi, &noise));
-	CHECK(noise == 63 && rssi == -60);
+	CHECK(noise == FD6818_AM_HELD && rssi == -60);	// held back: the gain is still to be cut
 	CHECK(chip.n == 1 && chip.log[0].reg == FD6818_REG_GAIN && chip.log[0].val == 0x0BF);
 	// The next reading's RSSI gets the 32 dB the loop took off added back
 	rssi = -92;
 	CHECK(fd6818_am_status(&dev, 70, 150, &rssi, &noise));
 	CHECK(rssi == -60 && noise == 87);
+	// The carrier a strong station brings, once the gain is right, and a peak in it: not held back again
+	CHECK(fd6818_am_status(&dev, 30, 140, &rssi, &noise) && noise == 47);
+	CHECK(fd6818_am_status(&dev, 30, 200, &rssi, &noise) && noise == 47);
+	// One or two readings without it (a fade) neither; three make the next one new
+	CHECK(fd6818_am_status(&dev, 70, 140, &rssi, &noise) && fd6818_am_status(&dev, 70, 140, &rssi, &noise));
+	CHECK(fd6818_am_status(&dev, 30, 200, &rssi, &noise) && noise == 47);
+	for (unsigned k = 0; k < FD6818_AM_QUIET; k++) {
+		CHECK(fd6818_am_status(&dev, 70, 140, &rssi, &noise) && noise == 87);
+	}
+	// However long it stays over, the squelch gets it after FD6818_AM_WAIT readings
+	for (unsigned k = 0; k < FD6818_AM_WAIT; k++) {
+		CHECK(fd6818_am_status(&dev, 30, 400, &rssi, &noise) && noise == FD6818_AM_HELD);
+	}
+	CHECK(fd6818_am_status(&dev, 30, 400, &rssi, &noise) && noise == 47);
+	// A weak one, at the target or under it: at once
+	fd6818_set_am(&dev, true);
+	CHECK(fd6818_am_status(&dev, 40, 142, &rssi, &noise) && noise == 57);
 	fd6818_set_am(&dev, false);
 
 	// A variant whose tables set 0x13 and 0x4A (the DM-1801 Pro's init: 0x03DF, 0x5430) gets those back, no read

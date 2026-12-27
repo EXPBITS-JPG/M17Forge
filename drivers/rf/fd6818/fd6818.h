@@ -80,6 +80,8 @@ typedef struct {
 	uint8_t am_noise_off;	// fd6818_am_noise's offset, from the variant's 0x4F
 	uint16_t r13, r4a;	// 0x13 and 0x4A as they were before AM, written back when AM ends
 	fd6818_agc_t agc;
+	uint8_t am_quiet;	// readings in a row without a carrier, up to FD6818_AM_QUIET
+	uint8_t am_wait;	// readings a new carrier may still be held back (fd6818_am_status)
 #endif
 } fd6818_t;
 
@@ -279,6 +281,15 @@ static inline uint8_t fd6818_am_noise_offset(uint16_t r4f)
 	return th < FD6818_SQL_OPEN_L1 ? (uint8_t)(FD6818_SQL_OPEN_L1 - th) : 0u;
 }
 static inline uint8_t fd6818_am_noise(uint16_t r65, uint8_t offset) { return fd6818_noise_plus(r65, offset); }
+// A new carrier meets the gain an empty channel left, near full: until the loop has cut it the AM demodulator is
+// overdriven and each step is heard, a crackle at the start of every transmission. So fd6818_am_status holds a carrier
+// that follows FD6818_AM_QUIET readings without one back from the squelch while it reads FD6818_AM_OVER dB or more
+// over the loop's target, FD6818_AM_WAIT readings at most (a scan listens 6). The value it gives then opens no level,
+// and is under the closed squelch's floor tracking
+#define FD6818_AM_QUIET		3u
+#define FD6818_AM_WAIT		4u
+#define FD6818_AM_OVER		5
+#define FD6818_AM_HELD		(FD6818_SQL_OPEN_L1 + 2u)
 // Receiver power saving (8.8, the radio's own sequence): sleep = idle, then 0x37 to its low-power word (FM 0x1D11,
 // DMR 0x1D00); wake = 0x37 back to the receive word (0x1F1F, then 0x1F0F) with the state still idle: the caller
 // retunes and sets the RX state next (fd6818_set_freq, fd6818_set_state)

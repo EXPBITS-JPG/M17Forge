@@ -469,6 +469,8 @@ void fd6818_set_am(fd6818_t *dev, bool am)
 			fd6818_write(dev, FD6818_REG_AFC, (uint16_t)(afc & ~FD6818_AFC_OFF));
 		}
 		fd6818_agc_reset(&dev->agc);
+		dev->am_quiet = FD6818_AM_QUIET;	// a new channel: its carrier is new too
+		dev->am_wait = FD6818_AM_WAIT;
 	} else if (dev->am) {
 		uint16_t afc;
 		if (last_in(dev->variant->fm, dev->variant->fm_n, FD6818_REG_AFC, &afc) && (afc & FD6818_AFC_OFF) != 0) {
@@ -491,6 +493,22 @@ bool fd6818_am_status(fd6818_t *dev, uint16_t r65, uint16_t r67, int16_t *rssi_d
 	// The reading and the gain it was taken at, before the loop's step changes the gain
 	*rssi_dbm = (int16_t)(*rssi_dbm + fd6818_agc_atten_db(&dev->agc));
 	*noise = fd6818_am_noise(r65, dev->am_noise_off);
+	if (*noise >= FD6818_SQL_OPEN_L1) {
+		if (dev->am_quiet < FD6818_AM_QUIET) {
+			dev->am_quiet++;
+		}
+		if (dev->am_quiet == FD6818_AM_QUIET) {
+			dev->am_wait = FD6818_AM_WAIT;
+		}
+	} else {
+		dev->am_quiet = 0;
+		if (dev->am_wait > 0 && (int32_t)(r67 & 0x1FFu) >= (int32_t)FD6818_AGC_TARGET + 2 * FD6818_AM_OVER) {
+			dev->am_wait--;
+			*noise = FD6818_AM_HELD;
+		} else {
+			dev->am_wait = 0;
+		}
+	}
 	if (fd6818_agc_step(&dev->agc, r67)) {
 		fd6818_write(dev, FD6818_REG_GAIN, fd6818_agc_word(&dev->agc));
 	}
