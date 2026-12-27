@@ -2929,8 +2929,8 @@ msgstr "Ráfaga de tono"
 
 #: core/ui/ui_menus.c
 msgctxt "CHAN_AES_KEY"
-msgid "AES key"
-msgstr "Clave AES"
+msgid "Voice key"
+msgstr "Clave voz"
 
 #: core/ui/ui_menus.c core/ui/ui_tetra.c
 msgctxt "CHAN_LABEL_COLOR_CODE"
@@ -6114,8 +6114,8 @@ msgstr "Sin frecuencia TX fijada"
 
 #: core/ui/ui_screens.c
 msgctxt "WHY_AES_KEY"
-msgid "AES key or TX disabled"
-msgstr "Sin clave AES o TX"
+msgid "No key or TX disabled"
+msgstr "Sin clave o TX"
 
 #: core/ui/ui_screens.c
 msgctxt "WHY_AES_WAIT"

@@ -1256,7 +1256,9 @@ bool hrc7000_dmr_tx_begin(hrc7000_dmr_t *e, dmr_timing_t timing, int8_t ts, dmr_
 			for (uint8_t i = 0; i < 4; i++)
 				e->dev->buf[C7_TX_RAM + 0x29u + i] = e->burst_f[i];
 		}
-		w(e, C7_VOICE_EMB_CTRL, e->burst_f_set ? 0x00 : 0x02);
+		// b0: the EMB's PI bit, set on an encrypted over: MOTOTRBO goes silent after the first moments without it
+		// (reported and fixed in donttellmeimcute's fork, issue 193)
+		w(e, C7_VOICE_EMB_CTRL, e->burst_f_set ? 0x01 : 0x02);
 		// Through a repeater (a CACH on air): the slot from the TC lock. Aligned to a direct mode station, BS sync
 		// too when no CACH came with it: the slot its bursts came in (issue 928: the lock never came, refused)
 		e->tx_bs = timing == DMR_TIMING_ALIGNED && e->rx_bs && ts > 0 && cach_on_air(e);

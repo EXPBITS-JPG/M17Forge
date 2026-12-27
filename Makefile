@@ -257,6 +257,10 @@ endif
 ifneq ($(filter y,$(CONFIG_DMR_AES) $(CONFIG_P25_AES)),)
 APP_SRC += core/crypto/aes256.c
 endif
+# RC4: ARC4 voice and Tier III authentication
+ifneq ($(filter y,$(CONFIG_DMR_ARC4) $(CONFIG_DMR_TRUNK)),)
+APP_SRC += core/crypto/rc4.c
+endif
 # DMR data (SMS, ARS, LRRP, CSBK signaling)
 ifeq ($(CONFIG_DMR_DATA_CORE),y)
 APP_SRC += core/dmr/dmrData.c core/dmr/dmrDataService.c core/dmr/dmrLrrp.c

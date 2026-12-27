@@ -491,6 +491,22 @@ static void test_tx_color_code(void)
 	CHECK(eng.cc_filter == -1 && REG(C7_LOCAL_CC) == (LOCAL_CC_ANY | 5u));
 }
 
+// Burst F's field and the EMB's PI bit go with an encrypted over, set before key-up, and leave with it
+static void test_tx_encrypted_emb(void)
+{
+	const uint8_t field[4] = { 0xA1, 0xB2, 0xC3, 0xD4 };
+
+	for (int enc = 1; enc >= 0; enc--) {
+		setup();
+		const dmr_config_t cfg = { .own_id = 1234, .cc = 1, .access = DMR_ACCESS_IMPOLITE };
+		hrc7000_dmr_configure(&eng, &cfg);
+		hrc7000_dmr_run(&eng);
+		hrc7000_dmr_set_burst_f(&eng, enc ? field : NULL);
+		CHECK(hrc7000_dmr_tx_begin(&eng, DMR_TIMING_OWN, 1, DMR_ACCESS_IMPOLITE));
+		CHECK(REG(C7_VOICE_EMB_CTRL) == (enc ? 0x01 : 0x02));
+	}
+}
+
 static void test_cc_restore(void)
 {
 	for (int end = 0; end < 4; end++) {
@@ -2058,6 +2074,7 @@ int main(void)
 	test_cc_any();
 	test_tx_color_code();
 	test_cc_restore();
+	test_tx_encrypted_emb();
 	test_tx();
 	test_tx_end_hold();
 	test_tx_edges();

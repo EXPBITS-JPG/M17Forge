@@ -2,6 +2,7 @@
 // Copyright (c) 2026 The RadioFoundry Authors
 // DMR Tier III system identity and access rules (see t3_sys.h).
 #include <string.h>
+#include "crypto/rc4.h"
 #include "dmr/trunk/t3_sys.h"
 
 // Table 6.5 / figure 6.15: 14 bits after MODEL split between NET and SITE, 2 bits PAR
@@ -113,29 +114,7 @@ uint32_t t3_auth_response(const uint8_t key[T3_AUTH_KEY_LEN], uint32_t challenge
 	k[1] = (uint8_t)(challenge >> 8);
 	k[2] = (uint8_t)challenge;
 	memcpy(k + 3, key, T3_AUTH_KEY_LEN);
-	uint8_t st[256];
-	for (int i = 0; i < 256; i++) {
-		st[i] = (uint8_t)i;
-	}
-	uint8_t j = 0;
-	for (int i = 0; i < 256; i++) {
-		j = (uint8_t)(j + st[i] + k[i % (int)sizeof(k)]);
-		uint8_t t = st[i];
-		st[i] = st[j];
-		st[j] = t;
-	}
-	uint8_t i = 0;
-	uint32_t r = 0;
-	j = 0;
-	for (int n = 0; n < 259; n++) {
-		i++;
-		j = (uint8_t)(j + st[i]);
-		uint8_t t = st[i];
-		st[i] = st[j];
-		st[j] = t;
-		if (n >= 256) {
-			r = (r << 8) | st[(uint8_t)(st[i] + st[j])];
-		}
-	}
-	return (r ^ psn) & 0xFFFFFFu;
+	uint8_t st[256], r[3];
+	rc4Keystream(st, k, sizeof k, 256, r, sizeof r);
+	return (((uint32_t)r[0] << 16 | (uint32_t)r[1] << 8 | r[2]) ^ psn) & 0xFFFFFFu;
 }

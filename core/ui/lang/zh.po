@@ -2931,8 +2931,8 @@ msgstr "突发音"
 
 #: core/ui/ui_menus.c
 msgctxt "CHAN_AES_KEY"
-msgid "AES key"
-msgstr "AES 密钥"
+msgid "Voice key"
+msgstr "语音密钥"
 
 #: core/ui/ui_menus.c core/ui/ui_tetra.c
 msgctxt "CHAN_LABEL_COLOR_CODE"
@@ -6116,8 +6116,8 @@ msgstr "未设发射频率"
 
 #: core/ui/ui_screens.c
 msgctxt "WHY_AES_KEY"
-msgid "AES key or TX disabled"
-msgstr "无 AES 密钥或已禁用发射"
+msgid "No key or TX disabled"
+msgstr "无密钥或已禁用发射"
 
 #: core/ui/ui_screens.c
 msgctxt "WHY_AES_WAIT"

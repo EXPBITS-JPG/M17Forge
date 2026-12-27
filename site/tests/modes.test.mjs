@@ -646,9 +646,11 @@ test("AES: Generate fills a key from the CSPRNG", () => {
 	const a = randomAesKey(), b = randomAesKey();
 	assert.match(a, /^[0-9A-F]{64}$/);
 	assert.notEqual(a, b);
-	const col = aesSystem.traffic.columns.find((x) => x.key === "key");
-	assert.ok(col.secret && col.generate);
-	assert.match(col.generate(), /^[0-9A-F]{64}$/);
+	for (const [algorithm, digits] of [[0x25, 64], [0x21, 10]]) {
+		const col = aesSystem.traffic.columns.find((x) => x.forRow).forRow({ algorithm });
+		assert.ok(col.key === "key" && col.secret);
+		assert.match(col.generate(), new RegExp(`^[0-9A-F]{${digits}}$`));
+	}
 });
 
 test("NXDN: traffic keys round-trip, resolve per system, and preserve opaque records", () => {
@@ -803,6 +805,29 @@ test("P25: a transmit key round-trips, clears, and another algorithm's fields ar
 // --- Encrypted TX on amateur frequencies (docs/user/04-programming.md) ---
 
 import { AMATEUR_HZ } from "../static/js/codeplug/channelmodes.js";
+
+test("ARC4 keys share the AES system: own IDs, 5 bytes, algorithm 0x21 in the key record and the channel tag", () => {
+	const m = empty();
+	const chans = ["A", "B"].map((name) => newChannel({ name }));
+	m.channels.push(...chans);
+	m.systems.push(newSystem(m, 5, "Ops"));
+	numberAll(m);
+	m.systems[0].trafficKeys = [{ id: 7, key: "12".repeat(32) }, { id: 7, algorithm: 0x21, key: "373374ABE8" }];
+	for (const [i, id] of [7, 256 + 7].entries()) {
+		setKind(m, chans[i], 5);
+		chans[i].system = m.systems[0];
+		chans[i].params.id = id;
+	}
+	const again = round(m);
+	assert.deepEqual(again.systems[0].trafficKeys.map((k) => [k.id, k.algorithm, k.key.toUpperCase()]),
+		[[7, undefined, "12".repeat(32)], [7, 0x21, "373374ABE8"]]);
+	assert.deepEqual(again.channels.map((c) => c.params.id), [7, 263]);
+	assert.equal(hexOf(aesSystem.traffic.encode(2, m.systems[0].trafficKeys[1])), "0221070000373374ABE8");
+	assert.throws(() => aesSystem.traffic.encode(2, { id: 7, algorithm: 0x21, key: "12".repeat(32) }));
+	assert.ok(!has(validate(again, { features: "FM,DMR,DMR_AES" }), "mode_no_secret", again.channels[1]));
+	again.systems[0].trafficKeys.pop();
+	assert.ok(has(validate(again, { features: "FM,DMR,DMR_AES" }), "mode_no_secret", again.channels[1]));
+});
 
 test("encrypted TX on amateur frequencies: AES and NXDN scrambler channels warn in 144-148, 222-225 and 420-450 MHz, edges included", () => {
 	assert.deepEqual(AMATEUR_HZ, [[144000000, 148000000], [222000000, 225000000], [420000000, 450000000]]);

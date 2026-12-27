@@ -150,7 +150,7 @@ Ids are only appended and never reused. A kind and a system type that belong tog
 | 2 | P25 conventional | P25 | `CONFIG_P25` and a board whose air interface receives P25 (`radio_p25_fits`) | [p25-codeplug.md](p25-codeplug.md) |
 | 3 | P25 trunked | P25T | `CONFIG_P25_TRUNK` and a board whose air interface receives P25; receive, and transmit where the system allows it ([p25-trunking.md](p25-trunking.md) 5, 7) | [p25-codeplug.md](p25-codeplug.md) |
 | 4 | NXDN conventional | NXDN | `CONFIG_NXDN` and a board whose air interface carries NXDN (`radio_nxdn_fits`) | [nxdn-codeplug.md](nxdn-codeplug.md) |
-| 5 | Conventional DMR AES-256 | AES | `CONFIG_DMR_AES` | See below |
+| 5 | Conventional DMR AES-256 or ARC4 | AES | `CONFIG_DMR_AES` | See below |
 | 6 | YSF conventional | YSF | `CONFIG_YSF` and a board whose air interface carries YSF (`radio_ysf_fits`) | [ysf-codeplug.md](ysf-codeplug.md). M17Forge sends DN or V/D-1; a VW or Data FR channel sends DN |
 | 7 | M17 stream voice | M17 | `CONFIG_M17` and a board whose air interface carries M17 (`radio_m17_fits`) | [m17.md](m17.md), Channels. Parameter block: CAN, destination (lyra XE1POC's layout). The stand-in record (DMR) holds frequencies, power and name |
 | 9 | D-STAR DV | D-STAR | `CONFIG_DSTAR` and a board whose air interface carries 4800 bit/s GMSK (`radio_dstar_fits`) | [dstar.md](dstar.md). Parameter block: UR, RPT1, RPT2, eight ASCII characters each, padded with spaces; none or all blank: CQCQCQ direct. The stand-in record (DMR) holds frequencies, power and name |
@@ -164,16 +164,17 @@ Ids are only appended and never reused. A kind and a system type that belong tog
 | 2 | P25 conventional system: AES-256 traffic keys | P25 | `CONFIG_P25_AES` | [p25-aes.md](p25-aes.md) |
 | 3 | P25 trunked system | P25T | `CONFIG_P25_TRUNK` | [p25-codeplug.md](p25-codeplug.md) |
 | 4 | NXDN conventional system | NXDN | `CONFIG_NXDN` | [nxdn-codeplug.md](nxdn-codeplug.md) |
-| 5 | Conventional DMR AES-256 | AES | `CONFIG_DMR_AES` | See below |
+| 5 | Conventional DMR AES-256 or ARC4 | AES | `CONFIG_DMR_AES` | See below |
 | 14 | TETRA network keys | TETRA | `CONFIG_TETRA` | [tetra.md](tetra.md), Air interface encryption. No channel names it: the radio picks the system by the cell's MCC and MNC |
 
 A conventional AES channel uses the normal DMR frequencies, contact, color code and timeslot. Its base record is receive-only.
 The type 5 system block starts with one identity byte. Provision each traffic key in the traffic-key family with its
-system index, algorithm 0x25, an eight-bit PI key ID in the low byte of the ID field, and exactly 32 key bytes.
-The channel tag parameter block starts with algorithm 0x25 and the PI key ID. Missing keys inhibit PTT. AES applies
+system index, algorithm 0x25 (AES-256) or 0x21 (ARC4), an eight-bit PI key ID in the low byte of the ID field, and exactly 32 key
+bytes (ARC4: 5). Each algorithm has its own key IDs. The channel tag parameter block starts with the algorithm and the
+PI key ID; firmware that doesn't know the algorithm takes the reference as missing. Missing keys inhibit PTT. The key applies
 to voice. The editor keeps them in the system's traffic key table (`aesSystem.traffic`, masked until shown, with
-**Generate** filling a key from `crypto.getRandomValues()`) and omits traffic keys when saving an image without keys. On the radio the AES key row cycles
-through provisioned system number/key ID pairs and None. Save applies the selection.
+**Generate** filling a key from `crypto.getRandomValues()`) and omits traffic keys when saving an image without keys. On the radio the voice key row cycles
+through provisioned system number/key ID pairs (AES keys, then ARC4 ones) and None. Save applies the selection.
 
 A mode claims an id by adding a row to all three in one change, with its spec: the parameter block, the type's
 system block and channel tail, its targets' address format, its traffic keys' algorithm ids and its radio-wide

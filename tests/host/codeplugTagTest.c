@@ -592,6 +592,11 @@ static void test_aes_reference(void)
 	c.aes_ref = 1;
 	CHECK(codeplug_set_channel(10, &c));
 	CHECK(get(10).aes_ref == 1);
+	for (unsigned id = 0; id < 256; id += 255) {	// ARC4 keys have their own IDs
+		c.aes_ref = (uint16_t)(CODEPLUG_AES_REF_ARC4 + id);
+		CHECK(codeplug_set_channel(10, &c));
+		CHECK(get(10).kind == CODEPLUG_KIND_DMR_AES && get(10).aes_ref == CODEPLUG_AES_REF_ARC4 + id);
+	}
 	c.kind = CODEPLUG_KIND_NONE;
 	CHECK(codeplug_set_channel(10, &c));
 	CHECK(get(10).kind == CODEPLUG_KIND_NONE && !get(10).rx_only);

@@ -120,7 +120,7 @@ static void test_capture(void)
 	dmrAesStateInit(&st);
 	CHECK(!dmrAesHasKeys(&st), "empty keyring");
 	CHECK(!dmrAesSetKey(&st, DMR_AES_KEY_SLOTS, DMR_AES_ALG_AES256, 1, key), "bad slot");
-	CHECK(!dmrAesSetKey(&st, 0, 0x21, 1, key), "bad algorithm");
+	CHECK(!dmrAesSetKey(&st, 0, 0x22, 1, key), "bad algorithm");
 	CHECK(dmrAesSetKey(&st, 0, DMR_AES_ALG_AES256, 1, key), "set key");
 	CHECK(dmrAesHasKeys(&st) && dmrAesFindKey(&st, DMR_AES_ALG_AES256, 1) == 0, "find key");
 	CHECK(dmrAesFindKey(&st, DMR_AES_ALG_AES256, 2) == -1, "other key ID");
@@ -287,6 +287,84 @@ static void test_tx_matches_capture(void)
 		same += memcmp(v, air, 27) == 0;
 	}
 	CHECK(same == n_bursts, "%u of %u bursts as captured", same, n_bursts);
+}
+
+// ARC4 (docs/spec/dmr-voice.md 5.2): the frame masks DSD-FME gave for the public RC4-40.wav recording (dmrgo's
+// v2/privacy/testdata/rc4.txt, by way of donttellmeimcute's fork, GPL-3.0). PI header 21 10 0F 531699C4, three superframes
+static const char *const arc4_masks[54] = {
+	"5372CDF4493B00", "2A0723F7F65100", "397D9C66D9A680", "4E86B08BBAA000", "773193A131EA80", "4D1659190FAC80",
+	"1D9F68F2E2AD80", "59F0AB529F1800", "3D861CD358F700", "8DC6C193A13000", "8BFD50FBFD1400", "F4DD5FA1564500",
+	"95CADECF1F1700", "74D7E3B9271180", "B7262149D3BC80", "7E7FB8717C8780", "11E2A173E7F800", "505B50274CFB80",
+	"FD0DE196292400", "7D684641EEF400", "A179A700A16800", "A3549C5EBFF000", "BB28126FBC2400", "8F17A94389DC00",
+	"C9C61EB9607880", "C0990707717500", "959CAEC89AA700", "4E4FBCFFB4DF80", "37B646E0763080", "439CC7767AB380",
+	"DE11FE25593200", "03FA2AE8876E00", "79D6658E062B00", "23B0CB4AF1B800", "2577D18F090880", "F98779BE982380",
+	"A2843841B65B00", "A97AA35EC11200", "1FB98827191600", "3463B3F6C70600", "EFC63F54527880", "06B51A7BCA2400",
+	"D56170E9BAC600", "E12E9AF0A8CB00", "85C74C554FAE80", "1A4A172C88FB80", "7871CB3B55FE80", "8C9433848AE100",
+	"A72AF39CAE0080", "397356F5528B00", "6463589CE15B80", "3BEB2C847B1200", "E8DE82DBB3A000", "40E68B9D862900",
+};
+
+static void test_arc4(void)
+{
+	dmrAesState_t st;
+	uint8_t key[32] = { 0x37, 0x33, 0x74, 0xAB, 0xE8 }, aes[32], clear[27], v[27];
+
+	hex(KEY_A, aes, 32);
+	hex(BCAP1[3], clear, 27);
+	dmrAesStateInit(&st);
+	CHECK(dmrAesSetKey(&st, 0, DMR_AES_ALG_ARC4, 15, key) && dmrAesSetTx(&st, 0), "ARC4 key");
+	CHECK(dmrAesFindKey(&st, DMR_AES_ALG_AES256, 15) == -1, "an AES call's key ID isn't an ARC4 key's");
+	for (unsigned pass = 0; pass < 2; pass++)
+		for (unsigned n = 0; n < 54; n += 3) {
+			struct dmr_crypt_pos pos = { .alg = DMR_AES_ALG_ARC4, .key_id = 15, .mi = 0x531699C4,
+						     .superframe = n / 18, .voice_index = (uint8_t)(n / 3 % 6) };
+			if (pass && n >= 9 && n < 39)
+				continue;	// a gap over a whole superframe
+			memcpy(v, clear, 27);
+			CHECK(dmrAesCallHook(v, &pos, false, &st), "ARC4 hook");
+			for (int f = 0; f < 3; f++) {
+				uint8_t m[7];
+				uint64_t want = 0;
+
+				hex(arc4_masks[n + f], m, 7);
+				for (int i = 0; i < 7; i++)
+					want = want << 8 | m[i];
+				uint64_t got = frame_bits(&v[9 * f]) ^ frame_bits(&clear[9 * f]);
+				CHECK(got == want >> 7, "ARC4 frame %u: %013llX", n + f, (unsigned long long)got);
+			}
+		}
+
+	// Our over, read back; its late-entry words carry the ARC4 LFSR's next MI
+	uint32_t word[3] = { 0 };
+
+	tx_over(&st, 0x531699C4);
+	for (uint8_t i = 0; i < 6; i++) {
+		struct dmr_crypt_pos pos = { .alg = DMR_AES_ALG_ARC4, .key_id = 15, .mi = 0x531699C4, .voice_index = i };
+
+		memcpy(v, clear, 27);
+		CHECK(dmrAesCallHook(v, &pos, true, &st), "ARC4 TX");
+		for (int f = 0; f < 3; f++) {
+			const uint8_t *a = &v[9 * f];
+
+			word[f] = word[f] << 4 | (a[8] & 1u) << 3 | (a[8] >> 4 & 1u) << 2 | (a[7] & 1u) << 1 | (a[7] >> 4 & 1u);
+		}
+		CHECK(dmrAesCallHook(v, &pos, false, &st), "ARC4 RX of it");
+		for (int f = 0; f < 3; f++)	// the late-entry bits are the last four on air: vocoder bits they cost
+			CHECK((frame_bits(&v[9 * f]) >> 25) == (frame_bits(&clear[9 * f]) >> 25), "round trip %u.%d", i, f);
+	}
+	CHECK((word[0] >> 12 << 20 | word[1] >> 12 << 8 | word[2] >> 16) == 0x178D0B9B, "late entry %06X %06X %06X",
+	      (unsigned)word[0], (unsigned)word[1], (unsigned)word[2]);
+
+	// Back to AES in the same slot: nothing of the ARC4 state is taken for a key or an IV
+	dmrAesSetKey(&st, 0, DMR_AES_ALG_AES256, 1, aes);
+	uint64_t quiet = 0;
+	for (unsigned n = 2; n < 20; n++) {
+		struct dmr_crypt_pos pos = { .alg = DMR_AES_ALG_AES256, .key_id = 1, .mi = 0xCD6554E0,
+					     .superframe = n / 6, .voice_index = (uint8_t)(n % 6) };
+		hex(BCAP1[n], v, 27);
+		dmrAesCallHook(v, &pos, false, &st);
+		quiet += (frame_bits(v) >> 44) == 0x1F;
+	}
+	CHECK(quiet == 18, "AES after ARC4: %u", (unsigned)quiet);
 }
 
 // The TX key
@@ -502,6 +580,7 @@ int main(void)
 	test_roundtrip();
 	test_tx_matches_capture();
 	test_tx_late_entry();
+	test_arc4();
 	test_tx_key();
 	test_mi_sequence();
 	if (failures)

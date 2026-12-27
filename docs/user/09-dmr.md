@@ -287,7 +287,7 @@ been checked against another radio yet ([Radio reference](23-radios.md)).
 
 - The radio plays an encrypted call only when it has the matching key. Without the key the call shows as
   "Encrypted: not played".
-- On builds with AES-256 enabled, the radio can play a call when it receives the opening privacy header and has the matching AES key. AES transmissions repeat the message indicator during the call for receivers joining late.
+- On builds with AES-256 and ARC4 enabled, the radio can play a call when it receives the opening privacy header and has the matching key. These transmissions repeat the message indicator during the call for receivers joining late.
 - Text messages and other data follow the key too. With an 8-bit key they are scrambled the same way, and the
   radio reads scrambled data sent with its key. Messages in the **ETSI short** format can't be scrambled, so they
   fail with an 8-bit key: use **ETSI** or **TMS** ([Messages](10-messages-and-signaling.md)). 16-bit basic privacy has no form for data, so with a 16-bit key
@@ -300,15 +300,21 @@ Most countries don't allow encrypted or scrambled messages on amateur frequencie
 [Encryption on amateur frequencies](04-programming.md#encryption-on-amateur-frequencies) before using basic privacy or AES
 there.
 
-For **AES-256 voice**, open **Systems** in the Codeplug Editor, add a **DMR AES-256** system, and name it.
+For **AES-256 voice**, open **Systems** in the Codeplug Editor, add a **DMR AES-256 / ARC4**
+system, and name it.
 Add each traffic key with its on-air PI key ID (0–255). **Generate** fills the key with 64 random hexadecimal
-digits from your browser; use it rather than typing a key, since typed keys tend to be weak. **Show AES keys**
-shows the digits. On the channel, choose **DMR AES-256**, select the system and PI key ID, then write the codeplug
+digits from your browser; use it rather than typing a key, since typed keys tend to be weak. **Show keys**
+shows the digits. On the channel, choose **DMR AES-256 / ARC4**, select the system and PI key ID, then write the codeplug
 to the radio. Both radios must have the same key bytes and ID. The system and channel must both allow transmit.
 
-On the handset, open the DMR channel editor and press **OK** on **AES key** to cycle through the provisioned
-system number/key ID pairs. **None** removes channel AES. Save the channel to keep the choice across restarts.
-A protected channel without its key refuses PTT ("AES key or TX disabled"). Text messages and packet data aren't
+For **ARC4**, the 40-bit encryption Motorola calls Enhanced Privacy, set the key's **Algorithm** to **ARC4** in the same
+table: the key is 10 hexadecimal digits, and the channel lists it as "ARC4" with its key ID. It hasn't been tried on
+air with another radio yet. A 40-bit key is weak by today's standards: use AES-256 when every radio has it. The rest
+of this section applies to both.
+
+On the handset, open the DMR channel editor and press **OK** on **Voice key** to cycle through the provisioned
+system number/key ID pairs. **None** removes the channel's encryption. Save the channel to keep the choice across restarts.
+A protected channel without its key refuses PTT ("No key or TX disabled"). Text messages and packet data aren't
 sent on these channels yet ("Encrypted channels can't send text"), and your GPS position is not sent on them. Radio
 check, call alert and emergency alarms work as on any DMR channel. The editor's image export omits key bytes by
 default. Including keys produces a file that contains the keys.

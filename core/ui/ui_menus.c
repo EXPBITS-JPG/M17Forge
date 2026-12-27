@@ -3333,7 +3333,7 @@ static void chinfo_item(uint16_t i, ui_item_t *it)
 		TRN(LABEL_MODE, "Mode"), TRX(CHAN_LABEL_NAC, "NAC"), TRN(CHAN_LABEL_RATE, "Rate"), TRX(CHAN_LABEL_RX, "RX"), TRX(CHAN_LABEL_TX, "TX"), TRN(LABEL_POWER, "Power"),
 		TRN(WORD_RX_ONLY, "RX only"), TRN(CHAN_LABEL_BANDWIDTH, "Bandwidth"),
 		TRN(CHAN_LABEL_RX_TONE, "RX CTCSS/DCS"), TRN(CHAN_LABEL_TX_TONE, "TX CTCSS/DCS"), TRX(WORD_VOX, "VOX"),
-		TRN(WORD_TONE_BURST, "Tone burst"), TRN(CHAN_AES_KEY, "AES key"), TRN(CHAN_LABEL_COLOR_CODE, "Color code"),
+		TRN(WORD_TONE_BURST, "Tone burst"), TRN(CHAN_AES_KEY, "Voice key"), TRN(CHAN_LABEL_COLOR_CODE, "Color code"),
 		TRN(LABEL_TIMESLOT, "Timeslot"), TRN(CHAN_LABEL_TX_CONTACT, "TX contact"),
 		TRN(CHAN_LABEL_RX_GROUP_LIST, "RX group list"), TRN(CHAN_LABEL_OWN_ID, "Own ID"),
 		TRN(CHAN_LABEL_DIRECT_MODE, "Direct mode"), TRN(CHAN_LABEL_TALK_PERMIT_BEEPS, "Talk permit beeps"),
@@ -3512,8 +3512,9 @@ static void chinfo_item(uint16_t i, ui_item_t *it)
 		if (ch->kind == CODEPLUG_KIND_DMR_AES) {
 			sb_u32(&b, ch->system + 1u, 1);
 			sb_chr(&b, '/');
-			if (ch->aes_ref) sb_u32(&b, ch->aes_ref - 1u, 1);
+			if (ch->aes_ref) sb_u32(&b, (ch->aes_ref - 1u) & 255u, 1);
 			else sb_chr(&b, '?');
+			if (CONFIG_DMR_ARC4 && ch->aes_ref >= CODEPLUG_AES_REF_ARC4) sb_str(&b, " ARC4");
 		} else sb_str(&b, TR(VALUE_NONE, "None"));
 		break;
 #endif

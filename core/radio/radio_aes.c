@@ -51,15 +51,17 @@ bool radio_aes_configure(const channel_t *ch, dmr_call_config_t *cfg)
 
 	codeplug_system_t sys;
 	uint8_t block[CODEPLUG_SYS_HDR], key[DMR_AES_KEY_BYTES];
+	const bool arc4 = CONFIG_DMR_ARC4 && ch->aes_ref >= CODEPLUG_AES_REF_ARC4;
+	const uint8_t alg = arc4 ? DMR_AES_ALG_ARC4 : DMR_AES_ALG_AES256;
 	uint8_t id = (uint8_t)(ch->aes_ref - 1);
 	channel_tx_allowed = false;
 	channel_key_ref = 0;
 	channel_key_system = ch->system;
 	dmrAesSetKey(&channel_keys, 0, 0, 0, NULL);
-	if (ch->aes_ref && ch->aes_ref <= 256 && codeplug_system(ch->system, &sys, block, 0) >= 0 &&
+	if (ch->aes_ref && codeplug_system(ch->system, &sys, block, 0) >= 0 &&
 	    sys.type == CODEPLUG_SYSTYPE_DMR_AES &&
-	    codeplug_traffic_key(ch->system, DMR_AES_ALG_AES256, id, key, sizeof key) == sizeof key) {
-		dmrAesSetKey(&channel_keys, 0, DMR_AES_ALG_AES256, id, key);
+	    codeplug_traffic_key(ch->system, alg, id, key, sizeof key) == (arc4 ? DMR_ARC4_KEY_BYTES : DMR_AES_KEY_BYTES)) {
+		dmrAesSetKey(&channel_keys, 0, alg, id, key);
 		dmrAesSetTx(&channel_keys, 0);
 		channel_key_ref = ch->aes_ref;
 		channel_tx_allowed = (sys.flags & CODEPLUG_SYS_TX) != 0;

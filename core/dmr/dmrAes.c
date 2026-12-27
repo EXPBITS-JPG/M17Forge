@@ -3,10 +3,13 @@
 /*
  * DMR voice encryption with AES-256 (docs/spec/dmr-voice.md 5.1). The AES core (crypto/aes256.c) is written from
  * FIPS-197; the DMRA keystream layout was worked out on the bench from on-air captures (no other implementation's
- * source was used).
+ * source was used). ARC4's key layout, skip and LFSR taps follow donttellmeimcute's RadioFoundry fork (GPL-3.0), checked
+ * with a keystream DSD-FME gave for a public recording (tests/host/dmrAesTest.c).
  */
 
 #include <string.h>
+#include "config.h"
+#include "crypto/rc4.h"
 #include "dmr/dmrAes.h"
 #include "dmr/dmrPrivacy.h"
 #include "dmr/ambe/ambeFec.h"
@@ -14,10 +17,13 @@
 
 // --- The DMRA scheme ---
 
-uint32_t dmrAesMiNext(uint32_t w)
+#define TAPS_AES	0x80200003u
+#define TAPS_ARC4	0x8000000Au
+
+static uint32_t mi_next(uint32_t w, uint32_t taps)
 {
 	for (int i = 0; i < 32; i++) {
-		uint32_t t = w & 0x80200003u;
+		uint32_t t = w & taps;
 
 		t ^= t >> 16;
 		t ^= t >> 8;
@@ -29,20 +35,51 @@ uint32_t dmrAesMiNext(uint32_t w)
 	return w;
 }
 
-void dmrAesIv(uint32_t mi, uint32_t sf, uint8_t iv[16])
+uint32_t dmrAesMiNext(uint32_t w)
+{
+	return mi_next(w, TAPS_AES);
+}
+
+static void put32(uint8_t *p, uint32_t v)
+{
+	p[0] = (uint8_t)(v >> 24);
+	p[1] = (uint8_t)(v >> 16);
+	p[2] = (uint8_t)(v >> 8);
+	p[3] = (uint8_t)v;
+}
+
+static void iv_words(uint32_t mi, uint32_t sf, uint32_t taps, uint8_t iv[16])
 {
 	uint32_t w = mi;
 
 	for (uint32_t n = 0; n < sf; n++)
-		w = dmrAesMiNext(w);
+		w = mi_next(w, taps);
 	for (int k = 0; k < 4; k++) {
-		iv[4 * k] = (uint8_t)(w >> 24);
-		iv[4 * k + 1] = (uint8_t)(w >> 16);
-		iv[4 * k + 2] = (uint8_t)(w >> 8);
-		iv[4 * k + 3] = (uint8_t)w;
-		w = dmrAesMiNext(w);
+		put32(&iv[4 * k], w);
+		w = mi_next(w, taps);
 	}
 }
+
+void dmrAesIv(uint32_t mi, uint32_t sf, uint8_t iv[16])
+{
+	iv_words(mi, sf, TAPS_AES, iv);
+}
+
+// A burst's ARC4 keystream: RC4 keyed with the key and the superframe's word (iv's first), DMR_ARC4_SKIP_BYTES dropped
+#define DMR_ARC4_SKIP_BYTES	256u
+
+#if CONFIG_DMR_ARC4
+static void arc4_keystream(uint8_t s[256], const uint8_t key[DMR_ARC4_KEY_BYTES], const uint8_t *iv, uint8_t voice_index,
+			   uint8_t ks[DMR_AES_BURST_KS_BYTES])
+{
+	uint8_t k[DMR_ARC4_KEY_BYTES + 4];
+
+	memcpy(k, key, DMR_ARC4_KEY_BYTES);
+	memcpy(&k[DMR_ARC4_KEY_BYTES], iv, 4);
+	rc4Keystream(s, k, sizeof k, DMR_ARC4_SKIP_BYTES + (unsigned)voice_index * DMR_AES_BURST_KS_BYTES, ks,
+		     DMR_AES_BURST_KS_BYTES);
+}
+#endif
 
 void dmrAesBurstKeystream(const aes256_ctx_t *ctx, const uint8_t iv[16], uint8_t voice_index,
 			  uint8_t ks[DMR_AES_BURST_KS_BYTES])
@@ -144,14 +181,6 @@ static void use_key(dmrAesState_t *st, int8_t slot)
 		aes256Init(&st->aes, st->keys[slot].key);
 		st->aes_slot = slot;
 	}
-}
-
-static void put32(uint8_t *p, uint32_t v)
-{
-	p[0] = (uint8_t)(v >> 24);
-	p[1] = (uint8_t)(v >> 16);
-	p[2] = (uint8_t)(v >> 8);
-	p[3] = (uint8_t)v;
 }
 
 void dmrAesWipe(void *p, unsigned n)
@@ -270,7 +299,7 @@ void dmrAesClearKeys(dmrAesState_t *st)
 
 bool dmrAesSetKey(dmrAesState_t *st, uint8_t slot, uint8_t alg, uint8_t key_id, const uint8_t key[DMR_AES_KEY_BYTES])
 {
-	if (slot >= DMR_AES_KEY_SLOTS || (alg != 0 && alg != DMR_AES_ALG_AES256) || (alg != 0 && key == NULL))
+	if (slot >= DMR_AES_KEY_SLOTS || (alg != 0 && alg != DMR_AES_ALG_AES256 && !(CONFIG_DMR_ARC4 && alg == DMR_AES_ALG_ARC4)) || (alg != 0 && key == NULL))
 		return false;
 
 	dmrAesKey_t *k = &st->keys[slot];
@@ -279,12 +308,11 @@ bool dmrAesSetKey(dmrAesState_t *st, uint8_t slot, uint8_t alg, uint8_t key_id, 
 	if (alg != 0) {
 		k->alg = alg;
 		k->key_id = key_id;
-		memcpy(k->key, key, DMR_AES_KEY_BYTES);
+		memcpy(k->key, key, CONFIG_DMR_ARC4 && alg == DMR_AES_ALG_ARC4 ? DMR_ARC4_KEY_BYTES : DMR_AES_KEY_BYTES);
 	}
-	if (st->aes_slot == (int8_t)slot) {
-		st->aes_slot = -1;
-		dmrAesWipe(&st->aes, sizeof(st->aes));
-	}
+	st->iv_valid = false;	// its words go by the algorithm
+	st->aes_slot = -1;
+	dmrAesWipe(st->rc4, sizeof(st->rc4));	// and the expanded key: the same memory
 	if (st->tx_slot == (int8_t)slot && k->alg == 0)
 		st->tx_slot = -1;
 	return true;
@@ -326,21 +354,19 @@ bool dmrAesCallHook(uint8_t ambe27[27], const struct dmr_crypt_pos *pos, bool tx
 		if (pos->superframe + 1u > q->tx_used)
 			q->tx_used = pos->superframe + 1u;	// used from its first burst: a cut-short one counts
 	}
-	use_key(st, slot);
+	const bool arc4 = CONFIG_DMR_ARC4 && pos->alg == DMR_AES_ALG_ARC4;
+	const uint32_t taps = arc4 ? TAPS_ARC4 : TAPS_AES;
+
 	if (!st->iv_valid || st->iv_mi != pos->mi || st->iv_sf != pos->superframe) {
 		// The next superframe's IV is this one's shifted by a word: only the LFSR steps since are run
 		if (st->iv_valid && st->iv_mi == pos->mi && pos->superframe == st->iv_sf + 1) {
 			uint32_t w = ((uint32_t)st->iv[12] << 24) | ((uint32_t)st->iv[13] << 16) | ((uint32_t)st->iv[14] << 8) |
 				     st->iv[15];
 
-			w = dmrAesMiNext(w);
 			memmove(st->iv, &st->iv[4], 12);
-			st->iv[12] = (uint8_t)(w >> 24);
-			st->iv[13] = (uint8_t)(w >> 16);
-			st->iv[14] = (uint8_t)(w >> 8);
-			st->iv[15] = (uint8_t)w;
+			put32(&st->iv[12], mi_next(w, taps));
 		} else {
-			dmrAesIv(pos->mi, pos->superframe, st->iv);
+			iv_words(pos->mi, pos->superframe, taps, st->iv);
 		}
 		st->iv_mi = pos->mi;
 		st->iv_sf = pos->superframe;
@@ -349,7 +375,16 @@ bool dmrAesCallHook(uint8_t ambe27[27], const struct dmr_crypt_pos *pos, bool tx
 
 	uint8_t ks[DMR_AES_BURST_KS_BYTES];
 
-	dmrAesBurstKeystream(&st->aes, st->iv, pos->voice_index, ks);
+#if CONFIG_DMR_ARC4
+	if (arc4) {
+		st->aes_slot = -1;	// its state takes the expanded key's place
+		arc4_keystream(st->rc4, st->keys[slot].key, st->iv, pos->voice_index, ks);
+	} else
+#endif
+	{
+		use_key(st, slot);
+		dmrAesBurstKeystream(&st->aes, st->iv, pos->voice_index, ks);
+	}
 	dmrAesApplyBurst(ks, ambe27, !tx);
 	if (tx)
 		txLateEntry(ambe27, st->iv, pos->voice_index);

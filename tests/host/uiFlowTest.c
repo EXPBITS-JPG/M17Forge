@@ -489,17 +489,17 @@ static const flow_t flows[] = {
 #if CONFIG_CHANNEL_EDIT && CONFIG_DMR_AES
 	// The AES key row (dmr-voice.md 5.1): shown on a DMR channel once the codeplug holds AES keys; OK steps through
 	// them (system / key ID) and None, Save keeps the choice
-	{ "AES key row: hidden without keys", "", "ok 5 ok", "screen=channel hides=AES_key", 3, false },
+	{ "AES key row: hidden without keys", "", "ok 5 ok", "screen=channel hides=Voice_key", 3, false },
 	{ "AES key row: none set", "aeskeys", "ok 5 ok down down down down down down down",
-	  "screen=channel focus=AES_key shows=None", 10, false },
+	  "screen=channel focus=Voice_key shows=None", 10, false },
 	{ "AES key row: steps the keys", "aeskeys ok 5 ok down down down down down down down", "ok",
-	  "focus=AES_key shows=3/0", 1, false },
+	  "focus=Voice_key shows=3/0", 1, false },
 	{ "AES key row: the next key", "aeskeys ok 5 ok down down down down down down down", "ok ok",
-	  "focus=AES_key shows=3/7", 2, false },
+	  "focus=Voice_key shows=3/7", 2, false },
 	{ "AES key row: back to none", "aeskeys ok 5 ok down down down down down down down", "ok ok ok",
-	  "focus=AES_key shows=None", 3, false },
+	  "focus=Voice_key shows=None", 3, false },
 	{ "AES key row: saved with the channel", "aeskeys ok 5 ok down down down down down down down ok", "long:ok",
-	  "writes=1 toast=Saved_channel_3 focus=AES_key shows=3/0", 1, true },
+	  "writes=1 toast=Saved_channel_3 focus=Voice_key shows=3/0", 1, true },
 #endif
 #if CONFIG_CHANNEL_EDIT
 	// A channel saved from P25 (New from current): P25 and its NAC, no FM or DMR-only rows, talkaround automatic
@@ -651,7 +651,7 @@ static const flow_t flows[] = {
 	{ "8 radio check last caller", CALLER, "ctx 4", "checks=1", 2, false },
 	{ "8 radio check by name", "", "5 6 3 ctx 4", "checks=1", 5, false },
 	// A channel that can't send data says why instead of sending; an encrypted one holds back text only
-	{ "8 radio check refused says why", "datadeny:aes_key " CALLER, "ctx 4", "checks=0 toast=AES_key_or_TX_disabled",
+	{ "8 radio check refused says why", "datadeny:aes_key " CALLER, "ctx 4", "checks=0 toast=No_key_or_TX_disabled",
 	  2, false },
 	{ "8 radio check goes on an encrypted channel", "datadeny:none,data_encrypted " CALLER, "ctx 4", "checks=1", 2,
 	  false },

@@ -2929,8 +2929,8 @@ msgstr "Tonalité d'appel"
 
 #: core/ui/ui_menus.c
 msgctxt "CHAN_AES_KEY"
-msgid "AES key"
-msgstr "Clé AES"
+msgid "Voice key"
+msgstr "Clé voix"
 
 #: core/ui/ui_menus.c core/ui/ui_tetra.c
 msgctxt "CHAN_LABEL_COLOR_CODE"
@@ -6114,8 +6114,8 @@ msgstr "Freq TX non déf."
 
 #: core/ui/ui_screens.c
 msgctxt "WHY_AES_KEY"
-msgid "AES key or TX disabled"
-msgstr "Clé AES ou TX désactivé"
+msgid "No key or TX disabled"
+msgstr "Clé ou TX désactivé"
 
 #: core/ui/ui_screens.c
 msgctxt "WHY_AES_WAIT"

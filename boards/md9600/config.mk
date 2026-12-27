@@ -87,3 +87,5 @@ CONFIG_POWER_PIN ?= $(if $(VARIANT),y,n)
 CONFIG_YSF ?= y
 CONFIG_DMR_IP_GATEWAY ?= n
 CONFIG_USB_NETWORK ?= n
+# ARC4 voice keys: in the release profiles only, for the same reason
+CONFIG_DMR_ARC4 ?= $(if $(VARIANT),$(if $(filter n,$(CONFIG_DMR_AES)),n,y),n)

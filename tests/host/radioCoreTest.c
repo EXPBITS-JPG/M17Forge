@@ -4136,6 +4136,28 @@ static void test_dmr_voice_features(void)
 	req(RREQ_PTT, 1);
 	CHECK(sm.view.tx_deny == TXDENY_AES_KEY && sim.air_count == first);
 	req(RREQ_PTT, 0);
+	// ARC4 on the channel: the AES key of the same ID doesn't serve, a 5-byte one of its own does
+	const uint8_t arc4[CODEPLUG_TRAFFIC_HDR + 5] = { 2, 0x21, 0, 0, 0, 0x37, 0x33, 0x74, 0xAB, 0xE8 };
+	kv_t3_set(CODEPLUG_KEY_TRAFFIC, traffic, sizeof traffic);
+	tag[5] = 0x21;
+	kv_t3_set(CODEPLUG_KEY_CH_TAG + 3, tag, sizeof tag);
+	reload_channel();
+	run(50);
+	first = sim.air_count;
+	req(RREQ_PTT, 1);
+	CHECK(sm.view.tx_deny == TXDENY_AES_KEY && sim.air_count == first);
+	req(RREQ_PTT, 0);
+	kv_t3_set(CODEPLUG_KEY_TRAFFIC + 1, arc4, sizeof arc4);
+	reload_channel();
+	run(50);
+	first = sim.air_count;
+	tx_once();
+	air_lc(first, &l);
+	pi = false;
+	for (unsigned i = first; i < sim.air_count; i++)
+		if (sim.air[i].kind == DMR_BURST_PI_HEADER)
+			pi = sim.air[i].payload[0] == 0x21 && sim.air[i].payload[2] == 0;
+	CHECK(pi && l.fid == 0x10 && l.svc == DMR_SVC_PRIVACY);
 	kv_t3_clear();
 	chans[4].rx_only = false;
 	reload_channel();

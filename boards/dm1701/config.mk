@@ -71,3 +71,5 @@ CONFIG_SATELLITE_TLE ?= $(if $(VARIANT),$(if $(filter n,$(CONFIG_DEBUGLINK)),n,y
 CONFIG_PANORAMA ?= $(if $(VARIANT),y,n)
 # SSTV's picture needs a 16 KB block of RAM the hamdv profile has no room for
 CONFIG_SSTV ?= $(if $(filter scanner,$(VARIANT)),$(CONFIG_APRS_RX),n)
+# ARC4 voice keys: in the release profiles only, for the same reason
+CONFIG_DMR_ARC4 ?= $(if $(VARIANT),$(if $(filter n,$(CONFIG_DMR_AES)),n,y),n)

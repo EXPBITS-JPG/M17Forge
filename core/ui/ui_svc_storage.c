@@ -871,19 +871,21 @@ static void save_channel_job(void *ctx);
 #if CONFIG_DMR_AES && CONFIG_CHANNEL_EDIT
 void ui_svc_next_aes_key(channel_t *c)
 {
-	// Step through system/PI key ID in numeric order. Read only the public record headers.
-	uint32_t current = c->kind == CODEPLUG_KIND_DMR_AES ? (uint32_t)c->system * 256 + c->aes_ref : 0;
-	uint32_t best = 0x10000u;
+	enum { NO_KEY = 0x20000 };
+	// Step through system, algorithm (AES, ARC4) and PI key ID in numeric order. Read only the public record headers.
+	uint32_t current = c->kind == CODEPLUG_KIND_DMR_AES ? (uint32_t)c->system * 512 + c->aes_ref : 0;
+	uint32_t best = NO_KEY;
 	codeplug_kv_cursor_t cursor;
 	uint8_t hdr[CODEPLUG_TRAFFIC_HDR];
 	uint16_t record;
 	int len;
 	codeplug_kv_begin(&cursor, CODEPLUG_KEY_TRAFFIC, CODEPLUG_KEY_TRAFFIC + 1023);
 	while ((len = codeplug_kv_next(&cursor, &record, hdr, sizeof hdr)) >= 0) {
-		if (len != CODEPLUG_TRAFFIC_HDR + DMR_AES_KEY_BYTES || hdr[0] == CODEPLUG_SYSTEM_NONE ||
-		    hdr[1] != DMR_AES_ALG_AES256 || hdr[3] != 0)
+		bool arc4 = CONFIG_DMR_ARC4 && hdr[1] == DMR_AES_ALG_ARC4;
+		if (len != (int)(CODEPLUG_TRAFFIC_HDR + (arc4 ? DMR_ARC4_KEY_BYTES : DMR_AES_KEY_BYTES)) ||
+		    hdr[0] == CODEPLUG_SYSTEM_NONE || (!arc4 && hdr[1] != DMR_AES_ALG_AES256) || hdr[3] != 0)
 			continue;
-		uint32_t rank = (uint32_t)hdr[0] * 256 + hdr[2] + 1;
+		uint32_t rank = (uint32_t)hdr[0] * 512 + (arc4 ? CODEPLUG_AES_REF_ARC4 : 1u) + hdr[2];
 		if (rank > current && rank < best) {
 			codeplug_system_t sys;
 			uint8_t block[CODEPLUG_SYS_HDR];
@@ -891,9 +893,9 @@ void ui_svc_next_aes_key(channel_t *c)
 				best = rank;
 		}
 	}
-	c->kind = best == 0x10000u ? CODEPLUG_KIND_NONE : CODEPLUG_KIND_DMR_AES;
-	c->system = best == 0x10000u ? CODEPLUG_SYSTEM_NONE : (uint8_t)((best - 1) >> 8);
-	c->aes_ref = best == 0x10000u ? 0 : (uint16_t)(1u + ((best - 1) & 255));
+	c->kind = best == NO_KEY ? CODEPLUG_KIND_NONE : CODEPLUG_KIND_DMR_AES;
+	c->system = best == NO_KEY ? CODEPLUG_SYSTEM_NONE : (uint8_t)((best - 1) >> 9);
+	c->aes_ref = best == NO_KEY ? 0 : (uint16_t)(1u + ((best - 1) & 511));
 }
 #endif
 

@@ -288,7 +288,9 @@ header after the voice LC headers, and every voice burst encrypted from burst A 
 hook, no key, no MI) with `DMR_TX_ERR_CRYPT`, and never sends it in the clear. If the key goes away during an over,
 its voice goes out as silence.
 
-Burst F's field is written by the modem driver (`hal_dmr_modem_t.set_burst_f`, before `tx_begin`). TX to a receiver
+Burst F's field is written by the modem driver (`hal_dmr_modem_t.set_burst_f`, before `tx_begin`), and with it the
+HR_C7000 driver sets the PI bit in the EMB of the over's bursts: donttellmeimcute's fork reports MOTOTRBO radios that played only
+the start of an over without it (its issue 193), and playing it with it. TX to a receiver
 of another make needs it: without it such a receiver played the first superframe and then noise, and through a
 repeater the over played garbled. Between two radios running this firmware it isn't needed, since our RX counts from
 the PI header. Which modems have it: [feature-matrix.md](../feature-matrix.md) (the HR_C6000 is #864).
@@ -333,6 +335,26 @@ repeat keystream under the same key. Change the key in those cases or if unsure 
 - A TX underrun makes the modem driver send a clear silence burst, as for clear calls. In an encrypted over the
   receiver decrypts it to 60 ms of noise, and its late-entry bits are wrong.
 - The AES core's S-box lookups are table reads indexed by secret data: it is not hardened against timing.
+
+### 5.2 ARC4 (Motorola Enhanced Privacy)
+
+Algorithm ID 0x21 on the same channels, keys and signaling as 5.1 (`dmrAesCallHook`), with a 40-bit key. The layout
+follows donttellmeimcute's RadioFoundry fork (GPL-3.0); `tests/host/dmrAesTest.c` checks it against the keystream DSD-FME
+gave for a public recording. Not yet tried on air with this firmware.
+
+| Part | Differs from 5.1 |
+|---|---|
+| PI header, burst F | algorithm ID 0x21; the low 3 bits in burst F are 1 |
+| MI words | LFSR feedback from bits 31, 3 and 1 (0 = the least significant) |
+| Keystream | RC4 keyed with the 5 key octets and the superframe's word w(s), most significant octet first; the first 256 octets are not used, then 7 per frame as in 5.1. RC4 starts again each superframe |
+
+Some radios are said to send the algorithm ID as 0x01; that isn't taken, since other makers use 0x01 for schemes of
+their own and the PI header's octet 1 isn't interpreted here.
+
+The over's first MI comes from the same reserved sequence (5.1.1), so no two overs start with the same one. The words
+inside an over follow ARC4's own LFSR, whose cycles are short (at most 32,767 superframes), so a superframe of one over
+can meet one of another by chance. A 40-bit key can be found by trying them all: ARC4 is there to talk to radios that
+have nothing better, AES-256 is the one to choose.
 
 The HR_C6000 reports the EMB PI bit unreliably for voice, so its driver clears it (`modem-hrc6000.md`); on that modem
 privacy is recognized from the service options and PI headers only.
