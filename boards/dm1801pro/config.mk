@@ -11,6 +11,9 @@ CONFIG_VIBRATE ?= y
 # 128x64 monochrome: no room for the large font, and no colors to set
 CONFIG_FONT_XL ?= n
 CONFIG_UI_COLOR ?= n
+# Portuguese (off by default, about 24 KB) stays out of the maximal build: with it that build overflows the flash
+MAXIMAL_SKIP := LANG_PT LANG_DEFAULT_PT
+
 # What the radio's hardware can't do, one switch per line with the reason (tools/boards.py checks there is one;
 # docs/build-config.md, "Unsupported, not written, unconfirmed"): ci's maximal configuration leaves these off. USB
 # and USB_NETWORK are in the platform's list.

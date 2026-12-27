@@ -68,6 +68,9 @@ CONFIG_AM_RX ?= n
 CONFIG_VOX ?= n
 # 160x128 like the other 160x128 radios, which build without the large font
 CONFIG_FONT_XL ?= n
+# Portuguese (off by default, about 24 KB) stays out of the maximal build: with it that build overflows the flash
+MAXIMAL_SKIP := LANG_PT LANG_DEFAULT_PT
+
 # What the radio's hardware can't do, one switch per line with the reason (tools/boards.py checks there is one;
 # docs/build-config.md, "Unsupported, not written, unconfirmed"): ci's maximal configuration leaves these off. USB
 # and USB_NETWORK are in the platform's list.

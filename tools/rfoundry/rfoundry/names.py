@@ -8,7 +8,8 @@ use it without loading the generated registry.
 options: [(name, [value, ...])], each option's default value first (board.mk <NAME>_VALUES). chosen: {name: value}
 for any of them; the others take their default. variant: a release variant (config/variants/<name>.mk), None or
 "full" for the full build, or VARIANT (the text "{variant}"), which stays in the name as a placeholder for "" or
-"-<variant>" (tools/boards.py json --for build).
+"-<variant>" (tools/boards.py json --for build). lang: the language of an image built with UI_LANG=<code>, when it is not
+the board's own (config.mk BOARD_UI_LANG); it ends the names ("-es").
 """
 
 VARIANT = "{variant}"
@@ -36,15 +37,19 @@ def _variant(variant):
     return "-" + variant if variant and variant != "full" else ""
 
 
-def build_dir(board_id, options, chosen, variant=None):
-    """make's build directory, from the source tree: build/<board>[-<variant>][-<value>...]."""
-    return "build/" + board_id + _variant(variant) + suffix(options, chosen)
+def _lang(lang):
+    return "-" + lang if lang else ""
 
 
-def build_image(board_id, options, chosen, variant=None, first_stage=False):
+def build_dir(board_id, options, chosen, variant=None, lang=None):
+    """make's build directory, from the source tree: build/<board>[-<variant>][-<value>...][-<lang>]."""
+    return "build/" + board_id + _variant(variant) + suffix(options, chosen) + _lang(lang)
+
+
+def build_image(board_id, options, chosen, variant=None, first_stage=False, lang=None):
     """The image make writes and a release carries: rfoundry_<image id>.bin in the build directory, or
     rfoundry_<image id>_install.bin (the first stage and the application) on a board with a first stage."""
-    return "%s/rfoundry_%s%s.bin" % (build_dir(board_id, options, chosen, variant), image_id(board_id, options, chosen),
+    return "%s/rfoundry_%s%s.bin" % (build_dir(board_id, options, chosen, variant, lang), image_id(board_id, options, chosen) + _lang(lang),
                                 "_install" if first_stage else "")
 
 
@@ -53,6 +58,6 @@ def release_name(name_id, version, ext="bin"):
     return "rfoundry-%s-%s.%s" % (name_id, version, ext)
 
 
-def release_id(board_id, options, chosen, variant=None):
-    """The name id of a build's release files: rfoundry-<board>[-<variant>][-<value>...]-<version>.bin."""
-    return board_id + _variant(variant) + suffix(options, chosen)
+def release_id(board_id, options, chosen, variant=None, lang=None):
+    """The name id of a build's release files: rfoundry-<board>[-<variant>][-<value>...][-<lang>]-<version>.bin."""
+    return board_id + _variant(variant) + suffix(options, chosen) + _lang(lang)

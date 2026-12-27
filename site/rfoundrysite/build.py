@@ -211,9 +211,9 @@ class Site:
 		for m, img in self.releases:
 			out.append({"board": m["board"], "variant": m.get("variant", "full"), "version": m["version"],
 				    "git": m.get("git"), "git_time": m.get("git_time") or self.commit_time(m.get("git_full")),
-				    "features": m.get("features", ""), "off": m.get("off"),
-				    "image": "firmware/%s/%s" % (m["board"], m["image"]["file"]),
-				    "manifest": "firmware/%s/%s" % (m["board"], os.path.basename(img)[:-4] + ".json"),
+				    "features": m.get("features", ""), "off": m.get("off"), "language": m.get("language"),
+				    "image": img and "firmware/%s/%s" % (m["board"], m["image"]["file"]),
+				    "manifest": img and "firmware/%s/%s" % (m["board"], os.path.basename(img)[:-4] + ".json"),
 				    "size": m["image"]["size"], "sha256": m["image"]["sha256"]})
 		return out
 
@@ -471,7 +471,8 @@ class Site:
 						fh.write(text)
 
 	def copy_firmware(self):
-		for m, img in self.releases:
+		here = [(m, img) for m, img in self.releases if img]
+		for m, img in here:
 			d = os.path.join(self.out, "firmware", m["board"])
 			os.makedirs(d, exist_ok=True)
 			shutil.copy2(img, d)
@@ -482,7 +483,7 @@ class Site:
 				if hashlib.sha256(f.read()).hexdigest() != m["image"]["sha256"]:
 					raise repo.SourceError("%s doesn't match its manifest" % img)
 		if self.releases:
-			self.log("firmware: %d image(s) from %s" % (len(self.releases), self.firmware))
+			self.log("firmware: %d image(s) and %d manifest(s) from %s" % (len(here), len(self.releases), self.firmware))
 
 	def docs_assets(self, lang):
 		n = self.docs.copy_assets(os.path.join(self.out, self.i18n.prefix(lang)))

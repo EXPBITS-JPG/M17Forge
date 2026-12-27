@@ -45,6 +45,8 @@ that runs RadioFoundry already: [Updating RadioFoundry](#updating-radiofoundry))
    the language the radio starts in, preset to the page's language when the build has it. Picking a language the
    build leaves out adds it to the build. You can change it on the radio later. A build too big for the radio says
    by how much: turn some features off in **Custom**, or pick a smaller build, and build again.
+   Where the page lists ready-made images with one language each, **Radio language** picks which one is installed: to
+   change it later, install the image of the other language. Channels and settings stay.
 3. **Current firmware.** Say what the radio runs now:
 
    | Choice | When |

@@ -100,6 +100,9 @@ flags and collects the `TR_<KEY>` names left in the output (a `.tr` file beside 
 | Key numbers (`tr_keys.h`) | Every key in the source: a key has the same number in every build |
 | Text in the tables | The keys this build compiles. Any other key costs 1 byte per table (its empty string) |
 
+An image of one language (`make UI_LANG=es`) has no tables: `tools/i18n.py --text es` writes `tr_text.h`, a macro with the
+translation of each key, and the mark becomes that text at compile time, as the English does in a build without languages.
+
 The host tests and the simulator build the full tables (`--gen` without `--used`). The catalogs and `--sync`/`--check`
 read the whole source as before: a translator translates every string, built in or not.
 
@@ -127,7 +130,8 @@ read the whole source as before: a translator translates every string, built in 
    Language.
 
 A new language is off by default. It is turned on by default only when it is widely used and the radios have the
-flash for it ([build-config.md](../build-config.md)): Spanish is, Italian isn't. A language that is off is still listed on the
+flash for it ([build-config.md](../build-config.md)): Spanish is, Italian isn't. A board short of flash builds one language an image (`BOARD_UI_LANG`), and a
+catalog there is one more image of the release. A language that is off is still listed on the
 radio, dimmed, and the web flasher offers to turn it on for a visitor whose browser asks for it. The web flasher also
 asks which language the radio starts in (preset to the page's when the build has it) and sets
 `CONFIG_LANG_DEFAULT_<CODE>` from it. A language picked there is built in: its `CONFIG_LANG_<CODE>` goes on with it.

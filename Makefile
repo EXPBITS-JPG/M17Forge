@@ -77,6 +77,8 @@ $(foreach o,$(BUILD_OPTIONS),$(if $(filter $($(o)),$($(o)_VALUES)),,$(error $(o)
 OPTION_SUFFIX := $(subst $() ,,$(foreach o,$(BUILD_OPTIONS),$(if $(filter-out $(firstword $($(o)_VALUES)),$($(o))),-$($(o)))))
 OPTION_DEFS := $(foreach o,$(BUILD_OPTIONS),$(foreach x,$($(o)_VALUES),-DRFOUNDRY_$(call upper,$(o)_$(x))=$(if $(filter $(x),$($(o))),1,0)))
 MCU_DEFS += $(OPTION_DEFS)
+# An image of one language (config/features.mk UI_LANG)
+MCU_DEFS += -DCONFIG_LANG_ONLY=$(if $(LANG_ONLY),1,0)
 # Hardware options (hal/hal_hwopt.h): a board that has some says BOARD_HWOPTS := y in its board.mk. The others build
 # none of the code that lists, asks for and stores them
 # Hardware traits (hal/hal_traits.h): BOARD_<TRAIT> := y in a board.mk. The other boards' images carry no code for it
@@ -95,8 +97,10 @@ MCU_DEFS += -DAPRS_TOCALL_ID='"$(APRS_TOCALL_ID)"'
 AFSK_RATE_MAX ?= 9600
 MCU_DEFS += -DAFSK_RATE_MAX=$(AFSK_RATE_MAX)u
 
-BUILD := build/$(BOARD)$(if $(VARIANT),-$(VARIANT))$(OPTION_SUFFIX)
-TARGET := $(BUILD)/rfoundry_$(BOARD)$(OPTION_SUFFIX)
+# An image of a language other than the board's own (BOARD_UI_LANG) carries the code in its names (build/dm32-es)
+LANG_SUFFIX := $(if $(filter-out $(BOARD_UI_LANG),$(UI_LANG)),-$(UI_LANG))
+BUILD := build/$(BOARD)$(if $(VARIANT),-$(VARIANT))$(OPTION_SUFFIX)$(LANG_SUFFIX)
+TARGET := $(BUILD)/rfoundry_$(BOARD)$(OPTION_SUFFIX)$(LANG_SUFFIX)
 
 CORE_DIRS := core/app core/radio core/ui core/input core/codeplug core/settings core/storage core/dsp
 ifeq ($(CONFIG_DMR),y)
@@ -423,12 +427,12 @@ APPS_TR_SRC := $(if $(filter y,$(CONFIG_APPS)),apps/weather.c apps/ais.c apps/ds
 # The text keys each source compiles in this configuration (tools/i18n.py --used): the language tables hold only those
 # keys' strings, so a switch that is off leaves its text out. i18n.c includes the tables, so it is not scanned
 # (tools/i18n.py keeps marks out of it). A build without a language has no tables to fill
-TR_USED := $(if $(strip $(foreach f,$(filter LANG_%,$(FEATURES)),$(call feature_on,$(f)))),\
+TR_USED := $(if $(and $(strip $(foreach f,$(filter LANG_%,$(FEATURES)),$(call feature_on,$(f)))),$(if $(LANG_ONLY),,x)),\
 	$(patsubst %.c,$(BUILD)/%.tr,$(sort $(filter-out core/ui/i18n.c,$(APP_SRC) $(APPS_TR_SRC)))))
 
 # No built-in suffix rules (the .S -> .s rule deletes sources on case-insensitive file systems, gotchas 13.3)
 .SUFFIXES:
-.PHONY: all codec clean size stack-check test print-config print-cc print-unsupported print-not-written print-required print-maximal-skip print-maximal-vars
+.PHONY: all codec clean size stack-check test print-config print-cc print-unsupported print-not-written print-required print-maximal-skip print-maximal-vars print-ui-lang
 all: $(REGISTRY_JSON) $(TARGET).bin $(if $(BOOT_STAGE),$(TARGET)_install.bin) codec
 
 # The codec: merged into $(TARGET)_codec.bin when the radio's stock firmware is in codecs/ (codecs/README.md)
@@ -458,7 +462,7 @@ VERSION_OBJ := $(patsubst %.c,$(BUILD)/%.o,$(shell grep -lE 'RFOUNDRY_(GIT|RELEA
 # Their text-key scans (TR_USED) take the same extra defines: a mark under #ifdef RFOUNDRY_RELEASE counts
 VERSION_TR := $(filter $(VERSION_OBJ:.o=.tr),$(TR_USED))
 BUILD_INFO_TR := $(filter $(BUILD)/core/hostlink/build_info.tr,$(TR_USED))
-ifeq ($(filter clean test print-config print-cc print-unsupported print-not-written print-required print-maximal-skip print-maximal-vars \
+ifeq ($(filter clean test print-config print-cc print-unsupported print-not-written print-required print-maximal-skip print-maximal-vars print-ui-lang \
 	print-vars,$(MAKECMDGOALS)),)
 $(shell mkdir -p $(BUILD); echo '$(CFLAGS_APP) $(CFLAGS_3P) $(LDFLAGS)' | cmp -s - $(BUILD)/flags || \
 	{ echo '$(CFLAGS_APP) $(CFLAGS_3P) $(LDFLAGS)' > $(BUILD)/flags; \
@@ -488,6 +492,11 @@ $(shell python3 tools/gen_about.py MAINTAINERS platform/$(PLATFORM)/THIRD_PARTY 
 # language tables come after the compile (below)
 ifneq ($(filter i18n-failed,$(shell python3 tools/i18n.py --keys $(BUILD)/gen || echo i18n-failed)),)
 $(error tools/i18n.py --keys failed (above))
+endif
+ifneq ($(LANG_ONLY),)
+ifneq ($(filter i18n-failed,$(shell python3 tools/i18n.py --text $(shell echo $(LANGS_ON) | tr A-Z a-z) $(BUILD)/gen || echo i18n-failed)),)
+$(error tools/i18n.py --text failed (above))
+endif
 endif
 # The HTTP status server's static files (core/net/http_assets/*, tools/gen_http_assets.py): a table in the gen
 # directory, gzip compressed with CONFIG_NET_HTTP_GZIP; http.o is rebuilt when it changed
@@ -646,6 +655,8 @@ stack-check: $(TARGET).elf
 		$(STACK_CHECK_ARGS)
 
 # For tools/ci.sh: the resolved feature switches (NAME=y|n, one per line) and the compiler this board uses
+print-ui-lang:
+	@echo '$(UI_LANG)'
 print-config:
 	@$(foreach f,$(FEATURES),echo '$(f)=$(CONFIG_$(f))';)
 print-cc:

@@ -91,9 +91,12 @@ CONFIG_DIAG ?= n
 CONFIG_BACKLIGHT_TEST ?= n
 CONFIG_HOTSPOT_SPLIT ?= n
 
+# One language in the image, English unless UI_LANG=<code> says another: the flash has no room for two beside the voice
+# modes (docs/build-config.md)
+BOARD_UI_LANG := en
 # Left out of tools/ci.sh's maximal configuration: with D-STAR and YSF (M17Forge) every switch on overflowed the app
 # region by 25 KB; Chinese and its glyph table, Italian and French are off by default and give that room back
-MAXIMAL_SKIP := LANG_ZH LANG_DEFAULT_ZH CJK_GLYPHS LANG_IT LANG_DEFAULT_IT LANG_FR LANG_DEFAULT_FR
+MAXIMAL_SKIP := LANG_ZH LANG_DEFAULT_ZH CJK_GLYPHS LANG_IT LANG_DEFAULT_IT LANG_FR LANG_DEFAULT_FR LANG_PT LANG_DEFAULT_PT
 
 # Bench knobs, both on the classic RF section: DM32_DMR_AF_RX_GAIN (radio_dm32.c: the modem's AF receive gain, RF_MODE
 # bits 23:16, 0-255) and DM32_DMR_AF_LEVEL (the FD6818's AF level into the modem in DMR, 0x48 bits 3:0, 0-15; the

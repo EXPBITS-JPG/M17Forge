@@ -44,6 +44,23 @@ export function suggestPack(features, languages, sel, dismissed = new Set()) {
 	return null;
 }
 
+// The languages a radio's release images come in (releases.json language: an image with one language, picked before it is
+// installed), English first; empty when there is nothing to pick (one image for every language, or only one)
+export function releaseLanguages(rels) {
+	const codes = [...new Set(rels.map((r) => r.language).filter(Boolean))].sort((a, b) => (b === "en") - (a === "en") || a.localeCompare(b));
+	return codes.length > 1 ? codes : [];
+}
+
+// The one to preset: the radio's own when it runs an image of one language (its git is such a release's) or starts in a
+// language other than English, else the first the browser asks for that there is an image in, else English.
+// radio: what it says of its firmware ({git, start}), or null; all: every release of the radio
+export function presetLanguage(rels, languages, radio = null, all = rels) {
+	const codes = releaseLanguages(rels), start = radio?.start;
+	if (!codes.length) return null;
+	if (codes.includes(start) && (start !== "en" || all.some((r) => r.language && r.git && r.git === radio.git))) return start;
+	return browserCodes(languages).find((c) => codes.includes(c)) || (codes.includes("en") ? "en" : codes[0]);
+}
+
 // When each start-language switch came into the tree: its merge on main, Unix seconds. A radio's off= names only the
 // switches its build knew, so one built before a start switch doesn't name it, and an update must not read that as on
 // (it did: radios came up in Chinese, then French). A switch missing here counts as newer than every build. Remove
@@ -52,6 +69,7 @@ export const START_SINCE = {
 	LANG_DEFAULT_ES: 1793469559, LANG_DEFAULT_IT: 1793469559,	// #290
 	LANG_DEFAULT_ZH: 1794446428,	// #365
 	LANG_DEFAULT_FR: 1794881988,	// #346
+	LANG_DEFAULT_PT: 1798356962,
 };
 
 // Whether a build made at gitTime (VERSION git_time, Unix seconds) could have had this start switch

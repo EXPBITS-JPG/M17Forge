@@ -9,6 +9,7 @@
                                                      the codec slot (never the _codec.bin)
     tools/release.py --board ID --build-option BAND=vhf --version v26.11   a build option's image (board.toml
                                                      [[build_options]]): build/ID-vhf/rfoundry_ID-vhf.bin, rfoundry-ID-vhf-<version>
+    tools/release.py --board ID --lang es --version v26.11     the image of one language (make UI_LANG=es)
 
 Writes, into --out:
   rfoundry-<board>-<version>.bin    the codec-less image, as built (a variant or a build option value:
@@ -37,19 +38,19 @@ def git(*a):
     return subprocess.run(["git", "-C", ROOT] + list(a), capture_output=True, text=True, check=True).stdout.strip()
 
 
-def make_print(board_id, goal, variant=None, options=()):
+def make_print(board_id, goal, variant=None, options=(), lang=None):
     """The words a make print-* goal prints for the build"""
     cmd = (["make", "-s", "-C", ROOT, "BOARD=" + board_id, goal] + (["VARIANT=" + variant] if variant else [])
-           + ["%s=%s" % o for o in sorted(dict(options).items())])
+           + ["%s=%s" % o for o in sorted(dict(options).items())] + (["UI_LANG=" + lang] if lang else []))
     return subprocess.run(cmd, capture_output=True, text=True).stdout.split()
 
 
-def features(board_id, variant=None, options=(), value="y"):
+def features(board_id, variant=None, options=(), value="y", lang=None):
     """The switches the build has at value (y: on, n: off) as a comma list (make print-config). Off leaves out what the
     board can't have (BOARD_UNSUPPORTED, BOARD_NOT_WRITTEN), as the radio's VERSION off= does (Makefile RFOUNDRY_OFF)"""
-    names = [kv.split("=")[0] for kv in make_print(board_id, "print-config", variant, options) if kv.endswith("=" + value)]
+    names = [kv.split("=")[0] for kv in make_print(board_id, "print-config", variant, options, lang) if kv.endswith("=" + value)]
     if value == "n":
-        never = {n for goal in ("print-unsupported", "print-not-written") for n in make_print(board_id, goal, variant, options)}
+        never = {n for goal in ("print-unsupported", "print-not-written") for n in make_print(board_id, goal, variant, options, lang)}
         names = [n for n in names if n not in never]
     return ",".join(names)
 
@@ -90,6 +91,7 @@ def main(argv=None):
     ap.add_argument("--build-option", action="append", default=[], metavar="NAME=VALUE",
                     help="a board build option's value other than its default (boards/<board>/board.toml "
                          "[[build_options]]): its own image, build directory and file names")
+    ap.add_argument("--lang", help="the image of one language (make UI_LANG=<code>); default: the board's own build")
     ap.add_argument("--bin", help="the built image (default build/<board>[-<variant>]/rfoundry_<board>.bin, or "
                     "rfoundry_<board>_install.bin for a board with a first stage)")
     ap.add_argument("--out", default=os.path.join(ROOT, "dist"))
@@ -113,9 +115,14 @@ def main(argv=None):
                              % (board.id, name, value, ", ".join("%s=%s" % (o["name"], "|".join(v["id"] for v in o["values"]))
                                                                 for o in board.build_options) or "none"))
         options[name] = value
+    # the language of an image that has only one (config/features.mk UI_LANG), and its part of the names: none when it
+    # is the board's own
+    own = "".join(make_print(board.id, "print-ui-lang"))
+    language = args.lang or own
+    lang = language if language != own else None
     # the Makefile's names (rfoundry/names.py): a non-default value is in the build directory and the image
     # (build/md380-vhf/rfoundry_md380-vhf.bin)
-    path = args.bin or os.path.join(ROOT, board.build_image(options, variant))
+    path = args.bin or os.path.join(ROOT, board.build_image(options, variant, lang))
     with open(path, "rb") as f:
         image = f.read()
     check_no_codec(board, image)
@@ -126,11 +133,11 @@ def main(argv=None):
             raise SystemExit("release: the %s image must start with its first stage: release rfoundry_%s_install.bin, not the "
                              "application alone" % (board.name, board.id))
     commit = args.git or git("rev-parse", "HEAD")
-    feats = args.features if args.features is not None else features(board.id, variant, options)
+    feats = args.features if args.features is not None else features(board.id, variant, options, lang=lang)
     tc = args.toolchain if args.toolchain is not None else toolchain(board.id)
     # variant and build option images carry them in their names; the full default build keeps the plain names rfoundry
     # fetches
-    name_id = board.release_id(options, variant)
+    name_id = board.release_id(options, variant, lang)
     bin_name = mf.image_name(name_id, args.version)
     json_name = mf.image_name(name_id, args.version, "json")
     try:
@@ -138,10 +145,12 @@ def main(argv=None):
     except mf.ManifestError as e:
         raise SystemExit("release: %s" % e)
     man["variant"] = variant or "full"
+    if language:	# the one language in the image; an image of several (picked on the radio) names none
+        man["language"] = language
     # every switch the build has off: with features, the switches this release knew, so the web flasher's update tells
     # a feature added since from one a custom build left on (site/static/js/flasher/update.js)
     if args.features is None:
-        man["off"] = features(board.id, variant, options, "n")
+        man["off"] = features(board.id, variant, options, "n", lang)
     # the commit's time, which the web editor compares with a radio's git_time= to offer this release to a build that
     # isn't one (docs/dev/codeplug-editor.md)
     try:

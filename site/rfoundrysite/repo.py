@@ -423,7 +423,8 @@ def f4_stub():
 # release images for the flasher: a directory of rfoundry-*.json manifests and their images (tools/release.py output)
 
 def releases(dist):
-	"""[(manifest dict, image path)] for every manifest in dist whose image is next to it."""
+	"""[(manifest dict, image path)] for every manifest in dist; the path is None when the image isn't next to it (an
+	older release's, whose manifest alone tells what a radio runs)."""
 	out = []
 	if not dist:
 		return out
@@ -431,8 +432,8 @@ def releases(dist):
 		with open(p, encoding="utf-8") as f:
 			m = json.load(f)
 		img = os.path.join(os.path.dirname(p), m.get("image", {}).get("file", ""))
-		if m.get("format", "").startswith("rfoundry-release/") and os.path.isfile(img):
-			out.append((m, img))
+		if m.get("format", "").startswith("rfoundry-release/"):
+			out.append((m, img if os.path.isfile(img) else None))
 	return out
 
 

@@ -61,10 +61,17 @@ BOARD_REQUIRED := FM
 # Supported, but the maximal configuration leaves PPP off: it stands in for the USB network adapter on UART-only radios
 # (docs/spec/ppp.md), and this one has the adapter. The all-feature image exceeds app FLASH with satellite tracking
 # enabled, so only the maximal build turns it off; the default build keeps it on.
-MAXIMAL_SKIP := NET_PPP LANG_ES LANG_IT LANG_FR LANG_ZH
+MAXIMAL_SKIP := NET_PPP LANG_ES LANG_IT LANG_FR LANG_PT LANG_ZH
 MAXIMAL_VARS := CONFIG_SATELLITE_TLE=n
-# English only (the owner's choice, 2026-11-03)
-CONFIG_LANG_ES ?= n
+# One language in the image, English unless UI_LANG=<code> says another: the flash has no room for two beside the voice
+# modes (docs/build-config.md)
+BOARD_UI_LANG := en
+# A language needs the accented letters of the fonts and a longer text: the full image gives up for them SSTV,
+# whose pictures a 128x64 monochrome panel hardly shows, the RF panorama and the APRS iGate, as the full images of the
+# other radios with this chip do
+CONFIG_SSTV ?= $(if $(VARIANT)$(filter en,$(or $(UI_LANG),$(BOARD_UI_LANG))),$(CONFIG_APRS_RX),n)
+CONFIG_APRS_IGATE ?= $(if $(VARIANT)$(filter en,$(or $(UI_LANG),$(BOARD_UI_LANG))),$(CONFIG_APRS_RX),n)
+CONFIG_PANORAMA ?= $(if $(VARIANT)$(filter en,$(or $(UI_LANG),$(BOARD_UI_LANG))),y,n)
 # The maximal configuration leaves the other languages and their fonts (about 110 KB) out of its flash check.
 CONFIG_RX_EXT ?= n
 BOARD_NOT_WRITTEN += RX_EXT	# no receive range in its chip documents (a PLL and an IF chain, no single receiver chip)

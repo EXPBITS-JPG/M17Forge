@@ -215,6 +215,9 @@
 #define CONFIG_LANG_FR			0
 #endif
 // Chinese brings its own 16x16 glyphs (core/ui/cjk_font_data.c) and UTF-8 text the text layer decodes (core/ui/gfx.c)
+#ifndef CONFIG_LANG_PT
+#define CONFIG_LANG_PT			0
+#endif
 #ifndef CONFIG_LANG_ZH
 #define CONFIG_LANG_ZH			0
 #endif
@@ -223,7 +226,13 @@
 #ifndef CONFIG_CJK_GLYPHS
 #define CONFIG_CJK_GLYPHS		CONFIG_LANG_ZH
 #endif
-#define CONFIG_LANG_ANY			(CONFIG_LANG_ES || CONFIG_LANG_IT || CONFIG_LANG_FR || CONFIG_LANG_ZH)
+#define CONFIG_LANG_ANY			(CONFIG_LANG_ES || CONFIG_LANG_IT || CONFIG_LANG_FR || CONFIG_LANG_PT || CONFIG_LANG_ZH)
+// Only the start language is in the image (UI_LANG=<code>): its text is compiled in the English's place. The others keep
+// tables of text and a lookup, LANG_TABLES
+#ifndef CONFIG_LANG_ONLY
+#define CONFIG_LANG_ONLY		0
+#endif
+#define LANG_TABLES			(CONFIG_LANG_ANY && !CONFIG_LANG_ONLY)
 // The language the radio starts in until the user picks one (CONFIG_LANG_DEFAULT_<CODE>, needs its CONFIG_LANG_<CODE>):
 // all 0 = English
 #ifndef CONFIG_LANG_DEFAULT_ES
@@ -234,6 +243,9 @@
 #endif
 #ifndef CONFIG_LANG_DEFAULT_FR
 #define CONFIG_LANG_DEFAULT_FR		0
+#endif
+#ifndef CONFIG_LANG_DEFAULT_PT
+#define CONFIG_LANG_DEFAULT_PT		0
 #endif
 #ifndef CONFIG_LANG_DEFAULT_ZH
 #define CONFIG_LANG_DEFAULT_ZH		0

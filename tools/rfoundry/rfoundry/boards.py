@@ -176,13 +176,13 @@ class Board:
         """The board id with each non-default option value, as the Makefile and the release name images: <id>-vhf."""
         return names.image_id(self.id, self.option_values(), options)
 
-    def build_image(self, options, variant=None):
+    def build_image(self, options, variant=None, lang=None):
         """The image make writes for these option values, from the source tree (names.build_image)."""
-        return names.build_image(self.id, self.option_values(), options, variant, bool(self.first_stage))
+        return names.build_image(self.id, self.option_values(), options, variant, bool(self.first_stage), lang)
 
-    def release_id(self, options, variant=None):
+    def release_id(self, options, variant=None, lang=None):
         """The name id of the release files for these option values (names.release_id)."""
-        return names.release_id(self.id, self.option_values(), options, variant)
+        return names.release_id(self.id, self.option_values(), options, variant, lang)
 
 
 FORMAT = "rfoundry-board-registry/2"

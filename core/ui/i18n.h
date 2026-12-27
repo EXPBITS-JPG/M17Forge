@@ -9,7 +9,8 @@
 // English; the same English may have more than one key.
 // A tr_id_t is opaque: pass it to tr() or tr_en(), compare it with TR_NONE (the zero value: a memset or an omitted
 // initializer gives it), and nothing else. With a translation built it is a number (TR_<KEY>, from the generated
-// tr_keys.h); without one it is the English itself and costs nothing. Callers compile unchanged either way.
+// tr_keys.h); without one it is the English itself and costs nothing, and in an image of one language
+// (CONFIG_LANG_ONLY) that language's text the same way, tr_en() too. Callers compile unchanged either way.
 // A translation can be longer than its English: copy it into a fixed buffer with str_copy (fmt.h) or sb_str, never
 // strcpy, and never compare shown text
 #ifndef UI_I18N_H
@@ -19,9 +20,9 @@
 #include <stdbool.h>
 #include "config.h"
 
-#define LANG_ENGLISH	0	// the index of English in the language list, always first and always built
+#define LANG_ENGLISH	0	// the index of English in the language list, always first; built but in an image of one other language
 
-#if CONFIG_LANG_ANY
+#if LANG_TABLES
 #include "tr_keys.h"
 typedef uint16_t tr_id_t;
 #define TR_NONE		((tr_id_t)0)
@@ -36,8 +37,14 @@ const char *tr_en(tr_id_t id);
 #else
 typedef const char *tr_id_t;
 #define TR_NONE		((tr_id_t)0)
+#if CONFIG_LANG_ONLY
+#include "tr_text.h"	// one language in the image: TRT_<KEY> is its text (tools/i18n.py --text)
+#define TR(k, s)	(TRT_##k)
+#define TRN(k, s)	(TRT_##k)
+#else
 #define TR(k, s)	(s)
 #define TRN(k, s)	(s)
+#endif
 #define TRX(k, s)	(s)
 static inline const char *tr(tr_id_t id) { return id; }
 static inline const char *tr_en(tr_id_t id) { return id; }

@@ -28,7 +28,7 @@ typedef struct {
 static const lang_info_t langs[LANG_KNOWN] = LANG_LIST;
 static uint8_t cur = LANG_DEFAULT;	// until the settings are applied
 
-#if CONFIG_LANG_ANY
+#if LANG_TABLES
 static const char *lookup(const lang_table_t *t, tr_id_t id)
 {
 	const char *s = t->text + t->off[id / LANG_STRIDE];

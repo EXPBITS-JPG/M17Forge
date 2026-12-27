@@ -30,6 +30,9 @@ CONFIG_YSF ?= y
 CONFIG_OOK ?= y
 CONFIG_DMR_IP_GATEWAY ?= n
 CONFIG_USB_NETWORK ?= n
+# One language in the image, English unless UI_LANG=<code> says another: the flash has no room for two beside the voice
+# modes (docs/build-config.md)
+BOARD_UI_LANG := en
 MAXIMAL_VARS := LTO=1
 # Left out of tools/ci.sh's maximal configuration: PPP stands in for the USB network adapter on UART-only radios
 # (docs/spec/ppp.md), and this one has the adapter; the APRS iGate is off by default (above); French, off by
@@ -37,7 +40,7 @@ MAXIMAL_VARS := LTO=1
 # (its glyph table does not fit beside the rest)
 # OOK stays out of the maximal build (with it that build overflows the flash). Italian (off by default, about 20 KB)
 # goes too, for the room the dPMR VFO mode took
-MAXIMAL_SKIP := NET_PPP APRS_IGATE LANG_FR LANG_IT LANG_DEFAULT_IT LANG_ZH LANG_DEFAULT_ZH OOK DSTAR YSF
+MAXIMAL_SKIP := NET_PPP APRS_IGATE LANG_FR LANG_PT LANG_DEFAULT_PT LANG_IT LANG_DEFAULT_IT LANG_ZH LANG_DEFAULT_ZH OOK DSTAR YSF
 
 # What the radio's hardware can't do, one switch per line with the reason (tools/boards.py checks there is one;
 # docs/build-config.md, "Unsupported, not written, unconfirmed"): ci's maximal configuration leaves these off
@@ -60,7 +63,7 @@ BOARD_UNSUPPORTED += FAULT_TRACE	# needs a host UART: the host port is USB, and 
 # panel (docs/spec/ui.md 2.5). Off by default like on every radio. Its glyph table (about 27 KB, docs/feature-matrix.md)
 # is far smaller than the old GB2312 one: the `chinese` CI extra builds it beside the default build
 #
-#	make BOARD=dm1701 CONFIG_LANG_ZH=y CONFIG_LANG_DEFAULT_ZH=y
+#	make BOARD=dm1701 UI_LANG= CONFIG_LANG_ZH=y CONFIG_LANG_DEFAULT_ZH=y
 #
 # board.toml's "chinese" ci extra builds exactly that. The web flasher offers Chinese to a browser that asks for it
 # (docs/user/02-installing.md); the build fits without dropping Spanish (docs/user/23-radios.md)

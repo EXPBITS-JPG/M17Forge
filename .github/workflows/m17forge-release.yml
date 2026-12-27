@@ -30,9 +30,13 @@ env:
   PYTHON_VERSION: "3.12"
 
 jobs:
-  release:
+  # The version, and the host tests
+  check:
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 45
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      publish: ${{ steps.v.outputs.publish }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -72,77 +76,128 @@ jobs:
       - name: Host tests
         run: make -C tests/host -j"$(nproc)" run
 
-      # The images M17Forge releases: board, build options and profile (VARIANT=, config/variants). A new image is a
-      # line here
-      - name: Build, stack-check and package
-        env:
-          V: ${{ steps.v.outputs.version }}
-        run: |
-          set -eu
-          D=build/dist
-          rm -rf "$D"
-          while read -r board opts; do
-            [ -n "$board" ] || continue
-            make BOARD="$board" $opts RELEASE="$V" -j"$(nproc)" > "build-$board.log" 2>&1 || { tail -40 "build-$board.log"; exit 1; }
-            grep -E '^ +(FLASH|RAM|CCMRAM):' "build-$board.log" | sed "s/^/$board $opts: /"
-            make BOARD="$board" $opts RELEASE="$V" stack-check | tail -1
-            # VARIANT=<profile> (config/variants) goes to release.py as --variant, any other NAME=value as a build option
-            set --
-            for o in $opts; do
-              case $o in
-              VARIANT=*) set -- "$@" --variant "${o#VARIANT=}" ;;
-              *) set -- "$@" --build-option "$o" ;;
-              esac
-            done
-            python tools/release.py --board "$board" "$@" --version "$V" --out "$D"
-          done <<'EOF'
-          mduv380
-          mduv380 VARIANT=hamdv
-          mduv380 VARIANT=scanner
-          mduv380 POWER=10w
-          mduv380 POWER=10w VARIANT=hamdv
-          mduv380 POWER=10w VARIANT=scanner
-          dm1701
-          dm1701 VARIANT=hamdv
-          dm1701 VARIANT=scanner
-          md9600
-          md9600 VARIANT=hamdv
-          md9600 VARIANT=scanner
-          EOF
-          ls -l "$D"
-
-      # The C-SKY radios (DM-32UV): the same, with the pinned csky-elf compiler of the public image platform.toml names
-      - name: Toolchain C-SKY (platform.toml [toolchain])
-        id: csky
+  # The images M17Forge releases, a job for each radio's: its build options and profiles (VARIANT=, config/variants), each
+  # in every language of LANGS (UI_LANG=, docs/build-config.md). A new image is a line here
+  images:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      matrix:
+        include:
+          - { name: mduv380, board: mduv380, toolchain: arm, builds: "-;VARIANT=hamdv;VARIANT=scanner" }
+          - { name: mduv380-10w, board: mduv380, toolchain: arm, builds: "POWER=10w;POWER=10w VARIANT=hamdv;POWER=10w VARIANT=scanner" }
+          - { name: dm1701, board: dm1701, toolchain: arm, builds: "-;VARIANT=hamdv;VARIANT=scanner" }
+          - { name: md9600, board: md9600, toolchain: arm, builds: "-;VARIANT=hamdv;VARIANT=scanner" }
+          - { name: dm32, board: dm32, toolchain: csky, builds: "-" }
+    env:
+      LANGS: en es fr it pt
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+          fetch-depth: 0
+      - name: third_party submodules (Codec 2 from pyopower/codec2-rforge)
+        run: tools/checkout-submodules.sh
+      # The C-SKY radios (DM-32UV) build with the pinned csky-elf compiler of the public image platform.toml names
+      - name: Toolchain (platform.toml [toolchain])
+        id: tc
         uses: ./.github/actions/toolchain
         with:
-          toolchain: csky
-      - name: Build, stack-check and package (C-SKY)
+          toolchain: ${{ matrix.toolchain }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Python packages (site, rfoundry)
+        run: |
+          python -m pip install -q -r site/requirements.txt
+          echo "RFOUNDRY_PYTHON=$(command -v python)" >> "$GITHUB_ENV"
+
+      - name: Build, stack-check and package
         env:
-          V: ${{ steps.v.outputs.version }}
-          RUN: ${{ steps.csky.outputs.run }}
+          V: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+          BOARD: ${{ matrix.board }}
+          BUILDS: ${{ matrix.builds }}
+          RUN: ${{ steps.tc.outputs.run }}
         run: |
           set -eu
+          V=${V:-dev-${GITHUB_SHA::8}}
           D=build/dist
-          for board in dm32; do
-            $RUN make BOARD="$board" RELEASE="$V" -j"$(nproc)" > "build-$board.log" 2>&1 || { tail -40 "build-$board.log"; exit 1; }
-            grep -E '^ +(FLASH|RAM):' "build-$board.log" | sed "s/^/$board: /"
-            $RUN make BOARD="$board" RELEASE="$V" stack-check | tail -1
-            $RUN make BOARD="$board" RELEASE="$V" -j"$(nproc)" apps   # the tools kept in the data flash
-            $RUN python3 tools/release.py --board "$board" --version "$V" --out "$D"   # appends to SHA256SUMS
+          rm -rf "$D"
+          PY=python; [ -z "$RUN" ] || PY="$RUN python3"
+          IFS=';' read -ra list <<< "$BUILDS"
+          for opts in "${list[@]}"; do
+            [ "$opts" != - ] || opts=
+            # VARIANT=<profile> (config/variants) goes to release.py as --variant, any other NAME=value as a build option
+            args=()
+            for o in $opts; do
+              case $o in
+              VARIANT=*) args+=(--variant "${o#VARIANT=}") ;;
+              *) args+=(--build-option "$o") ;;
+              esac
+            done
+            for lang in $LANGS; do
+              set -- BOARD="$BOARD" $opts UI_LANG="$lang" RELEASE="$V"
+              $RUN make "$@" -j"$(nproc)" > build.log 2>&1 || { tail -40 build.log; exit 1; }
+              grep -E '^ +(FLASH|RAM|CCMRAM):' build.log | sed "s/^/$BOARD $opts $lang: /"
+              $RUN make "$@" stack-check | tail -1
+              # the tools kept in the data flash, on a radio that has them
+              if $RUN make -s "$@" print-config | tr ' ' '\n' | grep -qx APPS=y; then
+                $RUN make "$@" -j"$(nproc)" apps > build.log 2>&1 || { tail -40 build.log; exit 1; }
+              fi
+              $PY tools/release.py --board "$BOARD" "${args[@]}" --lang "$lang" --version "$V" --out "$D"
+            done
           done
           ls -l "$D"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: m17forge-${{ steps.v.outputs.version }}
+          name: images-${{ matrix.name }}
+          path: build/dist
+
+  release:
+    needs: [check, images]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+          fetch-depth: 0
+      - name: third_party submodules (Codec 2 from pyopower/codec2-rforge)
+        run: tools/checkout-submodules.sh
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Python packages (site, rfoundry)
+        run: |
+          python -m pip install -q -r site/requirements.txt
+          echo "RFOUNDRY_PYTHON=$(command -v python)" >> "$GITHUB_ENV"
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: images-*
+          path: build/parts
+      - name: One directory, one SHA256SUMS
+        run: |
+          set -eu
+          mkdir -p build/dist
+          cat build/parts/*/SHA256SUMS > build/SHA256SUMS
+          find build/parts -type f ! -name SHA256SUMS -exec mv -t build/dist {} +
+          mv build/SHA256SUMS build/dist/
+          cd build/dist
+          sha256sum -c --quiet SHA256SUMS
+          ls -l
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: m17forge-${{ needs.check.outputs.version }}
           path: build/dist
 
       - name: Release assets
-        if: steps.v.outputs.publish == 'true'
+        if: needs.check.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          V: ${{ steps.v.outputs.version }}
+          V: ${{ needs.check.outputs.version }}
         run: |
           set -eu
           if ! gh release view "$V" > /dev/null 2>&1; then
@@ -155,18 +210,25 @@ jobs:
           fi
           gh release upload "$V" --clobber build/dist/*
 
-      # The site carries every release's images, so the installer can also offer the earlier ones
+      # The site carries the images of the last releases (one image a language: they are many, and gh-pages holds 1 GB) and
+      # every release's manifests, by which the installer and the support page know an older build
       - name: Web site (installer, codeplug editor) to gh-pages
-        if: steps.v.outputs.publish == 'true'
+        if: needs.check.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          V: ${{ steps.v.outputs.version }}
+          V: ${{ needs.check.outputs.version }}
         run: |
           set -eu
           F=build/firmware-all
           mkdir -p "$F"
+          n=0
           for tag in $(gh release list --limit 100 --exclude-drafts --json tagName -q '.[].tagName'); do
-            gh release download "$tag" -D "$F" -p 'rfoundry-*' --clobber || true
+            n=$((n + 1))
+            if [ "$n" -le 3 ]; then
+              gh release download "$tag" -D "$F" -p 'rfoundry-*' --clobber || true
+            else
+              gh release download "$tag" -D "$F" -p 'rfoundry-*.json' --clobber || true
+            fi
           done
           python site/build.py --strict --out build/site-m17 --firmware "$F"
           python site/amsat_bulletin.py build/site-m17/data/amsat-tle.txt || true   # amsat-tle.yml tries again daily

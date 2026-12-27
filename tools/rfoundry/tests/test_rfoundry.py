@@ -119,6 +119,9 @@ class BuildOptions(unittest.TestCase):
         self.assertEqual(self.b.build_image(oth, "amateur"), "build/%s-amateur%s/rfoundry_%s%s.bin"
                          % (self.b.id, sfx, self.b.id, sfx))
         self.assertEqual(self.b.release_id(oth, "full"), self.b.id + sfx)
+        # an image of one language, not the board's own (make UI_LANG=es)
+        self.assertEqual(self.b.release_id(oth, "amateur", "es"), "%s-amateur%s-es" % (self.b.id, sfx))
+        self.assertEqual(self.b.build_image({}, lang="es"), "build/%s-es/rfoundry_%s-es.bin" % (self.b.id, self.b.id))
         self.assertEqual(mf.image_name(self.b.release_id(oth, "amateur"), "v1"), "rfoundry-%s-amateur%s-v1.bin" % (self.b.id, sfx))
         db = next((b for b in boards.BOARDS.values() if b.first_stage), None)
         if db:

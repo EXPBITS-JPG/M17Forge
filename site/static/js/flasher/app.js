@@ -34,7 +34,7 @@ import { targets, planInternal, planStock, codeplugSectors, writeCodeplug, codep
 import { Selection } from "./select.js";
 import { codecPresent, decideCodec, DecisionError } from "./decide.js";
 import { tooBig } from "./buildfit.js";
-import { suggestPack, packCode, startCode, startLanguages, startLanguage, setStartLanguage } from "./langsuggest.js";
+import { suggestPack, packCode, startCode, startLanguages, startLanguage, setStartLanguage, releaseLanguages, presetLanguage } from "./langsuggest.js";
 import { readBootKey } from "./bootkey.js";
 import { codecSegments, loadCodec, readCodec, saveCodec } from "./codecsave.js";
 import { FakeRadio, simulation, randomBytes, rng } from "./fake.js";
@@ -139,6 +139,7 @@ const initialState = () => ({
 	bundle: null, restoreTarget: null,
 	link: null,
 	packsDismissed: new Set(),	// language packs the user said no to on the build step (langsuggest.js)
+	releaseLang: null,	// the language picked for the release image (releaseView), when each image has one; null: the preset
 	startLang: null,	// the Radio language picked on the build step; null: on an installation the page's (langsuggest.js)
 	langAdded: null,	// the language pack that pick put in the build, taken out again when the pick changes
 	customPicked: false,	// the Custom card picked before any feature changed
@@ -1195,7 +1196,14 @@ function releaseView() {
 	// the newest release only (5 W and 10 W are two images of it): older ones are on GitHub, not a choice to make here
 	const all = S.data.releases.filter((x) => x.board === S.radio.id);
 	const newest = all.reduce((a, x) => (!a || x.git_time > a.git_time ? x : a), null)?.version;
-	const rels = all.filter((x) => x.version === newest);
+	const latest = all.filter((x) => x.version === newest);
+	// images of one language each (LANG_ONLY builds): the language is asked first and the images listed are that one's
+	const languages = releaseLanguages(latest);
+	// the one picked, else the preset, asked again on every view: the radio may have answered meanwhile
+	let lang = languages.includes(S.releaseLang) ? S.releaseLang : presetLanguage(latest, globalThis.navigator?.languages,
+		S.now?.probe ? { start: S.now.probe.version?.start, git: S.now.probe.git } : null, all);
+	const inLanguage = () => latest.filter((x) => !languages.length || x.language === lang);
+	let rels = inLanguage();
 	const optionTexts = (r) => buildOptions().map((o) => {
 		const v = o.values.find((x) => x.id === releaseOptions(r)[o.name]);
 		return v ? [v.title, v.text].filter(Boolean).join(" · ") : null;
@@ -1206,12 +1214,21 @@ function releaseView() {
 	const variantOf = (r) => S.data.variants.find((v) => v.id === (r.variant || "full")) || null;
 	const leftOut = (r) => (variantOf(r)?.off || []).map((o) => S.data.features.find((f) => f.name === o.name)?.title || o.name);
 	const optionRank = (r) => buildOptions().reduce((n, o) => n * o.values.length + o.values.findIndex((v) => v.id === releaseOptions(r)[o.name]), 0);
-	rels.sort((a, b) => (a.variant === "full" ? 0 : 1) - (b.variant === "full" ? 0 : 1) || optionRank(a) - optionRank(b));
+	const byRank = (a, b) => (a.variant === "full" ? 0 : 1) - (b.variant === "full" ? 0 : 1) || optionRank(a) - optionRank(b);
+	rels.sort(byRank);
 	// the newest release that matches what the radio said it is (5 W or 10 W, its profile), else the newest. Not told
 	// which hardware it is, nothing is picked: the wrong image drives the wrong pins and no check catches it
 	const sameVariant = (r) => (r.variant || "full") === (S.current?.preset || "full");
 	if (!S.release || !rels.includes(S.release)) S.release = !optionsChosen() ? null
 		: rels.find((r) => same(r) && sameVariant(r)) || rels.find(same) || rels[0] || null;
+	// another language: the same image in it, when one was picked
+	const pickLanguage = (code) => {
+		const was = S.release;
+		lang = S.releaseLang = code;
+		rels = inLanguage().sort(byRank);
+		S.release = was && (rels.find((r) => r.variant === was.variant && optionRank(r) === optionRank(was)) || null);
+		draw();
+	};
 	const draw = () => {
 		if (S.firmware && S.firmware.release !== S.release) S.firmware = null;
 		const cards = rels.map((r) => h("button", { class: "choice", type: "button", role: "radio",
@@ -1225,6 +1242,11 @@ function releaseView() {
 		S.forward(button(t(`flash.nav.to_${stepsFor()[S.step + 1]}`), go, { primary: true, disabled: !S.release || !!S.loading }), null);
 		wrap.replaceChildren(panel(t("flash.release.title"),
 			rels.length ? h("p", {}, t("flash.release.intro")) : notice(t("flash.build.no_image"), "bad"),
+			languages.length ? h("div", { class: "start-lang" },
+				h("label", {}, h("b", {}, t("flash.build.start_lang")), " ",
+					h("select", { disabled: !!S.loading, onchange: (e) => pickLanguage(e.target.value) },
+						languages.map((l) => h("option", { value: l, selected: l === lang }, languageName(l))))),
+				h("p", { class: "small muted" }, t("flash.release.lang_help"))) : null,
 			help.length ? h("p", { class: "small muted" }, help.join(" ")) : null,
 			rels.length && !S.release ? notice(t("flash.release.pick"), "warn") : null,
 			h("div", { class: "choice-grid", role: "radiogroup" }, cards),

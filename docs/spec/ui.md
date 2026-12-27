@@ -407,6 +407,7 @@ shown as it is. The tables are built by `tools/i18n.py` from the marks and `core
 | Rule | |
 |---|---|
 | Which languages | Every catalog is listed in Settings > Display > Language. Each has a build switch, `CONFIG_LANG_<CODE>` (section 5); one built without is dimmed |
+| One language | `UI_LANG=<code>` ([build-config.md](../build-config.md)) builds an image with that language alone: the marks are its text (`tr_text.h`, `tools/i18n.py --text`), with no tables, no lookup and no English. The list dims the others, a stored language of another image is ignored, and Find matches the shown text only |
 | Switching | At once, no restart; nothing caches translated text. Stored in `settings_t.lang` ([settings-store.md](settings-store.md) 3); a stored language the image lacks reads as English |
 | Default | Until the user picks one (the setting empty, also after a factory reset), the build's default: the language whose `CONFIG_LANG_DEFAULT_<CODE>` is on, else English. Picking English stores `en`, so it stays English in any build. The web flasher sets the switch from its Radio language choice |
 | Characters | One byte a character: ASCII, the glyph bytes of `font.h`, and Latin-1 0xA0..0xFF. The fonts carry the Latin-1 glyphs only in a build with a language (`CONFIG_LANG_ANY`); the 5x8 font has none. Without them a Latin-1 byte is drawn as its letter without the accent ("Espanol"), so names stay readable |

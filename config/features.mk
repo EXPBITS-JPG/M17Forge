@@ -181,6 +181,17 @@ CONFIG_FONT_AA ?= n
 # larger text on 240 px and wider color panels: lists, labels and the status strip in a 9x18 font instead of 8x16
 # (12% larger, 24 characters a line on a 240 px panel instead of 27). About 3 KB more flash (needs FONT_AA)
 CONFIG_FONT_BIG ?= n
+# One language in the image: UI_LANG=<code> (en, or a catalog of core/ui/lang) builds that language alone, its text in the
+# English's place with no tables and no lookup (docs/build-config.md). A board short of flash names its own in
+# BOARD_UI_LANG (config.mk); UI_LANG= (empty) builds the languages switched on below, picked in Settings > Display > Language
+UI_LANG ?= $(BOARD_UI_LANG)
+ifneq ($(UI_LANG),)
+ifeq ($(filter en $(patsubst core/ui/lang/%.po,%,$(wildcard core/ui/lang/*.po)),$(UI_LANG)),)
+$(error UI_LANG=$(UI_LANG): no core/ui/lang/$(UI_LANG).po)
+endif
+$(foreach l,$(patsubst core/ui/lang/%.po,%,$(wildcard core/ui/lang/*.po)),$(foreach f,LANG_ LANG_DEFAULT_,\
+	$(eval CONFIG_$(f)$(shell echo $(l) | tr a-z A-Z) ?= $(if $(filter $(l),$(UI_LANG)),y,n))))
+endif
 # Spanish on the radio (Settings > Display > Language; core/ui/lang/es.po, docs/dev/translating.md). About 28 KB with
 # the lookup and the accented letters of every font (7.5 KB), which the first language brings; each further one adds
 # its text only (about 17 KB)
@@ -191,6 +202,8 @@ CONFIG_LANG_IT ?= n
 # French on the radio (core/ui/lang/fr.po): off by default, listed dimmed; the web flasher offers it to French
 # browsers. About 15.5 KB with Spanish on
 CONFIG_LANG_FR ?= n
+# Portuguese on the radio (core/ui/lang/pt.po): off by default, listed dimmed. About 17 KB with Spanish on
+CONFIG_LANG_PT ?= n
 # Chinese on the radio (core/ui/lang/zh.po): the Latin fonts have no glyph for it, so it brings a 16x16 CJK font of the
 # characters its catalog uses (core/ui/cjk_font_data.c, built by tools/cjkfont.py) and text the text layer decodes.
 # Off by default: about 27 KB of glyphs and 17 KB of text. Each radio with another display font needs its glyphs checked
@@ -205,6 +218,7 @@ CONFIG_CJK_GLYPHS ?= $(CONFIG_LANG_ZH)
 CONFIG_LANG_DEFAULT_ES ?= n
 CONFIG_LANG_DEFAULT_IT ?= n
 CONFIG_LANG_DEFAULT_FR ?= n
+CONFIG_LANG_DEFAULT_PT ?= n
 CONFIG_LANG_DEFAULT_ZH ?= n
 # color screen settings: theme, highlight color, filled status bar (off: the dark theme only; for radios whose only
 # screen is monochrome)
@@ -431,7 +445,7 @@ CONFIG_SATELLITE_TLE ?= $(if $(filter y,$(CONFIG_DEBUGLINK)),y,n)
 
 
 FEATURES := USB_SERIAL_REQUEST FM SUBTONE DMR DMR_PRIVACY DMR_AES DMR_ARC4 DMR_TALKER_ALIAS DMR_GPS DMR_SMS DMR_TMS DMR_ARS DMR_LRRP DMR_SIGNALING DMR_EMERGENCY DMR_ROAMING DMR_TRUNK DMR_TRUNK_TX DMR_TRUNK_SUPL DMR_TRUNK_GW VOICE_CAPTURE DMR_IP_GATEWAY ZONE_SHARE DMR_UDP_COMPRESS NET_TCP NET_KISS NET_HTTP NET_HTTP_GZIP NET_WEBCTL NET_RIGCTL NET_APRSIS NET_USRP MDNS TFTP TFTP_IDDB IDDB_COMPACT DMR_CONTROL_STATION SNMP SFR SFR_DUALPATH_RX SFR_CWID TASK_STACKS \
-	USB HOSTLINK USB_NETWORK NET_PPP HOTSPOT HOTSPOT_SPLIT HOTSPOT_YSF DSTAR_COMMANDS HOTSPOT_HISTORY HOME_HISTORY DEBUGLINK DEBUGLINK_DMRIP CPS_OPENFW CPS_FAST VFO VFO_FM VFO_DMR DIAG BACKLIGHT_TEST FONT_XL FONT_AA FONT_BIG LANG_ES LANG_IT LANG_FR LANG_ZH CJK_GLYPHS LANG_DEFAULT_ES LANG_DEFAULT_IT LANG_DEFAULT_FR LANG_DEFAULT_ZH UI_COLOR UI_SETTINGS POWER_PIN SCAN DUAL_WATCH BEEP SIG_TONES AUTO_MODE FM_TX_TONES DTMF \
+	USB HOSTLINK USB_NETWORK NET_PPP HOTSPOT HOTSPOT_SPLIT HOTSPOT_YSF DSTAR_COMMANDS HOTSPOT_HISTORY HOME_HISTORY DEBUGLINK DEBUGLINK_DMRIP CPS_OPENFW CPS_FAST VFO VFO_FM VFO_DMR DIAG BACKLIGHT_TEST FONT_XL FONT_AA FONT_BIG LANG_ES LANG_IT LANG_FR LANG_PT LANG_ZH CJK_GLYPHS LANG_DEFAULT_ES LANG_DEFAULT_IT LANG_DEFAULT_FR LANG_DEFAULT_PT LANG_DEFAULT_ZH UI_COLOR UI_SETTINGS POWER_PIN SCAN DUAL_WATCH BEEP SIG_TONES AUTO_MODE FM_TX_TONES DTMF \
 	RX_EXT VOX REF_TRIM BATTERY_SAVE VIBRATE GPS AUDIO_PROBE STUB_ENTRY NAND_STORAGE CRASH_LOG CRASH_SCREEN CRASH_REPORT WATCHDOG SUPPORT_INFO FAULT_TRACE AM_RX BCAST_FM FM_RADIO APRS APRS_AFSK APRS_DMR APRS_RX APRS_IGATE GPS_SKY SATELLITE_TLE KEY_ASSIGN CHANNEL_LIST CHANNEL_EDIT ZONE_EDIT CONTACT_EDIT VOLUME_BAR P25 P25_TRUNK P25_PHASE2 P25_AES P25_AES_TX NXDN NXDN_SCRAMBLER NXDN_AES NXDN_AES_TX DPMR DPMR_AES M17 DSTAR YSF OOK CLOCK PANORAMA APPS SSTV TETRA POCSAG AIR_RAW DATA9600 MBE2400
 
 # The panel's width in pixels: the display class the board's board.toml names (hardware.gallery = "160x128", the width
@@ -455,7 +469,13 @@ $(foreach f,IDDB_COMPACT VOICE_CAPTURE DMR_PRIVACY DMR_TALKER_ALIAS DMR_GPS DMR_
 $(if $(and $(call feature_on,LANG_DEFAULT_ES),$(if $(call feature_on,LANG_ES),,x)),$(error CONFIG_LANG_DEFAULT_ES=y needs CONFIG_LANG_ES=y))
 $(if $(and $(call feature_on,LANG_DEFAULT_IT),$(if $(call feature_on,LANG_IT),,x)),$(error CONFIG_LANG_DEFAULT_IT=y needs CONFIG_LANG_IT=y))
 $(if $(and $(call feature_on,LANG_DEFAULT_FR),$(if $(call feature_on,LANG_FR),,x)),$(error CONFIG_LANG_DEFAULT_FR=y needs CONFIG_LANG_FR=y))
+$(if $(and $(call feature_on,LANG_DEFAULT_PT),$(if $(call feature_on,LANG_PT),,x)),$(error CONFIG_LANG_DEFAULT_PT=y needs CONFIG_LANG_PT=y))
 $(if $(and $(call feature_on,LANG_DEFAULT_ZH),$(if $(call feature_on,LANG_ZH),,x)),$(error CONFIG_LANG_DEFAULT_ZH=y needs CONFIG_LANG_ZH=y))
+LANGS_ON := $(strip $(foreach l,ES IT FR PT ZH,$(if $(call feature_on,LANG_$(l)),$(l))))
+# UI_LANG of a language: the one built and the start language, its text compiled in the English's place (core/config.h)
+LANG_ONLY := $(if $(filter-out en,$(UI_LANG)),y)
+$(if $(LANG_ONLY),$(if $(filter $(UI_LANG),$(if $(call feature_on,LANG_DEFAULT_$(LANGS_ON)),$(shell echo '$(LANGS_ON)' | tr A-Z a-z))),,\
+	$(error UI_LANG=$(UI_LANG) builds that language alone: leave the CONFIG_LANG_ switches out, or UI_LANG= empty)))
 $(if $(and $(call feature_on,DMR_AES),$(if $(call feature_on,DMR_PRIVACY),,x)),$(error CONFIG_DMR_AES=y needs CONFIG_DMR_PRIVACY=y))
 $(if $(and $(call feature_on,DMR_ARC4),$(if $(call feature_on,DMR_AES),,x)),$(error CONFIG_DMR_ARC4=y needs CONFIG_DMR_AES=y))
 $(if $(and $(call feature_on,CJK_GLYPHS),$(if $(call feature_on,LANG_ZH),,x)),$(error CONFIG_CJK_GLYPHS=y needs CONFIG_LANG_ZH=y))
