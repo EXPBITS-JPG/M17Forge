@@ -111,9 +111,11 @@ static bool er(uint32_t addr)
 	return ok;
 }
 
+// The ID the chip answered with, also of a part the board refuses (the probe leaves 0 when nothing answered): the
+// About screen then tells an unknown part from a dead bus. Reads and writes stay refused (ready)
 static uint32_t jedec(void)
 {
-	return ready ? (uint32_t)nor.manufacturer << 16 | nor.device : 0u;
+	return (uint32_t)nor.manufacturer << 16 | nor.device;
 }
 
 hal_flash_t stm32_spi_flash = {
