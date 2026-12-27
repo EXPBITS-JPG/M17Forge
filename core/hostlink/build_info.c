@@ -107,6 +107,31 @@ static const char features[] =
 #if CONFIG_SFR
 	"SFR,"
 #endif
+// The modes the Codeplug Editor offers channels and systems of (site/static/js/codeplug/modes.js, by these names)
+#if CONFIG_P25_AES
+	"P25_AES,"
+#endif
+#if CONFIG_NXDN_AES
+	"NXDN_AES,"
+#endif
+#if CONFIG_DPMR
+	"DPMR,"
+#endif
+#if CONFIG_M17
+	"M17,"
+#endif
+#if CONFIG_DSTAR
+	"DSTAR,"
+#endif
+#if CONFIG_YSF
+	"YSF,"
+#endif
+#if CONFIG_TETRA
+	"TETRA,"
+#endif
+#if CONFIG_POCSAG
+	"POCSAG,"
+#endif
 #if CONFIG_HOTSPOT
 	"HOTSPOT,"
 #endif

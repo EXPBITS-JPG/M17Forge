@@ -12,7 +12,9 @@ registry (site/static/js/codeplug/modes.js, KINDS and SYSTEM_TYPES). This checks
 - every id is unique in each list and inside 1-254 (0 is a plain channel or no system, 0xFF is no tag),
 - the firmware and the Editor hold the same rows: id, token and short name,
 - the spec's table holds the same ids with the same short names; a spec row with no short name is a reserved id,
-  which neither list may use.
+  which neither list may use,
+- the firmware names every feature the Editor's rows ask for in VERSION's features= (core/hostlink/build_info.c): the
+  Editor doesn't offer a connected radio the modes it doesn't name.
 
 Exit status 0 when they agree, 1 otherwise.
 """
@@ -24,6 +26,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 SPEC = "docs/spec/channel-modes.md"
 HEADER = "core/codeplug/codeplug_modes.h"
 EDITOR = "site/static/js/codeplug/modes.js"
+BUILD_INFO = "core/hostlink/build_info.c"
 LISTS = (("kinds", "CODEPLUG_KINDS", "KINDS", "Kind"), ("system types", "CODEPLUG_SYSTEM_TYPES", "SYSTEM_TYPES", "System type"))
 
 
@@ -102,6 +105,9 @@ def check():
         for i, short in s:
             if short and i not in hd:
                 problems.append(f"{HEADER}: no row for {what} id {i} ({short}) of {SPEC}")
+    named = set(re.findall(r"[A-Z0-9_]+", " ".join(re.findall(r'"([A-Z0-9_,]+)"', read(BUILD_INFO)))))
+    for feature in sorted(set(re.findall(r'feature: "([A-Z0-9_]+)"', read(EDITOR))) - named):
+        problems.append(f"{BUILD_INFO}: features= doesn't name {feature}, which {EDITOR} asks for")
     return problems, count
 
 
