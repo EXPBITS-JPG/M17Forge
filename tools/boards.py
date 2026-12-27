@@ -337,9 +337,11 @@ def make_vars(root, board, names, args=()):
     # Without the calling make's variables: run from a build's registry rule, MAKEFLAGS would carry its BUILD and
     # CONFIG_ overrides into this make, which then read another build's values and touched its build directory
     # Command-line feature assignments are also exported individually. Keeping them would apply the current
-    # board's optional features to every other board, even when its base feature is unsupported.
+    # board's optional features to every other board, even when its base feature is unsupported. The same goes for
+    # its language, variant and band, which another board may not have: args gives the ones wanted here.
     env = {k: v for k, v in os.environ.items()
-           if k not in ("MAKEFLAGS", "MFLAGS", "MAKELEVEL", "MAKEOVERRIDES") and not k.startswith("CONFIG_")}
+           if k not in ("MAKEFLAGS", "MFLAGS", "MAKELEVEL", "MAKEOVERRIDES", "UI_LANG", "VARIANT", "BAND")
+           and not k.startswith("CONFIG_")}
     try:
         r = subprocess.run(["make", "-s", "--no-print-directory", "-C", root, "BOARD=" + board, *args,
                             "print-vars", "VARS=" + " ".join(names)], capture_output=True, text=True, timeout=60,
