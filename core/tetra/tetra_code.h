@@ -33,6 +33,9 @@ static inline uint8_t tetra_cost(const uint8_t *coded, const uint8_t *sure, uint
 }
 
 uint32_t tetra_val(const uint8_t *p, unsigned pos, unsigned n);
+// One step of a 16-state decoder for a code whose bits all change with the register's first and last bit. cost: by the
+// code's bits, whose complement is ^ all; branch: the bits for the registers 0, 2 .. 14. The survivors, a bit a state
+uint16_t tetra_acs(const uint16_t metric[16], uint16_t next[16], const uint8_t *cost, const uint8_t branch[8], unsigned all);
 // The scrambling sequence for a code: n bits from its start
 void tetra_scramble(uint8_t *out, unsigned n, uint32_t code);
 // How sure each of the coded bits is, 0 to 7, in the same order; NULL: all the same

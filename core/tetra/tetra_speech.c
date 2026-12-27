@@ -45,13 +45,12 @@ static unsigned nth(bool stolen, unsigned i) { return stolen ? 216 + 101 * (i + 
 uint16_t tetra_speech_decode(const uint8_t slot[TETRA_SLOT_BYTES], bool stolen, const uint8_t *sure, uint16_t surv[TETRA_SPEECH_SURV],
 			 uint8_t frame[2][TETRA_FRAME_BYTES], bool bad[2])
 {
-	// The mother code's three bits for a register (u_k .. u_k-4, u_k on top): generators 0x1F, 0x1B, 0x15
-	static const uint8_t branch[32] = { 0, 7, 3, 4, 5, 2, 6, 1, 3, 4, 0, 7, 6, 1, 5, 2,
-					    7, 0, 4, 3, 2, 5, 1, 6, 4, 3, 7, 0, 1, 6, 2, 5 };
+	// The mother code's three bits for the registers (u_k .. u_k-4, u_k on top) 0, 2 .. 14: generators 0x1F, 0x1B, 0x15
+	static const uint8_t branch[8] = { 0, 3, 5, 6, 3, 0, 6, 5 };
 	const unsigned frames = stolen ? 1 : 2, n1 = 56 * frames, n2 = 30 * frames, ncrc = stolen ? 4 : 8;
 	const unsigned steps = n1 + n2 + ncrc + 4;
 	uint8_t *f = frame[stolen ? 1 : 0];
-	uint16_t metric[16], next[16];
+	uint16_t metric[2][16];
 	uint32_t c2[2] = { 0, 0 };
 	unsigned at = 51 * frames, st = 0, sum = 0;
 
@@ -59,11 +58,10 @@ uint16_t tetra_speech_decode(const uint8_t slot[TETRA_SLOT_BYTES], bool stolen, 
 	for (unsigned i = 0; i < 51 * frames; i++)		// class 0 is sent as it is
 		set(f + (i % frames) * TETRA_FRAME_BYTES, class0[i / frames], tetra_get(slot, nth(stolen, i)));
 	for (unsigned i = 0; i < 16; i++)
-		metric[i] = i ? 0x3FFF : 0;
+		metric[0][i] = i ? 0x3FFF : 0;
 	for (unsigned k = 0; k < steps; k++) {
 		unsigned p = k < n1 ? k & 7u : (k - n1) & 7u, bits;
 		uint8_t cost[8] = { 0 };	// by the code's bits; one not sent costs nothing
-		uint16_t sv = 0;
 
 		// Class 1 at 2/3: two bits, one, in turn. Class 2 at 8/18 (8/17 alone): two, and a third one now and then
 		if (k < n1)
@@ -77,17 +75,7 @@ uint16_t tetra_speech_decode(const uint8_t slot[TETRA_SLOT_BYTES], bool stolen, 
 			for (unsigned v = 0; v < 8; v++)
 				cost[v] = (uint8_t)(cost[v] + ((v >> j) & 1u ? c1 : c0));
 		}
-		for (unsigned ns = 0; ns < 16; ns++) {
-			unsigned u = (ns >> 3) << 4, q = (ns << 1) & 0xEu;
-			uint16_t m0 = (uint16_t)(metric[q] + cost[branch[u | q]]);
-			uint16_t m1 = (uint16_t)(metric[q | 1u] + cost[branch[u | q | 1u]]);
-
-			if (m1 < m0)
-				sv |= (uint16_t)(1u << ns);
-			next[ns] = m1 < m0 ? m1 : m0;
-		}
-		surv[k] = sv;
-		memcpy(metric, next, sizeof metric);
+		surv[k] = tetra_acs(metric[k & 1u], metric[~k & 1u], cost, branch, 7);
 	}
 	for (unsigned k = steps; k-- > 0;) {		// the tail leaves the trellis in state 0
 		unsigned bit = st >> 3;
@@ -115,7 +103,7 @@ uint16_t tetra_speech_decode(const uint8_t slot[TETRA_SLOT_BYTES], bool stolen, 
 			bad[1] = true;
 	}
 	bad[0] = bad[0] || bad[1];
-	return metric[0];
+	return metric[steps & 1u][0];
 }
 
 void tetra_speech_errors(const uint8_t slot[TETRA_SLOT_BYTES], const uint8_t *sure, uint8_t seg[TETRA_SPEECH_SEGS],

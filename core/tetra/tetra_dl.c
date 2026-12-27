@@ -725,6 +725,15 @@ static void rest(tetra_dl_t *m)
 	m->rest = (uint16_t)(n * (BURST_BITS / 2));
 }
 
+static void bursts_end(tetra_dl_t *m)	// the one waiting is read when all of it is in
+{
+	if (m->have_pend && m->w - m->pending >= BURST_BITS) {
+		m->have_pend = false;
+		burst(m);
+		rest(m);
+	}
+}
+
 static void rx_bit(tetra_dl_t *m, unsigned bit, unsigned sure)
 {
 	uint32_t t22, end = 0;
@@ -739,6 +748,11 @@ static void rx_bit(tetra_dl_t *m, unsigned bit, unsigned sure)
 	m->w++;
 	m->since++;
 	m->sr = (m->sr << 1) | bit;
+	// In step and between two training sequences: nothing below can happen but a burst's end
+	if (m->synced && !m->missed && m->since < BURST_BITS + Y_END - NEAR_BITS) {
+		bursts_end(m);
+		return;
+	}
 	t22 = (uint32_t)m->sr & 0x3FFFFFu;
 	en = tetra_pop32(t22 ^ N_TRAIN);
 	ep = tetra_pop32(t22 ^ P_TRAIN);
@@ -816,11 +830,7 @@ static void rx_bit(tetra_dl_t *m, unsigned bit, unsigned sure)
 			fill(m, m->tn, m->fn);
 		}
 	}
-	if (m->have_pend && m->w - m->pending >= BURST_BITS) {
-		m->have_pend = false;
-		burst(m);
-		rest(m);
-	}
+	bursts_end(m);
 }
 
 void tetra_dl_rx(tetra_dl_t *m, uint8_t dibit)
