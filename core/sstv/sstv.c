@@ -83,7 +83,7 @@ bool sstv_init(sstv_t *s, uint32_t rate_hz, uint8_t *img, uint16_t w, uint16_t h
 static uint16_t estimate(sstv_t *s, int16_t raw)
 {
 	// DC out first: a crossing is only one around the signal's own center
-	s->dc += (((int32_t)raw << 8) - s->dc) >> 8;
+	s->dc += ((int32_t)raw * 256 - s->dc) >> 8;
 	int32_t v = (int32_t)raw - (s->dc >> 8);
 	int16_t x = (int16_t)(v > 32767 ? 32767 : v < -32768 ? -32768 : v);
 	uint32_t t = s->n++;
