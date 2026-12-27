@@ -14,7 +14,7 @@ The [Radio reference](23-radios.md) says which radios have DMR verified. DMR voi
 | Talk target | Where **PTT** goes now: a talkgroup, a person, or all call |
 | Listen list | The talkgroups a channel listens to (the codeplug's RX group list) |
 | Recent | Stations heard and calls made, newest first |
-| Digital monitor | Play every call on this frequency: any talkgroup, timeslot or color code (promiscuous mode) |
+| Digital monitor | Play every call on this frequency: any talkgroup, timeslot or color code (promiscuous mode), also one whose call data fail their CRC (as on Capacity Plus systems), once they repeat |
 | Timeslot (TS) | One of the two time slots of a DMR channel |
 | Color code (CC) | A number from 0 to 15 that a DMR channel uses, like a tone on FM |
 
