@@ -405,7 +405,7 @@ msgstr "Hablando a "
 #: core/ui/ui_app.c core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "EMPTY_NO_CALLS_HEARD"
 msgid "No calls heard yet"
-msgstr "Aún no se recibieron llamadas"
+msgstr "Aún sin llamadas"
 
 #: core/ui/ui_app.c
 msgctxt "MSG_BANNER_FROM"
@@ -4615,7 +4615,7 @@ msgstr "Tono de fin DMR"
 #: core/ui/ui_menus.c
 msgctxt "SIG_ROW_DMR_IDLE_TONE"
 msgid "DMR idle tone"
-msgstr "Tono de canal libre DMR"
+msgstr "Tono libre DMR"
 
 #: core/ui/ui_menus.c
 msgctxt "SIG_ROW_FM_START_TONE"
@@ -4630,7 +4630,7 @@ msgstr "Tono de fin FM"
 #: core/ui/ui_menus.c
 msgctxt "SIG_ROW_FM_IDLE_TONE"
 msgid "FM idle tone"
-msgstr "Tono de canal libre FM"
+msgstr "Tono libre FM"
 
 #: core/ui/ui_menus.c
 msgctxt "SIG_ROW_START_STEPS"
@@ -5675,7 +5675,7 @@ msgstr "OK mensajes  # ajustes"
 #: core/ui/ui_pager.c
 msgctxt "PAGER_ROW_ALL"
 msgid "Show all pages"
-msgstr "Ver todos los mensajes"
+msgstr "Ver todos"
 
 #: core/ui/ui_pager.c
 msgctxt "PAGER_ROW_NEWS"
@@ -5910,7 +5910,7 @@ msgstr "Próximos pasos"
 #: core/ui/ui_satellite.c
 msgctxt "UP_DOWN_PICK_BACK"
 msgid "Up Down pick  Back"
-msgstr "Arriba Abajo elegir  Atrás"
+msgstr "Arr Ab elegir  Atrás"
 
 #: core/ui/ui_satellite.c
 msgctxt "CATALOG"
