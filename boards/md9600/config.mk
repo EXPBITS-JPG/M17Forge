@@ -68,8 +68,8 @@ MAXIMAL_VARS := CONFIG_SATELLITE_TLE=n
 BOARD_UI_LANG := en
 # A language needs the accented letters of the fonts and a longer text: the full image gives up for them SSTV,
 # whose pictures a 128x64 monochrome panel hardly shows, the RF panorama and the APRS iGate, as the full images of the
-# other radios with this chip do
-CONFIG_SSTV ?= $(if $(VARIANT)$(filter en,$(or $(UI_LANG),$(BOARD_UI_LANG))),$(CONFIG_APRS_RX),n)
+# other radios with this chip do. English's has no room for SSTV either
+CONFIG_SSTV ?= $(if $(VARIANT),$(CONFIG_APRS_RX),n)
 CONFIG_APRS_IGATE ?= $(if $(VARIANT)$(filter en,$(or $(UI_LANG),$(BOARD_UI_LANG))),$(CONFIG_APRS_RX),n)
 CONFIG_PANORAMA ?= $(if $(VARIANT)$(filter en,$(or $(UI_LANG),$(BOARD_UI_LANG))),y,n)
 # The maximal configuration leaves the other languages and their fonts (about 110 KB) out of its flash check.

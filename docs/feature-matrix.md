@@ -64,7 +64,7 @@ is `tools/bringup.py list --radio <id>`.
 | `m17` | not recorded | not recorded | off | off | off | not recorded | not recorded | off |
 | `dpmr` | not recorded | not recorded | not recorded | not recorded | off | not recorded | not recorded | not recorded |
 | `dpmr_aes` | not recorded | not recorded | not recorded | not recorded | not written | not recorded | not recorded | not recorded |
-| `sstv` | off | off | not recorded | off | off | off | not recorded | not recorded |
+| `sstv` | off | off | not recorded | off | off | off | off | not recorded |
 | `panorama` | not recorded | off | not recorded | not recorded | not recorded | off | not recorded | not recorded |
 | `ook` | not recorded | not recorded | off | off | off | not recorded | off | off |
 | `dstar` | not recorded | not recorded | off | off | off | not recorded | not recorded | off |
@@ -363,7 +363,7 @@ clock`; ? = not known yet). No driver reads the clock yet ([radio-features.md](s
 | `CLOCK` | ● | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
 | `PANORAMA` | ● | ○ | ● | ● | ● | ○ | ● | ● |
 | `APPS` | ● | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
-| `SSTV` | ○ | ○ | ● | ○ | ○ | ○ | ● | ● |
+| `SSTV` | ○ | ○ | ● | ○ | ○ | ○ | ○ | ● |
 | `TETRA` | ● | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
 | `POCSAG` | ● | ● | ○ | ○ | ○ | ● | ● | ○ |
 | `AIR_RAW` | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
