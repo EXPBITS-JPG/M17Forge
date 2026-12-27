@@ -2906,7 +2906,10 @@ static bool hs_at_right(const char *text, int y, int h)
 #define HOME_CALLS " call:9995678,91,g wait:3000 call:9990001,91,g wait:3000 call:9991234,91,g wait:3000"
 static void home_history_checks(void)
 {
-	const char *tall = "240x320i10x5";
+	const char *tall = "240x320";
+#if UI_CARDS
+	const char *cards = "240x320i10x5";
+#endif
 	int h, h1;
 	if (hs_run(tall, "history:on" HOME_CALLS)) {
 		int a = hs_y("Q1ABC Joe", &h), b = hs_y("9990001", &h1);
@@ -2927,6 +2930,19 @@ static void home_history_checks(void)
 		hs_expect(hs_y("Q1ABC Joe", &h) < 0, tall, "Home: another mode's callers aren't listed");
 	for (int g = 0; g < sim_geom_count; g++)	// the layout check on every display
 		(void)hs_run(sim_geoms[g].name, "history:on" HOME_CALLS);
+#if UI_CARDS
+	// The card look (1.1) lists them whatever the setting, the name after the call sign on the same card
+	if (hs_run(cards, "history:off" HOME_CALLS)) {
+		int a = hs_y("Q1ABC", &h), b = hs_y("9990001", &h1);
+		hs_expect(a >= 0 && b > a + h && hs_y("Q1XYZ", &h1) - b == b - a && hs_y("Joe", &h1) > a &&
+			  hs_y("Recent", &h1) >= 0, cards, "cards: the last callers, newest first");
+	}
+	if (hs_run(cards, HOME_CALLS " rx:9995678,91,g,Q1XYZ_Jodi_Ruiz"))
+		hs_expect(hs_y("Recent", &h) < 0 && sim_text_drawn("dBm") && hs_y("Jodi", &h1) > hs_y("Q1XYZ", &h), cards,
+			  "cards: a call, its caller on two lines");
+	if (hs_run(cards, ""))
+		hs_expect(sim_text_drawn("No calls heard yet") && !sim_text_drawn("IDLE"), cards, "cards: nobody heard yet");
+#endif
 	sim_reset(sim_geom_find(tall), SIM_MAP_K);
 	hs_expect(ui_svc_setting_get(UI_SET_HOME_HISTORY) == 0, tall, "Home: off by default");
 }

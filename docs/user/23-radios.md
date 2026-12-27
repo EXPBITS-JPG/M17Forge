@@ -485,10 +485,11 @@ A 240 x 320 color screen. RadioFoundry uses its full resolution, with smooth (an
   with a DM-1801 Pro transmitting, it labeled a subscriber's calls with the right slot in 29 of 31 sessions; the other
   two aren't explained yet. Not tried as the transmit half of a pair.
 - Not checked on this radio yet: emergency, basic privacy, talker alias, text and data messages, roaming, scan,
-  MMDVM SFR, the network services over PPP and control station mode. They are built in and host tested.
-- No USB. The serial port is on the programming cable: hotspot mode, the debug link and the network (PPP,
-  [USB network](15-usb-network.md#network-over-the-programming-cable-ppp)) all run there. USB network mode isn't
-  available.
+  and MMDVM SFR. They are built in and host tested.
+- No USB. The serial port is on the programming cable: hotspot mode and the debug link run there. USB network mode
+  isn't available, nor is the network over the cable
+  ([PPP](15-usb-network.md#network-over-the-programming-cable-ppp)) and its services: its room went to the screens. A
+  build with `CONFIG_NET_PPP=y` brings them back.
 - The GPS module is checked at start-up (it must answer within 5 s) and is then powered only while **Settings >
   Location > GPS** is on, which takes effect at once. A fix outdoors hasn't been checked yet.
 - While APRS listens, FM on the APRS frequency plays through a different audio path, which may sound different.

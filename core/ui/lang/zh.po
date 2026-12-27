@@ -1739,7 +1739,7 @@ msgctxt "TITLE_MESSAGES"
 msgid "Messages"
 msgstr "消息"
 
-#: core/ui/ui_find.c core/ui/ui_menus.c
+#: core/ui/ui_find.c core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "TITLE_RECENT"
 msgid "Recent"
 msgstr "最近"
@@ -6510,16 +6510,6 @@ msgid ", category B only"
 msgstr "，仅 B 类"
 
 #: core/ui/ui_screens.c
-msgctxt "CALL_BODY_PRIVATE_ID"
-msgid "Private "
-msgstr "个呼 "
-
-#: core/ui/ui_screens.c
-msgctxt "STATE_TALKING"
-msgid "TALKING"
-msgstr "通话中"
-
-#: core/ui/ui_screens.c
 msgctxt "CALL_STATE_WAKING_RPT"
 msgid "WAKING RPT"
 msgstr "唤醒中继"
@@ -6540,29 +6530,9 @@ msgid "ENDING"
 msgstr "结束中"
 
 #: core/ui/ui_screens.c
-msgctxt "CALL_BODY_TO_PRIVATE"
-msgid " Private"
-msgstr " 个呼"
-
-#: core/ui/ui_screens.c
-msgctxt "CALL_BODY_TO_GROUP"
-msgid " Group"
-msgstr " 组呼"
-
-#: core/ui/ui_screens.c
-msgctxt "CALL_HINT_FINISHING"
-msgid "Finishing the call"
-msgstr "正在结束通话"
-
-#: core/ui/ui_screens.c
-msgctxt "CALL_HINT_RELEASE_PTT"
-msgid "Release PTT to stop"
-msgstr "松开 PTT 停止"
-
-#: core/ui/ui_screens.c
-msgctxt "CALL_CHIP_LATE"
-msgid " late"
-msgstr " 晚"
+msgctxt "STATE_TALKING"
+msgid "TALKING"
+msgstr "通话中"
 
 #: core/ui/ui_screens.c
 msgctxt "CALL_CHIP_EMERGENCY"
@@ -6580,9 +6550,39 @@ msgid "Other TG: not played"
 msgstr "其他通话组：不播放"
 
 #: core/ui/ui_screens.c
+msgctxt "CALL_BODY_PRIVATE_ID"
+msgid "Private "
+msgstr "个呼 "
+
+#: core/ui/ui_screens.c
+msgctxt "CALL_CHIP_LATE"
+msgid " late"
+msgstr " 晚"
+
+#: core/ui/ui_screens.c
+msgctxt "CALL_HINT_FINISHING"
+msgid "Finishing the call"
+msgstr "正在结束通话"
+
+#: core/ui/ui_screens.c
+msgctxt "CALL_HINT_RELEASE_PTT"
+msgid "Release PTT to stop"
+msgstr "松开 PTT 停止"
+
+#: core/ui/ui_screens.c
 msgctxt "CALL_HINT_MON_DMON"
 msgid "MON: digital monitor"
 msgstr "MON：数字监听"
+
+#: core/ui/ui_screens.c
+msgctxt "CALL_BODY_TO_PRIVATE"
+msgid " Private"
+msgstr " 个呼"
+
+#: core/ui/ui_screens.c
+msgctxt "CALL_BODY_TO_GROUP"
+msgid " Group"
+msgstr " 组呼"
 
 #: core/ui/ui_screens.c
 msgctxt "CALL_WHY_OTHER_CAN"

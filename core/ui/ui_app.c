@@ -2907,6 +2907,12 @@ bool ui_app_tick(const radio_view_t *v, uint32_t now_ms)
 #endif
 	now = now_ms;
 	ui_st.now_ms = now_ms;
+#if UI_CARDS
+	static bool rx_was;		// the time in the strip runs from the first tick that sees the call
+	if (v->state == RS_RX && !rx_was)
+		ui_rx_since = now_ms;
+	rx_was = v->state == RS_RX;
+#endif
 #if CONFIG_VOLUME_BAR
 	knob_tick(v);
 #endif

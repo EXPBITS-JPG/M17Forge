@@ -8,7 +8,7 @@ IPv4 over PPP on the radio's serial host port, into the same IP gateway and serv
 with USB it can also run on the USB serial port, as a fallback when a host doesn't bring up the network adapter.
 
 Switch `CONFIG_NET_PPP` (`docs/build-config.md`), on for boards without USB (their only IP link, with the gateway and
-every service) and off on the USB radios ([feature-matrix.md](../feature-matrix.md)): host tested, interop tested with pppd, and run on radios (section 8). It needs `CONFIG_HOSTLINK` and `CONFIG_DMR_IP_GATEWAY`; the gateway needs a link to
+every service) with the flash for it, and off on the USB radios ([feature-matrix.md](../feature-matrix.md)): host tested, interop tested with pppd, and run on radios (section 8). It needs `CONFIG_HOSTLINK` and `CONFIG_DMR_IP_GATEWAY`; the gateway needs a link to
 the host, `CONFIG_USB_NETWORK` or `CONFIG_NET_PPP`, and follows PPP by default.
 
 Written from RFC 1661 (PPP, LCP), RFC 1662 (HDLC-like framing) and RFC 1332 (IPCP) only.

@@ -1737,7 +1737,7 @@ msgctxt "TITLE_MESSAGES"
 msgid "Messages"
 msgstr "Messages"
 
-#: core/ui/ui_find.c core/ui/ui_menus.c
+#: core/ui/ui_find.c core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "TITLE_RECENT"
 msgid "Recent"
 msgstr "Récents"
@@ -6508,16 +6508,6 @@ msgid ", category B only"
 msgstr ", catégorie B seule"
 
 #: core/ui/ui_screens.c
-msgctxt "CALL_BODY_PRIVATE_ID"
-msgid "Private "
-msgstr "Privé "
-
-#: core/ui/ui_screens.c
-msgctxt "STATE_TALKING"
-msgid "TALKING"
-msgstr "ÉMISSION"
-
-#: core/ui/ui_screens.c
 msgctxt "CALL_STATE_WAKING_RPT"
 msgid "WAKING RPT"
 msgstr "RÉVEIL RPT"
@@ -6538,29 +6528,9 @@ msgid "ENDING"
 msgstr "FIN"
 
 #: core/ui/ui_screens.c
-msgctxt "CALL_BODY_TO_PRIVATE"
-msgid " Private"
-msgstr " Privé"
-
-#: core/ui/ui_screens.c
-msgctxt "CALL_BODY_TO_GROUP"
-msgid " Group"
-msgstr " Groupe"
-
-#: core/ui/ui_screens.c
-msgctxt "CALL_HINT_FINISHING"
-msgid "Finishing the call"
-msgstr "Fin de l'appel"
-
-#: core/ui/ui_screens.c
-msgctxt "CALL_HINT_RELEASE_PTT"
-msgid "Release PTT to stop"
-msgstr "Relâcher PTT p/ stop"
-
-#: core/ui/ui_screens.c
-msgctxt "CALL_CHIP_LATE"
-msgid " late"
-msgstr " tardif"
+msgctxt "STATE_TALKING"
+msgid "TALKING"
+msgstr "ÉMISSION"
 
 #: core/ui/ui_screens.c
 msgctxt "CALL_CHIP_EMERGENCY"
@@ -6578,9 +6548,39 @@ msgid "Other TG: not played"
 msgstr "Autre TG : non lu"
 
 #: core/ui/ui_screens.c
+msgctxt "CALL_BODY_PRIVATE_ID"
+msgid "Private "
+msgstr "Privé "
+
+#: core/ui/ui_screens.c
+msgctxt "CALL_CHIP_LATE"
+msgid " late"
+msgstr " tardif"
+
+#: core/ui/ui_screens.c
+msgctxt "CALL_HINT_FINISHING"
+msgid "Finishing the call"
+msgstr "Fin de l'appel"
+
+#: core/ui/ui_screens.c
+msgctxt "CALL_HINT_RELEASE_PTT"
+msgid "Release PTT to stop"
+msgstr "Relâcher PTT p/ stop"
+
+#: core/ui/ui_screens.c
 msgctxt "CALL_HINT_MON_DMON"
 msgid "MON: digital monitor"
 msgstr "MON: moniteur num."
+
+#: core/ui/ui_screens.c
+msgctxt "CALL_BODY_TO_PRIVATE"
+msgid " Private"
+msgstr " Privé"
+
+#: core/ui/ui_screens.c
+msgctxt "CALL_BODY_TO_GROUP"
+msgid " Group"
+msgstr " Groupe"
 
 #: core/ui/ui_screens.c
 msgctxt "CALL_WHY_OTHER_CAN"

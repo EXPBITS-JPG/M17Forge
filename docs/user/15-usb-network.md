@@ -286,7 +286,7 @@ from emergencies, they go at most once a minute. Nothing is encrypted. SNMP comm
 ## Network over the programming cable (PPP)
 
 Radios without USB ([Radio reference](23-radios.md)) can get the same network over their programming cable with PPP. A
-radio's image includes PPP when the radio has no USB and runs DMR. Other builds need `CONFIG_NET_PPP=y`. Run this on the computer as root. pppd comes with macOS and most Linux systems.
+radio's image includes PPP when the radio has no USB, runs DMR and has the room ([Radio reference](23-radios.md) says when it doesn't). Other builds need `CONFIG_NET_PPP=y`. Run this on the computer as root. pppd comes with macOS and most Linux systems.
 
 ```
 sudo tools/rfoundry_ppp.sh /dev/ttyUSB0                 # Linux

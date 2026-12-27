@@ -160,6 +160,9 @@ uint8_t ui_quick_kind(int pos, const radio_view_t *v);
 // True when a contact name only repeats its ID ("TG 123" for talkgroup 123): Home then shows the ID once
 bool ui_name_is_id(const char *name, uint32_t id, bool private_call);
 
+// The card look (docs/spec/ui.md 1.1), for color displays of the 240 px class with the larger text
+#define UI_CARDS	(CONFIG_FONT_BIG && CONFIG_UI_COLOR)
+
 // Fonts and region positions for the current display, from gfx_width() / gfx_height()
 typedef struct {
 	const font_t *tiny, *small, *medium, *large;
@@ -170,6 +173,9 @@ typedef struct {
 	int activity_y, activity_h;
 	int hint_y;
 	int row_h;		// list row height
+#if UI_CARDS
+	bool cards;		// the card look (UI_CARDS): centered Home, chips, a colored strip in a call
+#endif
 } ui_layout_t;
 
 extern ui_layout_t ui_layout;
@@ -210,6 +216,7 @@ void ui_layout_init(void);
 
 // Shared pieces for every screen. ui_draw_top draws the status strip (or the title row that carries the state pill)
 // and counts how often it ran, so tests can check every screen draws it (P2)
+extern uint32_t ui_rx_since;	// when the call being received began (ui_app.c)
 extern uint32_t ui_strip_draws;
 // Hint rows drawn (keys or a toast): a frame that drew one left the row free of the screen's own content
 extern uint32_t ui_hint_draws;

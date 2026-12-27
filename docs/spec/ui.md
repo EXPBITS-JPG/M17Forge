@@ -99,6 +99,25 @@ Text is shortened with a middle ellipsis only as a last resort (P5 allows it for
 `uiSim --ellipsis` (section 7) lists what is still shortened; `uiSim --layout` fails the build on a middle ellipsis
 with ordinary content.
 
+### 1.1 The card look
+
+A color display of the 240 px class with the larger text (`CONFIG_FONT_BIG` and `CONFIG_UI_COLOR`, `ui_layout.cards`)
+draws Home and the calls with more air and color. It isn't a setting, and the smaller displays keep the plain look.
+
+- **Strip**: the mode's word on a tag of the mode's own color (`ui_mode_color`) in place of the state pill. Receiving,
+  transmitting or refused, the whole strip takes the state's color with its word, the mode and how long it has lasted;
+  the battery comes back with the end of the call. A highlight color chosen in Settings > Display still fills the idle
+  strip.
+- **Home**: the channel's name or frequency and the talk target centered, then the chips in a row (`chips_show`: a
+  smaller font and less space when they are many, an amber chip for a temporary change). Below, the last callers in the
+  channel's mode as cards; until there is one, the time of day in large digits when the clock is set (`CONFIG_CLOCK`),
+  else "No calls heard yet". Dual watch, TETRA and large text keep their own Home under the new strip.
+- **A call**: who, large (what follows a call sign goes on a second line), a card with where the call goes and the ID,
+  and a bar the width of the screen: the signal with its S-units and dBm while receiving, the time left before the
+  time-out while transmitting.
+
+The light, high-contrast and night themes use their own colors for all of it, and every color still has its word (P5).
+
 When entering a list screen, if the screen has not set a nonzero focus, select the first row that is neither
 informational nor disabled. If every row is one or the other, select the first disabled row (a text row is never
 focused). Returning with Back preserves the parent focus; manual navigation can still reach disabled rows to explain
@@ -435,6 +454,7 @@ newest first, the name, callsign or ID at the left and how long ago at the right
 
 - The callers come from Recent (`ui_recent_get`): the calls heard, not the ones made, in the channel's mode, on any
   channel. One kept from before the radio was turned on has no age.
+- The card look (1.1) always lists them, so its image leaves the setting out (`CONFIG_HOME_HISTORY=n`).
 - The usual lines stay where one row fits, and in DMR until there are two callers, as they also name the talkgroup.
 
 ## 3. Key meanings
