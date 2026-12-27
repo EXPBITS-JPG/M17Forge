@@ -72,6 +72,8 @@ uint32_t tetra_tap(tetra_tap_t *t, int16_t x)
 		t->eq_pos = (uint8_t)((t->eq_pos - 1u) & (TETRA_FM_EQ_MAX - 1u));
 		s = &t->eq_in[t->eq_pos];
 		t->eq_in[t->eq_pos] = t->eq_in[t->eq_pos + TETRA_FM_EQ_MAX] = x;
+		for (; e - c >= 4; c += 4, s += 4)	// by fours: half the time
+			a += (int32_t)c[0] * s[0] + (int32_t)c[1] * s[1] + (int32_t)c[2] * s[2] + (int32_t)c[3] * s[3];
 		while (c < e)
 			a += (int32_t)*c++ * *s++;
 		v = a >> 14;
