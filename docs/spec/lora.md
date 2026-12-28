@@ -57,6 +57,7 @@ Gateways have received its packets at 500 mW; the higher levels are not measured
 | Send position now | One beacon, also with the interval off |
 | Messages | Unread / kept; OK opens the radio's Messages |
 | Interval | Off, 2 to 30 minutes, or SmartBeaconing (`core/aprs/aprs_beacon.c`) on foot, by bicycle or by car: every minute at 15, 40 or 100 km/h, less often when slower, at a turn (30 s apart at least), and every 15 minutes standing still |
+| In background | The beacon goes on with the tool closed (below) |
 | Comment, Comment every | 16 characters, in every beacon or in one of 2, 5 or 10: each 5 characters cost 5 symbols, 0.16 s |
 | Altitude | `/A=` in the beacon, when the position has one |
 | Symbol, SSID | The APRS settings' own, changed there too |
@@ -64,10 +65,21 @@ Gateways have received its packets at 500 mW; the higher levels are not measured
 | Power | The power levels are the board's |
 | Frequency | 433.775 MHz (Europe), 439.9125 MHz (UK), or a typed custom one in 430-440 MHz |
 
-  The callsign is the APRS settings'; the position is the GPS's, or the fixed one. It sends only while the app is open,
-  the first time an interval after it is opened, and never while a packet is coming in. What isn't the APRS settings'
+  The callsign is the APRS settings'; the position is the GPS's, or the fixed one. While the app is open the first goes
+  an interval after it is opened, and none while a packet is coming in. The last line says why one did not go out
+  (`RADIO_LORA_*`). What isn't the APRS settings'
   is kept when the page is left (`CODEPLUG_KEY_LORA`).
 - **`#` in a station's text**: write it a message.
+
+### In the background
+
+`core/lora/lora_beacon.c` has the settings, the schedule and the text, for the app and for the radio core
+(`lora_background`, `radio_sm.c`). With the app closed and **In background** on, a beacon that is due waits until the
+radio has had nothing on for 5 s: no PTT, reception, DMR call or data, monitor, hotspot, APRS packet, or tool that
+listens (an app, the pager, TETRA, the panorama). A scan or dual watch that moves on counts as nothing; one that stays for
+a signal does not. The packet then has the position of that moment, one packet however long the wait was, and the
+receiver goes back to the channel, mode and scan it left. PTT held 60 ms ends the packet; it is sent again after the
+next 5 s of quiet. The screen stays as it is, and both LEDs light, to tell it from the user's own. Nothing is received by LoRa in the background, so no messages.
 
 ## 4. Messages
 

@@ -84,6 +84,11 @@ only while the tool is open.
 
 - **Send position now** sends one beacon. **Interval** sends them by itself: every 2 to 30 minutes, or **On foot**,
   **Bicycle** or **Car**, more often the faster you go and when you turn, and every 15 minutes standing still.
+- **In background** goes on sending your position at that interval with the tool closed, on any channel and mode. It
+  waits until the radio has been quiet for 5 seconds, so it never cuts a call. During the 2 to 5 seconds of each beacon
+  you don't hear your channel and the keys don't answer; **PTT** stops it, and it is sent later. It also waits while
+  another tool is listening or the monitor is on. A dark screen stays dark; the red and
+  green LEDs light together. Messages still need the tool open.
 - **Comment** goes with the position, in every beacon or one of several (**Comment every**). A shorter packet leaves the
   channel free for others.
 - **Messages** has those received; **#** on one answers it. The line on top follows yours: `1/3` is the first of three

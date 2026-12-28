@@ -672,7 +672,10 @@ typedef struct {
 	uint8_t ook_auto_s;		// sent without PTT, for this long; 0 by PTT
 #endif
 #endif
-#if CONFIG_LORA_TX && CONFIG_APPS
+#if CONFIG_LORA_TX
+	bool lora_timed;		// the background beacon is on the air
+	bool lora_quiet;		// nothing on since lora_quiet_ms: the background beacon waits for some of it
+	uint32_t lora_quiet_ms, lora_look_ms;
 	uint32_t lora_hz;		// RREQ_LORA's packet
 	uint8_t lora_len;
 	uint8_t lora_p[RADIO_LORA_MAX];

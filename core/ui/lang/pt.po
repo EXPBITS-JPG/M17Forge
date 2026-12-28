@@ -257,6 +257,36 @@ msgctxt "VALUE_OFF"
 msgid "Off"
 msgstr "Não"
 
+#: apps/lora.c
+msgctxt "LORA_BODY_BLOCKED"
+msgid "Transmit is blocked"
+msgstr "Emissão bloqueada"
+
+#: apps/lora.c
+msgctxt "LORA_BODY_MONITOR"
+msgid "Monitor is on"
+msgstr "Monitor ligado"
+
+#: apps/lora.c
+msgctxt "LORA_BODY_BATTERY"
+msgid "Battery too low"
+msgstr "Bateria muito fraca"
+
+#: apps/lora.c
+msgctxt "LORA_BODY_BUSY"
+msgid "Radio busy"
+msgstr "Rádio ocupado"
+
+#: apps/lora.c
+msgctxt "LORA_BODY_CUT"
+msgid "Stopped by PTT"
+msgstr "Parado pelo PTT"
+
+#: apps/lora.c core/ui/ui_aprs.c
+msgctxt "APRS_TOAST_CANT_SEND_NOW"
+msgid "Can't send now"
+msgstr "Não se pode enviar agora"
+
 #: apps/lora.c core/ui/ui_aprs.c
 msgctxt "APRS_ROW_SEND_NOW"
 msgid "Send position now"
@@ -271,6 +301,11 @@ msgstr "Mensagens"
 msgctxt "APRS_LABEL_INTERVAL"
 msgid "Interval"
 msgstr "Intervalo"
+
+#: apps/lora.c
+msgctxt "LORA_LABEL_BACKGROUND"
+msgid "In background"
+msgstr "Em segundo plano"
 
 #: apps/lora.c
 msgctxt "LORA_LABEL_COMMENT"
@@ -321,11 +356,6 @@ msgstr "Sem posição"
 msgctxt "SHARE_TOAST_SENDING"
 msgid "Sending"
 msgstr "A enviar"
-
-#: apps/lora.c core/ui/ui_aprs.c
-msgctxt "APRS_TOAST_CANT_SEND_NOW"
-msgid "Can't send now"
-msgstr "Não se pode enviar agora"
 
 #: apps/lora.c apps/ssb.c apps/sstv.c core/ui/ui_fmradio.c
 msgctxt "FMR_TOAST_NOT_SAVED"

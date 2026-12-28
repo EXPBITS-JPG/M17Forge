@@ -57,6 +57,11 @@ typedef enum {
 	RS_TX_DENIED,	// PTT held but transmit refused (RX-only, out of band, timed out); shown until PTT release
 } radio_state_t;
 
+#define RADIO_LORA_MAX	112u		// a message of 67 characters with its header
+// How a LoRa packet went (view.lora_why). CUT: PTT ended it
+typedef enum { RADIO_LORA_SENT, RADIO_LORA_BLOCKED, RADIO_LORA_MONITOR, RADIO_LORA_BATTERY, RADIO_LORA_BUSY,
+	       RADIO_LORA_CUT, RADIO_LORA_FAILED } radio_lora_why_t;
+
 // TXDENY_MODE: the channel's mode is not built in (a DMR channel in an FM-only build, or the reverse).
 // DMR: NO_CODEC no vocoder merged (receive only), NO_DMR the modem didn't start, BUSY a call on our slot (polite
 // access), NO_REPEATER the repeater didn't wake, REJECTED the modem refused, HOTSPOT the radio is a hotspot now,
@@ -513,7 +518,7 @@ typedef struct {
 	uint8_t ook;		// RADIO_OOK_*: an OOK remote's memory armed for PTT (CONFIG_OOK, Tools > OOK remote)
 	uint8_t ook_timed;	// the last radio_req_ook_timed that went on air, its id
 	uint8_t lora_sent;	// the last radio_req_lora answered, its id (CONFIG_LORA_TX)
-	bool lora_ok;		// and whether it was sent
+	uint8_t lora_why;	// and how it went, RADIO_LORA_*
 	uint32_t last_tx_ms;	// hal_millis() when the last transmission began, 0 = none yet
 	uint16_t tot_s;		// TX time-out, 0 = none
 	uint32_t last_rx_ms;	// hal_millis() at the end of the last reception, 0 = none yet
@@ -777,10 +782,9 @@ void radio_req_pager(uint32_t hz, const pager_cfg_t *cfg);
 void radio_req_app_rx(uint32_t hz);	// CONFIG_APPS: the open app's own frequency, 0 gives the channel back
 #if CONFIG_LORA_TX
 // One LoRa packet (core/lora) on hz at power (a level of the board's), if the radio has nothing else to do: view.lora_sent
-// is id then, and view.lora_ok whether it went out. The radio does nothing else for the 2 to 5 s of it. id: not 0
-#define RADIO_LORA_MAX	112u		// a message of 67 characters with its header
+// is id then, and view.lora_why how it went. The radio does nothing else for the 2 to 5 s of it. id: not 0
 void radio_req_lora(uint32_t hz, const uint8_t *p, uint8_t len, uint8_t power, uint8_t id);
-uint8_t radio_lora_answer(bool *ok);	// view.lora_sent and lora_ok, for the radio task's own callers
+uint8_t radio_lora_answer(uint8_t *why);	// view.lora_sent and lora_why, for the radio task's own callers
 #endif
 // Send text as an alphanumeric page to ric on the POCSAG channel tuned to rx_hz (radio_pocsag.h): false when it can't
 // be queued; refused later (another channel, busy, TX not allowed) nothing goes out

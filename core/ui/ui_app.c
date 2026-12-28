@@ -582,7 +582,7 @@ static void recent_made(uint8_t mode, uint32_t dst, bool group, const char *to)
 
 static void recent_update(const radio_view_t *v)
 {
-	bool tx = v->state == RS_TX;
+	bool tx = v->state == RS_TX && !v->aprs_tx;	// a beacon is no call
 	bool tx_start = tx && !recent_tx;
 	recent_tx = tx;
 	uint8_t mode = v->ch.mode;

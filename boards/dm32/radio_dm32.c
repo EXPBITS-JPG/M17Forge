@@ -1237,6 +1237,7 @@ static bool tx_ook(const uint8_t *bits, uint16_t nbits, uint16_t te_us, uint8_t 
 #define LORA_FD_DCS_ON		0x887Fu		// b15 on, b11 24 bits, the gain
 #define LORA_MHZ_PER_UNIT	25184u		// sweeping, 0.1 % above the steady 25159
 #define LORA_STEP_US		190u
+#define LORA_PTT_US		60000u
 
 static uint16_t lora_dev_word(int32_t hz)
 {
@@ -1305,7 +1306,15 @@ static void lora_play(void)
 	const uint32_t air = lora_air_us(n) * 16u, step = LORA_STEP_US * 16u;	// 1/16 us
 	uint32_t t0 = hrc_cycles(), t = 0, last = 0, due = 0, phase = 0;
 	int32_t set = lora_dev_hz16(lora_dev_word(-62500));
+	bool up = false;		// PTT was seen up: a line held low by the cable is no press
+	uint32_t high = 0;
 	while (transmitting && (t = (hrc_cycles() - t0) / 21u * 4u) < air) {
+		if (hrc_pin_read(PIN_PTT)) {
+			up = true;
+			high = t;
+		} else if (up && t - high >= LORA_PTT_US * 16u) {
+			break;		// PTT: the user's turn. Longer than a character of the serial line it shares
+		}
 		if (t < due)
 			continue;
 		phase += (uint32_t)(((int64_t)set * (int64_t)(t - last) * 1099512) >> 16);	// 2^32 / 1e6 / 256
