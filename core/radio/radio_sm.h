@@ -95,6 +95,8 @@
 
 // Scan defaults and per-stop timing (docs/spec/radio-features.md 2)
 #define RADIO_SCAN_DWELL_MS	150	// listen per channel (from the retune) with nothing heard
+#define RADIO_SCAN_TDMA_QUIET_MS 100	// DMR and the other digital modes: at least this long on an empty channel. DMR
+					// direct mode is off the air 30 ms in 60: the polls past the settle span a gap
 #define RADIO_SCAN_FM_PROBE_MS	350	// FM: a carrier without the RX tone yet (CTCSS detection takes 100-250 ms)
 #define RADIO_SCAN_DMR_PROBE_MS	700	// DMR: a carrier, waiting for bursts with the channel's color code (they come
 					// within a superframe of the modem's lock)

@@ -648,6 +648,23 @@ static void test_scan_engine(void)
 	CHECK(seq[0] == 1 && seq[1] == 2 && seq[2] == 0 && seq[3] == 4 && seq[4] == 5 && seq[5] == 0);
 	CHECK(seq[6] == 1 && seq[7] == 2);
 
+	// A shorter time on empty stops: one with a carrier read since the settle keeps the whole dwell
+	memset(&s, 0, sizeof(s));
+	scan_cfg_t quick = cfg;
+	quick.dwell_ms = 150;
+	quick.quiet_ms = 75;
+	quick.probe_ms = 0;
+	scan_begin(&s, SCAN_ZONE, &quick, 0);
+	scan_tuned(&s, 0);
+	CHECK(scan_poll(&s, 25, false, true, false) == SCAN_ACT_NONE);	// the last stop's reading
+	CHECK(scan_poll(&s, 50, false, false, false) == SCAN_ACT_NONE);
+	CHECK(scan_poll(&s, 75, false, false, false) == SCAN_ACT_NEXT);
+	scan_tuned(&s, 1000);
+	CHECK(scan_poll(&s, 1050, false, true, false) == SCAN_ACT_NONE);
+	CHECK(scan_poll(&s, 1075, false, false, false) == SCAN_ACT_NONE);
+	CHECK(scan_poll(&s, 1125, false, false, false) == SCAN_ACT_NONE);
+	CHECK(scan_poll(&s, 1150, false, false, false) == SCAN_ACT_NEXT);
+
 	// Our own transmission (dual watch goes on through PTT): marked every poll while it lasts, then the stop waits
 	// the delay as after a signal, and a reply holds it
 	memset(&s, 0, sizeof(s));
@@ -1212,6 +1229,30 @@ static void test_vibrate(void)
 	req(RREQ_VIBRATE, VIBE_MESSAGE);
 	run(500);
 	CHECK(hw.vibes == 6 && hw.vibe_ms[5] == 150);
+}
+
+static void set_dwell_75(radio_settings_t *s) { s->scan_dwell_ms = 75; }
+
+// The scan time setting: more stops in the same time, and a signal still holds the scan
+static void test_scan_time(void)
+{
+	uint32_t steps[2];
+	for (int k = 0; k < 2; k++) {
+		start();
+		if (k == 1) {
+			settings(set_dwell_75);
+		}
+		req(RREQ_SCAN, RSCAN_ZONE);
+		run(6000);
+		steps[k] = sm.scan.steps;
+		signal_on(0, 145500000, 30, no_tone);
+		for (int i = 0; i < 200 && sm.view.scan_phase != SCAN_PH_HOLD; i++) {
+			run(25);
+		}
+		CHECK(sm.view.zone_pos == 4 && sm.view.scan_phase == SCAN_PH_HOLD);
+	}
+	printf("# scan time: %u stops in 6 s at 150 ms, %u at 75 ms\n", (unsigned)steps[0], (unsigned)steps[1]);
+	CHECK(steps[1] > steps[0] * 13u / 10u);
 }
 
 static void test_zone_scan(void)
@@ -4995,6 +5036,7 @@ int main(void)
 	test_beep_custom();
 	test_vibe_module();
 	test_zone_scan();
+	test_scan_time();
 	test_scan_ptt_and_modes();
 	test_vfo_scan();
 	test_mixed_scan();

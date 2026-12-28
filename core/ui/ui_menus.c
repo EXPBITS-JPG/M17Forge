@@ -7073,6 +7073,9 @@ static const tr_id_t n_step[] = { TRN(VALUE_AUTO, "Auto"), TRX(VALUE_2_5_KHZ, "2
 static const int16_t v_bcast_step[] = { 200, 100 };	// kHz
 static const tr_id_t n_bcast_step[] = { TRX(VALUE_200_KHZ, "200 kHz"), TRX(VALUE_100_KHZ, "100 kHz") };
 #endif
+static const int16_t v_scan_time[] = { 75, 100, 150 };	// ms
+static const tr_id_t n_scan_time[] = { TRX(VALUE_75_MS, "75 ms"), TRX(VALUE_100_MS, "100 ms"),
+	TRX(VALUE_150_MS, "150 ms") };
 #if CONFIG_DUAL_WATCH
 static const int16_t v_dual_wait[] = { 500, 1000, 1500, 2000, 3000, 5000 };	// ms
 static const tr_id_t n_dual_wait[] = { TRX(VALUE_0_5_S, "0.5 s"), TRX(VALUE_1_S, "1 s"), TRX(VALUE_1_5_S, "1.5 s"),
@@ -7248,6 +7251,8 @@ static const set_item_t s_talk[] = {
 	LIST(TRN(SET_LABEL_SFR_CW_ID, "SFR CW ID"), "single frequency repeater morse callsign identify",
 		UI_SET_SFR_CWID, v_sfrcwid, n_sfrcwid),
 #endif
+	LIST(TRN(SET_LABEL_SCAN_TIME, "Scan time"), "speed fast empty channel dwell", UI_SET_SCAN_DWELL_MS, v_scan_time,
+		n_scan_time),
 };
 #if CONFIG_DMR && CONFIG_DMR_PRIVACY
 static const set_item_t s_privacy[] = {

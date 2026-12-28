@@ -26,7 +26,8 @@ typedef enum { SCAN_ACT_NONE, SCAN_ACT_NEXT, SCAN_ACT_STOP } scan_act_t;
 #define SCAN_FLOOR_STOPS	8	// the signal strength floor: the lowest reading of the last this many stops
 
 typedef struct {
-	uint16_t dwell_ms;	// listen time per stop with nothing heard (from the retune)
+	uint16_t dwell_ms;	// listen time per stop (from the retune)
+	uint16_t quiet_ms;	// ... and per stop with no carrier or sync read since the settle, when shorter (0 = dwell_ms)
 	uint16_t probe_ms;	// a carrier without a tone match (FM) or a call (DMR): wait this long for one
 	uint16_t sync_ms;	// ... and this long (from the probe's start) once sync was heard on this stop (0 = probe_ms)
 	uint16_t carrier_hold_ms;	// a carrier (or sync) heard this recently still counts: DMR direct mode is on air
