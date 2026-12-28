@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
-// Bell 202 AFSK on PCM (afsk.h)
+// Bell 202 AFSK on PCM (afsk.h). With CONFIG_APRS_RX_SOFT the demodulator is afsk_soft.c's
 #include <string.h>
 #include "aprs/afsk.h"
 
@@ -52,6 +52,7 @@ size_t afsk_mod(afsk_mod_t *m, const uint8_t *tones, uint32_t nbits, int16_t amp
 	return n;
 }
 
+#if !CONFIG_APRS_RX_SOFT
 // Hysteresis on the normalized difference, in 1/256 (13 = 0.05)
 // The high passed path's corner, two first-order stages. A one-bit correlator is short and its passband wide, so
 // audio under the tones (a receiver's hum, sub-audible tone residue) leaks into the mark correlator. A radio heard
@@ -241,3 +242,4 @@ uint32_t afsk_demod_aborts(const afsk_demod_t *d)
 	}
 	return n;
 }
+#endif

@@ -257,6 +257,27 @@ Host sweep (`aprsTest --sweep`, frames decoded of 100, noise over the full band)
 | De-emphasized (flat transmitter, 750 us receiver) | 98 | 100 | 100 | 99 (one path: 57) |
 | Pre-emphasized (pre-emphasizing transmitter, flat receiver) | 11 | 51 | 76 | 92 (one path: 0) |
 
+**The weak signal decoder** (`afsk_soft.c`, `CONFIG_APRS_RX_SOFT`) takes the place of `afsk.c`'s demodulator where RAM
+and CPU allow. It is the decoder of Manuel, EA7JRS (WAVE-X+, GPL-3.0-or-later), reworked for 8 kHz and 3 slicers. The
+audio is leveled and band passed (1014-2386 Hz), each tone is mixed to zero and filtered with a root raised cosine, and
+three slicers with a clock each decide: one with each tone against its own peak and valley, two with the space tone
+weighed 0.75 and 1.75 times. A frame whose FCS doesn't check is tried again with its least certain bits changed, one
+and two of the worst 12 (of the worst 6 when it isn't whole bytes). A corrected frame is delivered only if it reads as
+APRS (letters and digits in the addresses, UI without a protocol, ASCII text), and 1.3 s later, once no longer frame
+over the same audio came in. Frames over about 185 bytes are found only when clean. Audio at 8 kHz only.
+
+The same sweep, frames of 100:
+
+| Audio | 4 dB SNR | 6 dB | 8 dB | 10 dB |
+|---|---|---|---|---|
+| Flat, plain decoder / weak signal decoder | 0 / 53 | 17 / 99 | 75 / 100 | 98 / 100 |
+| De-emphasized | 0 / 15 | 15 / 92 | 76 / 100 | 100 / 100 |
+| Pre-emphasized | 0 / 7 | 0 / 71 | 4 / 99 | 25 / 100 |
+
+On the WA8LMF TNC Test CD at 8 kHz: track 1, 966 frames / 1,036; track 2 (de-emphasized), 804 / 1,021. In an hour of
+noise it gave none. It takes 2,424 bytes of RAM against 1,184, and 2.5 times the CPU (on a PC-class core). Not measured
+on a radio yet.
+
 Squelch gated audio loses the start of a transmission until the squelch opens; the sender's TX delay (flags before
 the frame) covers that. The debug link's `aprs.rx_peak`, `rx_bits` and HDLC counters
 tell missing audio from a demodulator that finds no frame.

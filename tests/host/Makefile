@@ -402,6 +402,10 @@ APRSLIB := $(CORE)/aprs/ax25.c $(CORE)/aprs/hdlc.c $(CORE)/aprs/afsk.c $(CORE)/a
 aprsTest: aprsTest.c $(APRSLIB) $(NMEALIB) $(wildcard $(CORE)/aprs/*.h)
 	$(CC) $(CFLAGS) -o $@ aprsTest.c $(APRSLIB) $(NMEALIB) -lm
 
+TESTS   += aprsTestSoft
+aprsTestSoft: aprsTest.c $(APRSLIB) $(CORE)/aprs/afsk_soft.c $(NMEALIB) $(wildcard $(CORE)/aprs/*.h)
+	$(CC) $(CFLAGS) -DCONFIG_APRS_RX_SOFT=1 -o $@ aprsTest.c $(APRSLIB) $(CORE)/aprs/afsk_soft.c $(NMEALIB) -lm
+
 run: $(TESTS)
 	./spkAuxTest
 	./spkAuxTestMux
@@ -456,6 +460,7 @@ run: $(TESTS)
 	./ipGatewayTestAir440
 	./sfrTest
 	./aprsTest
+	./aprsTestSoft
 	$(PYTHON) satelliteTleTest.py
 ifneq ($(TSHARK),)
 	@# Independent check of the frames the gateway sent: no malformed packets or bad checksums

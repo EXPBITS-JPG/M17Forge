@@ -16,6 +16,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include <stddef.h>
+#include "config.h"
 #include "aprs/hdlc.h"
 
 #define AFSK_BAUD		1200u
@@ -42,6 +43,57 @@ size_t afsk_mod(afsk_mod_t *m, const uint8_t *tones, uint32_t nbits, int16_t amp
 // A frame the demodulator found (FCS good): bytes without the FCS
 typedef void (*afsk_frame_fn)(const uint8_t *frame, size_t n, void *ctx);
 
+#if CONFIG_APRS_RX_SOFT
+// The weak signal decoder (afsk_soft.c), 8 kHz only: more RAM and CPU than the correlators below, and more frames
+#define AFSK_SLICERS		3
+#define AFSK_SOFT_BAND		55	// taps of the band pass
+#define AFSK_SOFT_LOW		17	// and of the low pass after the mixers
+#define AFSK_SOFT_BITS		1536	// raw bits of a frame a slicer keeps, about 185 bytes; longer ones only when clean
+#define AFSK_SOFT_WORST		12	// uncertain bits tried changed
+#define AFSK_SOFT_NOTED		(AFSK_SOFT_WORST + 8)	// and noted: the last 8 are the closing flag's
+#define AFSK_SOFT_TRIES		2	// frames waiting for it
+#define AFSK_SOFT_DONE		3	// frames delivered that are remembered
+
+typedef struct {
+	int32_t clock, rate, v;		// the bit clock, its correction, the last sample's decision value
+	uint16_t n, nworst;		// raw bits kept, and the least certain ones of them, the worst first
+	uint16_t worst_at[AFSK_SOFT_NOTED];
+	uint8_t worst[AFSK_SOFT_NOTED];
+	uint8_t shift;
+	bool last;
+	uint8_t bits[AFSK_SOFT_BITS / 8];
+} afsk_slicer_t;
+
+typedef struct {
+	uint32_t at;			// the sample it ended at
+	uint16_t nbits, hit;
+	uint16_t worst[AFSK_SOFT_WORST];
+	uint8_t n, i, j, state;		// state: 0 free, 1 trying, 2 found (worst i and j changed)
+	bool whole;
+	uint8_t bits[AFSK_SOFT_BITS / 8];
+} afsk_try_t;
+
+typedef struct {
+	int32_t level;
+	uint8_t in_pos, mix_pos, tone_pos;
+	uint32_t amp[2];		// mark's and space's
+	int32_t peak[2], valley[2];
+	int16_t in[2 * AFSK_SOFT_BAND];	// written twice, so a filter reads it in one run
+	int16_t mix[4][2 * AFSK_SOFT_LOW];
+	afsk_slicer_t slicer[AFSK_SLICERS];
+	afsk_try_t tries[AFSK_SOFT_TRIES];
+	struct {
+		uint32_t from, to;
+		uint16_t fcs, len;
+	} done[AFSK_SOFT_DONE];
+	hdlc_dec_t whole;
+	uint8_t frame[AFSK_SOFT_BITS / 8];
+	afsk_frame_fn fn;
+	void *ctx;
+	uint32_t samples, bits;		// counters: bits are the first slicer's
+	uint32_t frames, dups, fixed, bad;	// delivered, copies dropped, corrected, whole bytes with a bad FCS
+} afsk_demod_t;
+#else
 #define AFSK_PATHS		2	// the audio as received, and high passed
 
 // One decision path: its correlators, clock and HDLC decoder
@@ -77,8 +129,9 @@ typedef struct {
 	uint32_t samples, bits;		// counters: bits are the received path's
 	uint32_t frames, dups;		// frames delivered, and copies dropped
 } afsk_demod_t;
+#endif
 
-// False when the rate can't be handled (below 7200 Hz or a correlator over AFSK_WIN_MAX)
+// False when the rate can't be handled (below 7200 Hz or a correlator over AFSK_WIN_MAX; afsk_soft.c: not 8 kHz)
 bool afsk_demod_init(afsk_demod_t *d, uint32_t rate, afsk_frame_fn fn, void *ctx);
 void afsk_demod(afsk_demod_t *d, const int16_t *s, size_t n);
 // The HDLC decoders' frames with a bad FCS and aborts, summed over the paths
