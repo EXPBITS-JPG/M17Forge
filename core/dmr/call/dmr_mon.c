@@ -19,6 +19,7 @@ static dmr_mon_view_t m = { .cc = 0xFF, .err_permille = 0xFFFF };
 static uint32_t seq;		// odd while m changes
 static uint16_t errs;
 static uint8_t bursts;
+static int8_t call_ts;		// the slot the call shown is on, 0 not known
 // The voice code words are only decoded while somebody looks: bursts left since the last dmr_mon_get
 #define WATCH_BURSTS		50u
 static volatile uint8_t watch;
@@ -110,7 +111,7 @@ static void voice(const dmr_burst_t *b)
 {
 	uint8_t frames[3][AMBE_FRAME_BYTES], bits[AMBE_PARAM_BITS];
 
-	if (b->pi && m.enc == DMR_MON_CLEAR)
+	if (b->pi && b->crc_ok && b->voice_index % 6u != 0 && m.enc == DMR_MON_CLEAR)	// not a damaged EMB's bit
 		m.enc = DMR_MON_UNKNOWN;
 	if (b->lc_valid)
 		call_lc(b->lc, false);
@@ -157,13 +158,22 @@ void dmr_mon_burst(const dmr_burst_t *b, uint32_t now)
 		m.cc = 0xFF;
 		call_clear();
 	}
+	bool calls = m.call_ms != 0 && now - m.call_ms < DMR_MON_GAP_MS;
+
 	m.burst_ms = now | 1u;		// 0 is none
+	// A repeater sends both slots: the other one's bursts, or idles where the slot isn't known, don't take a call's place
+	if (calls && ((b->ts > 0 && call_ts != 0 && b->ts != call_ts) || b->kind == DMR_BURST_IDLE)) {
+		if (b->kind == DMR_BURST_CSBK)
+			csbk(b);
+		done();
+		return;
+	}
 	m.kind = b->kind;
 	m.voice_index = b->voice_index;
 	if (b->rssi_dbm != 0)
 		m.rssi_dbm = b->rssi_dbm;
 	// Voice A has the sync in the color code's place
-	if (b->kind != DMR_BURST_VOICE || b->voice_index % 6u != 0)
+	if (b->crc_ok && (b->kind != DMR_BURST_VOICE || b->voice_index % 6u != 0))
 		m.cc = b->cc;
 	// Voice B to F have no sync of their own: they keep what the last one said
 	if (b->sync == DMR_SYNC_BS) {
@@ -215,6 +225,8 @@ void dmr_mon_burst(const dmr_burst_t *b, uint32_t now)
 	default:
 		break;
 	}
+	if (m.call_ms == m.burst_ms)
+		call_ts = b->ts;
 	done();
 }
 #endif

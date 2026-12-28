@@ -96,7 +96,29 @@ int main(void)
 	uint32_t at = v.call_ms;
 	b = burst(DMR_BURST_IDLE, DMR_SYNC_BS, 2);
 	put(&b);
+	CHECK(v.kind == DMR_BURST_VOICE && v.call_ms == at && v.src == 2140001);	// nor do they take its place
+	now += DMR_MON_GAP_MS - 200;
+	b.kind = DMR_BURST_CSBK;	// no gap: the same signal goes on
+	put(&b);
+	now += 200;
+	b.kind = DMR_BURST_IDLE;
+	put(&b);
 	CHECK(v.kind == DMR_BURST_IDLE && v.call_ms == at && v.src == 2140001);
+
+	// A call on the other slot waits until this one is over
+	lc_header(DMR_BURST_VOICE_LC_HEADER, DMR_SYNC_BS, 0, 0, 0, 214, 2140001);
+	b = burst(DMR_BURST_VOICE_LC_HEADER, DMR_SYNC_BS, 1);
+	dmr_lc_encode_full((const uint8_t[9]){ 0, 0, 0, 0, 0, 9, 0, 0, 8 }, DMR_RS_MASK_VOICE_HEADER, b.payload);
+	put(&b);
+	CHECK(v.dst == 214 && v.src == 2140001 && v.ts == 2);
+	// A damaged burst's privacy bit and color code say nothing
+	b = burst(DMR_BURST_VOICE, DMR_SYNC_NONE, 2);
+	b.voice_index = 3;
+	b.pi = true;
+	b.cc = 3;
+	b.crc_ok = false;
+	put(&b);
+	CHECK(v.enc == DMR_MON_CLEAR && v.cc == 7);
 
 	// Basic: private from its start, no PI header. A new caller drops the errors measured
 	lc_header(DMR_BURST_VOICE_LC_HEADER, DMR_SYNC_BS, 3, 0x10, DMR_SVC_PRIVACY | DMR_SVC_EMERGENCY, 2140002, 2140003);

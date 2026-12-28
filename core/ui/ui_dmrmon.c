@@ -142,14 +142,23 @@ static void mon_item(uint16_t i, ui_item_t *it)
 			sb_str(&b, burst_name(&m));
 		}
 		break;
-	case R_SIGNAL:
-		if (m.rssi_dbm == 0) {
+	case R_SIGNAL: {
+		// The modem's level of the burst, or the receiver's where the modem gives none; the last one stays with the call
+		static int16_t level;
+		static uint32_t level_ms;
+
+		if (now) {
+			level = m.rssi_dbm != 0 ? m.rssi_dbm : ui_view()->rssi_dbm;
+			level_ms = m.burst_ms;
+		}
+		if (level == 0 || level_ms != m.burst_ms) {
 			sb_chr(&b, '-');
 		} else {
-			sb_i32(&b, m.rssi_dbm);
+			sb_i32(&b, level);
 			sb_str(&b, " dBm");
 		}
 		break;
+	}
 	case R_ERRORS:
 		if (m.err_permille == 0xFFFF) {
 			sb_chr(&b, '-');
