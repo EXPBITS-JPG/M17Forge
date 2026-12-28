@@ -361,6 +361,7 @@ clock`; ? = not known yet). No driver reads the clock yet ([radio-features.md](s
 | `DSTAR` | ● | ● | ○ | ○ | ○ | ● | ● | ○ |
 | `YSF` | ● | ● | ○ | ○ | ○ | ● | ● | ○ |
 | `OOK` | ● | ● | ○ | ○ | ○ | ● | ○ | ○ |
+| `LORA_TX` | ● | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
 | `CLOCK` | ● | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
 | `DMR_MONITOR` | ● | ● | ● | ● | ● | ● | ○ | ● |
 | `PANORAMA` | ● | ○ | ● | ● | ● | ○ | ● | ● |
