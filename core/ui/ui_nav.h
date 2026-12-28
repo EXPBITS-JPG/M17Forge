@@ -59,6 +59,7 @@ typedef enum {
 	SCR_FMR, SCR_FMR_MEMS, SCR_FMR_MEM,	// Tools > FM radio and its memories (CONFIG_FM_RADIO)
 	SCR_PAGER, SCR_PAGER_SET,	// Tools > Pager and its settings (CONFIG_POCSAG)
 	SCR_APP,			// a tool in the data flash (arg: its id; CONFIG_APPS)
+	SCR_DMRMON,			// Tools > DMR monitor (CONFIG_DMR_MONITOR)
 	SCR_SSTV,			// Tools > SSTV: pictures on the FM channel (CONFIG_SSTV)
 #if CONFIG_BACKLIGHT_TEST
 	SCR_BL_TEST,			// Settings > Advanced > Backlight tests

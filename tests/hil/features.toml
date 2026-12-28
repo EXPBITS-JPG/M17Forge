@@ -156,6 +156,12 @@ spec = "docs/spec/sstv.md"
 source = ["core/sstv", "core/radio/radio_sstv.c", "core/radio/fm_rx_audio.c", "core/ui/ui_sstv.c", "core/radio/radio_sm.c"]
 planned_tests = ["tests/hil/test_sstv.py::test_sstv_picture"]
 
+[feature.dmr_monitor]
+switch = "DMR_MONITOR"
+spec = "docs/spec/dmr-voice.md"
+source = ["core/dmr/call/dmr_mon.c", "core/dmr/call/dmr_mon.h", "core/ui/ui_dmrmon.c"]
+planned_tests = ["tests/hil/test_dmr_monitor.py::test_dmr_monitor_call"]
+
 [feature.panorama]
 switch = "PANORAMA"
 spec = "docs/spec/panorama.md"

@@ -228,6 +228,13 @@ static const flow_t flows[] = {
 	{ "Pager: Home shows the channel again", PAGER_OPEN, "long:back", "screen=home hides=439.9875", 1, false },
 	{ "No pager where the radio can't", "", "ok 6", "screen=tools hides=Pager", 2, false },
 #endif
+#if CONFIG_DMR_MONITOR && CONFIG_PANORAMA && CONFIG_SSTV && !CONFIG_TETRA && !CONFIG_OOK && !CONFIG_APPS && !CONFIG_CLOCK && !CONFIG_SATELLITE_TLE
+#define MON_OPEN	"ok 6 up up up ok"
+	{ "DMR monitor: nothing heard", "", MON_OPEN, "screen=dmr-monitor hides=TG_", 6, false },
+	{ "DMR monitor: a call", "rx:2140001,214,g,EA3ABC", MON_OPEN, "screen=dmr-monitor shows=TG_214 shows=2140001", 6, false },
+	{ "DMR monitor: its last row is Digital Monitor", MON_OPEN, "up ok", "screen=dmr-monitor focus=Digital_monitor shows=On", 2, false },
+	{ "DMR monitor: Back to the tools", MON_OPEN, "back", "screen=tools", 1, false },
+#endif
 #if CONFIG_FM_RADIO && CONFIG_PANORAMA && CONFIG_SSTV
 #if CONFIG_TETRA
 #define FMR_OPEN	"ok 6 up up up up ok"

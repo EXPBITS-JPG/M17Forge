@@ -354,7 +354,7 @@ msgctxt "ABOUT_VALUE_HWOPT_UNSET"
 msgid "not set"
 msgstr "未设置"
 
-#: core/ui/fmt.c core/ui/ui_aprs.c core/ui/ui_menus.c core/ui/ui_ook.c core/ui/ui_pager.c core/ui/ui_satellite.c core/ui/ui_screens.c core/ui/ui_tetra.c
+#: core/ui/fmt.c core/ui/ui_aprs.c core/ui/ui_dmrmon.c core/ui/ui_menus.c core/ui/ui_ook.c core/ui/ui_pager.c core/ui/ui_satellite.c core/ui/ui_screens.c core/ui/ui_tetra.c
 msgctxt "VALUE_OFF"
 msgid "Off"
 msgstr "关"
@@ -1279,7 +1279,7 @@ msgctxt "APRS_LABEL_NMEA_ON_USB"
 msgid "NMEA on USB"
 msgstr "USB NMEA"
 
-#: core/ui/ui_aprs.c core/ui/ui_menus.c core/ui/ui_pager.c core/ui/ui_screens.c core/ui/ui_tetra.c
+#: core/ui/ui_aprs.c core/ui/ui_dmrmon.c core/ui/ui_menus.c core/ui/ui_pager.c core/ui/ui_screens.c core/ui/ui_tetra.c
 msgctxt "VALUE_ON"
 msgid "On"
 msgstr "开"
@@ -1324,7 +1324,7 @@ msgctxt "APRS_TITLE_HEARD"
 msgid "Heard"
 msgstr "收到"
 
-#: core/ui/ui_aprs.c core/ui/ui_menus.c core/ui/ui_pano.c core/ui/ui_screens.c
+#: core/ui/ui_aprs.c core/ui/ui_dmrmon.c core/ui/ui_menus.c core/ui/ui_pano.c core/ui/ui_screens.c
 msgctxt "HINT_BACK"
 msgid "Back"
 msgstr "返回"
@@ -1438,6 +1438,166 @@ msgstr "时间"
 msgctxt "OOK_HINT_EDIT"
 msgid "OK change  Back"
 msgstr "OK修改  返回"
+
+#: core/ui/ui_dmrmon.c
+msgctxt "DMRMON_BURST_PI"
+msgid "PI header"
+msgstr "PI 头"
+
+#: core/ui/ui_dmrmon.c
+msgctxt "DMRMON_BURST_LC"
+msgid "Voice header"
+msgstr "语音头"
+
+#: core/ui/ui_dmrmon.c
+msgctxt "DMRMON_BURST_END"
+msgid "Terminator"
+msgstr "结束"
+
+#: core/ui/ui_dmrmon.c
+msgctxt "DMRMON_BURST_DATA"
+msgid "Data header"
+msgstr "数据头"
+
+#: core/ui/ui_dmrmon.c
+msgctxt "DMRMON_BURST_12"
+msgid "Data 1/2"
+msgstr "数据 1/2"
+
+#: core/ui/ui_dmrmon.c
+msgctxt "DMRMON_BURST_34"
+msgid "Data 3/4"
+msgstr "数据 3/4"
+
+#: core/ui/ui_dmrmon.c
+msgctxt "DMRMON_BURST_1"
+msgid "Data 1"
+msgstr "数据 1"
+
+#: core/ui/ui_dmrmon.c
+msgctxt "DMRMON_BURST_IDLE"
+msgid "Idle"
+msgstr "空闲"
+
+#: core/ui/ui_dmrmon.c
+msgctxt "DMRMON_CLEAR"
+msgid "None"
+msgstr "无"
+
+#: core/ui/ui_dmrmon.c
+msgctxt "DMRMON_BASIC"
+msgid "Basic"
+msgstr "基本"
+
+#: core/ui/ui_dmrmon.c
+msgctxt "DMRMON_UNKNOWN"
+msgid "Yes, not named"
+msgstr "有"
+
+#: core/ui/ui_dmrmon.c
+msgctxt "DMRMON_KEY"
+msgid " key "
+msgstr " 密钥 "
+
+#: core/ui/ui_dmrmon.c
+msgctxt "DMRMON_CALL"
+msgid "Heard"
+msgstr "收听"
+
+#: core/ui/ui_dmrmon.c
+msgctxt "DMRMON_TO"
+msgid "To"
+msgstr "呼叫"
+
+#: core/ui/ui_dmrmon.c
+msgctxt "DMRMON_FROM"
+msgid "From"
+msgstr "来自"
+
+#: core/ui/ui_dmrmon.c
+msgctxt "DMRMON_NAME"
+msgid "Name"
+msgstr "名称"
+
+#: core/ui/ui_dmrmon.c
+msgctxt "DMRMON_CRYPT"
+msgid "Privacy"
+msgstr "加密"
+
+#: core/ui/ui_dmrmon.c
+msgctxt "DMRMON_MODE"
+msgid "Mode"
+msgstr "模式"
+
+#: core/ui/ui_dmrmon.c
+msgctxt "DMRMON_SLOT"
+msgid "Slot, color"
+msgstr "时隙，色码"
+
+#: core/ui/ui_dmrmon.c
+msgctxt "DMRMON_BURST"
+msgid "Burst"
+msgstr "突发"
+
+#: core/ui/ui_dmrmon.c
+msgctxt "DMRMON_SIGNAL"
+msgid "Signal"
+msgstr "信号"
+
+#: core/ui/ui_dmrmon.c
+msgctxt "DMRMON_ERRORS"
+msgid "Bit errors"
+msgstr "BER"
+
+#: core/ui/ui_dmrmon.c
+msgctxt "DMRMON_EMERGENCY"
+msgid "Emergency"
+msgstr "紧急"
+
+#: core/ui/ui_dmrmon.c
+msgctxt "DMRMON_WIDE"
+msgid "Digital monitor"
+msgstr "数字监听"
+
+#: core/ui/ui_dmrmon.c
+msgctxt "DMRMON_DATA"
+msgid "Data"
+msgstr "数据"
+
+#: core/ui/ui_dmrmon.c
+msgctxt "DMRMON_VOICE"
+msgid "Voice"
+msgstr "语音"
+
+#: core/ui/ui_dmrmon.c
+msgctxt "DMRMON_PRIVATE"
+msgid "Private "
+msgstr "单呼 "
+
+#: core/ui/ui_dmrmon.c
+msgctxt "DMRMON_DIRECT"
+msgid "Direct"
+msgstr "直通"
+
+#: core/ui/ui_dmrmon.c
+msgctxt "DMRMON_DIRECT_TS"
+msgid "Direct, 2 slots"
+msgstr "直通，双时隙"
+
+#: core/ui/ui_dmrmon.c
+msgctxt "DMRMON_REPEATER"
+msgid "Repeater"
+msgstr "中继"
+
+#: core/ui/ui_dmrmon.c
+msgctxt "DMRMON_YES"
+msgid "Yes"
+msgstr "是"
+
+#: core/ui/ui_dmrmon.c core/ui/ui_menus.c
+msgctxt "DMRMON_TITLE"
+msgid "DMR monitor"
+msgstr "DMR 监测"
 
 #: core/ui/ui_dstar.c
 msgctxt "DSTAR_ROW_LINK"

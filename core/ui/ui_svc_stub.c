@@ -65,6 +65,9 @@ WEAK bool ui_svc_sstv_view(sstv_view_t *v) { memset(v, 0, sizeof *v); v->mode = 
 WEAK bool ui_svc_sstv_row(uint16_t y, uint8_t *out, uint16_t max) { (void)y; (void)out; (void)max; return false; }
 WEAK void ui_svc_sstv_rearm(void) {}
 #endif
+#if CONFIG_DMR_MONITOR
+WEAK bool ui_svc_dmr_mon(dmr_mon_view_t *v) { memset(v, 0, sizeof *v); return false; }
+#endif
 #if CONFIG_PANORAMA
 WEAK void ui_svc_pano_run(bool on) { (void)on; }
 WEAK bool ui_svc_pano_view(pano_view_t *v) { memset(v, 0, sizeof *v); return false; }

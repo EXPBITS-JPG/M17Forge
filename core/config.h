@@ -437,6 +437,10 @@
 #ifndef CONFIG_TETRA
 #define CONFIG_TETRA			0
 #endif
+// Tools > DMR monitor (core/dmr/call/dmr_mon.c, core/ui/ui_dmrmon.c)
+#ifndef CONFIG_DMR_MONITOR
+#define CONFIG_DMR_MONITOR		0
+#endif
 #ifndef CONFIG_PANORAMA
 #define CONFIG_PANORAMA			0
 #endif

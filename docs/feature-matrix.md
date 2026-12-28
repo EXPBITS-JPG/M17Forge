@@ -361,6 +361,7 @@ clock`; ? = not known yet). No driver reads the clock yet ([radio-features.md](s
 | `YSF` | ● | ● | ○ | ○ | ○ | ● | ● | ○ |
 | `OOK` | ● | ● | ○ | ○ | ○ | ● | ○ | ○ |
 | `CLOCK` | ● | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
+| `DMR_MONITOR` | ● | ● | ● | ● | ● | ● | ○ | ● |
 | `PANORAMA` | ● | ○ | ● | ● | ● | ○ | ● | ● |
 | `APPS` | ● | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
 | `SSTV` | ○ | ○ | ● | ○ | ○ | ○ | ○ | ● |
@@ -401,6 +402,7 @@ clock`; ? = not known yet). No driver reads the clock yet ([radio-features.md](s
 | The time of day (Tools > Clock, the status strip): by hand, RDS or the pager, kept by the board's real-time clock; the OOK remotes' timers | `CLOCK` | 4,792 (DM-32UV) | 272 | A board without a real-time clock driver (`board_t.rtc`) forgets it at power-off. Host tests only ([clock.md](spec/clock.md)) |
 | POCSAG paging channels (1200 bit/s, ITU-R M.584): pages for the channel's RIC to the message inbox, messages sent as pages; Tools > Pager, a DAPNET pager: pages, news and the network's clock | `POCSAG` | ~9,500 | — | Needs an air-framed mode and DMR SMS; the engine borrows the DMR vocoder's memory while it runs. Pages received on air from a hotspot; transmit and the pager on host tests only ([pocsag.md](spec/pocsag.md)) |
 | TETRA receive, Tools > TETRA: a network (TMO) or direct mode (DMO), the cell, the groups talking, a group filter, roaming, voice with ETSI's tables added by the user | `TETRA` | ~32,600 | ~4,300 | On on the DM-32UV only, the only board with samples for it ([tetra.md](spec/tetra.md)) |
+| What the DMR signal received says about itself, Tools > DMR monitor: addresses, privacy type and key ID, system, slot, color code, bursts, level, bit errors | `DMR_MONITOR` | ~3,000 | ~70 | Off on the MD-9600: no flash left in its images of other languages. Host tests only, not tried on air ([dmr-voice.md](spec/dmr-voice.md)) |
 | RF waterfall, Tools > Panorama: 64 bins swept around the channel, 160 kHz to 6.4 MHz wide, spectrum and waterfall | `PANORAMA` | 2,820* | 2,580 | DM-1701 and UV380: in the release profiles only (measured in scanner), the full image has no flash left. The rows live in the air modes' idle block ([panorama.md](spec/panorama.md)) |
 | Tools kept in the data flash and run from RAM while open: Weather 433, Ships AIS, Marine DSC, Aircraft ACARS, SSB and CW, FT8, and SSTV where its switch is off; the GPS's last position kept and its orbits given at power-on | `APPS` | — | — | On on the DM-32UV only: needs an executable window (`hal_vocoder_t.window`) and an apps area in the data flash. No DMR voice while one is open ([apps.md](spec/apps.md), [gps-aid.md](spec/gps-aid.md)) |
 | SSTV receive, Tools > SSTV: Robot 36/72, Martin M1/M2, Scottie S1/S2/DX, PD90/120/180 pictures from the FM channel | `SSTV` | 5,184* | — | Measured in the scanner profile. Needs `APRS_RX` (shares its FM receive audio). 16 KB of the air modes' idle block for the picture. DM-1701 and UV380: in the scanner profile only ([sstv.md](spec/sstv.md)) |

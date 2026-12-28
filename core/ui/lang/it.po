@@ -352,7 +352,7 @@ msgctxt "ABOUT_VALUE_HWOPT_UNSET"
 msgid "not set"
 msgstr "non impostato"
 
-#: core/ui/fmt.c core/ui/ui_aprs.c core/ui/ui_menus.c core/ui/ui_ook.c core/ui/ui_pager.c core/ui/ui_satellite.c core/ui/ui_screens.c core/ui/ui_tetra.c
+#: core/ui/fmt.c core/ui/ui_aprs.c core/ui/ui_dmrmon.c core/ui/ui_menus.c core/ui/ui_ook.c core/ui/ui_pager.c core/ui/ui_satellite.c core/ui/ui_screens.c core/ui/ui_tetra.c
 msgctxt "VALUE_OFF"
 msgid "Off"
 msgstr "No"
@@ -1277,7 +1277,7 @@ msgctxt "APRS_LABEL_NMEA_ON_USB"
 msgid "NMEA on USB"
 msgstr "NMEA su USB"
 
-#: core/ui/ui_aprs.c core/ui/ui_menus.c core/ui/ui_pager.c core/ui/ui_screens.c core/ui/ui_tetra.c
+#: core/ui/ui_aprs.c core/ui/ui_dmrmon.c core/ui/ui_menus.c core/ui/ui_pager.c core/ui/ui_screens.c core/ui/ui_tetra.c
 msgctxt "VALUE_ON"
 msgid "On"
 msgstr "Sì"
@@ -1322,7 +1322,7 @@ msgctxt "APRS_TITLE_HEARD"
 msgid "Heard"
 msgstr "Sentite"
 
-#: core/ui/ui_aprs.c core/ui/ui_menus.c core/ui/ui_pano.c core/ui/ui_screens.c
+#: core/ui/ui_aprs.c core/ui/ui_dmrmon.c core/ui/ui_menus.c core/ui/ui_pano.c core/ui/ui_screens.c
 msgctxt "HINT_BACK"
 msgid "Back"
 msgstr "Indietro"
@@ -1436,6 +1436,166 @@ msgstr "Orologio"
 msgctxt "OOK_HINT_EDIT"
 msgid "OK change  Back"
 msgstr "OK cambia  Indietro"
+
+#: core/ui/ui_dmrmon.c
+msgctxt "DMRMON_BURST_PI"
+msgid "PI header"
+msgstr "Header PI"
+
+#: core/ui/ui_dmrmon.c
+msgctxt "DMRMON_BURST_LC"
+msgid "Voice header"
+msgstr "Header voce"
+
+#: core/ui/ui_dmrmon.c
+msgctxt "DMRMON_BURST_END"
+msgid "Terminator"
+msgstr "Fine voce"
+
+#: core/ui/ui_dmrmon.c
+msgctxt "DMRMON_BURST_DATA"
+msgid "Data header"
+msgstr "Header dati"
+
+#: core/ui/ui_dmrmon.c
+msgctxt "DMRMON_BURST_12"
+msgid "Data 1/2"
+msgstr "Dati 1/2"
+
+#: core/ui/ui_dmrmon.c
+msgctxt "DMRMON_BURST_34"
+msgid "Data 3/4"
+msgstr "Dati 3/4"
+
+#: core/ui/ui_dmrmon.c
+msgctxt "DMRMON_BURST_1"
+msgid "Data 1"
+msgstr "Dati 1"
+
+#: core/ui/ui_dmrmon.c
+msgctxt "DMRMON_BURST_IDLE"
+msgid "Idle"
+msgstr "Riposo"
+
+#: core/ui/ui_dmrmon.c
+msgctxt "DMRMON_CLEAR"
+msgid "None"
+msgstr "No"
+
+#: core/ui/ui_dmrmon.c
+msgctxt "DMRMON_BASIC"
+msgid "Basic"
+msgstr "Base"
+
+#: core/ui/ui_dmrmon.c
+msgctxt "DMRMON_UNKNOWN"
+msgid "Yes, not named"
+msgstr "Sì, ignota"
+
+#: core/ui/ui_dmrmon.c
+msgctxt "DMRMON_KEY"
+msgid " key "
+msgstr " chiave "
+
+#: core/ui/ui_dmrmon.c
+msgctxt "DMRMON_CALL"
+msgid "Heard"
+msgstr "Ricevuto"
+
+#: core/ui/ui_dmrmon.c
+msgctxt "DMRMON_TO"
+msgid "To"
+msgstr "A"
+
+#: core/ui/ui_dmrmon.c
+msgctxt "DMRMON_FROM"
+msgid "From"
+msgstr "Da"
+
+#: core/ui/ui_dmrmon.c
+msgctxt "DMRMON_NAME"
+msgid "Name"
+msgstr "Nome"
+
+#: core/ui/ui_dmrmon.c
+msgctxt "DMRMON_CRYPT"
+msgid "Privacy"
+msgstr "Cifra"
+
+#: core/ui/ui_dmrmon.c
+msgctxt "DMRMON_MODE"
+msgid "Mode"
+msgstr "Modo"
+
+#: core/ui/ui_dmrmon.c
+msgctxt "DMRMON_SLOT"
+msgid "Slot, color"
+msgstr "Slot, colore"
+
+#: core/ui/ui_dmrmon.c
+msgctxt "DMRMON_BURST"
+msgid "Burst"
+msgstr "Burst"
+
+#: core/ui/ui_dmrmon.c
+msgctxt "DMRMON_SIGNAL"
+msgid "Signal"
+msgstr "Segnale"
+
+#: core/ui/ui_dmrmon.c
+msgctxt "DMRMON_ERRORS"
+msgid "Bit errors"
+msgstr "Bit errati"
+
+#: core/ui/ui_dmrmon.c
+msgctxt "DMRMON_EMERGENCY"
+msgid "Emergency"
+msgstr "Emergenza"
+
+#: core/ui/ui_dmrmon.c
+msgctxt "DMRMON_WIDE"
+msgid "Digital monitor"
+msgstr "Monitor dig."
+
+#: core/ui/ui_dmrmon.c
+msgctxt "DMRMON_DATA"
+msgid "Data"
+msgstr "Dati"
+
+#: core/ui/ui_dmrmon.c
+msgctxt "DMRMON_VOICE"
+msgid "Voice"
+msgstr "Voce"
+
+#: core/ui/ui_dmrmon.c
+msgctxt "DMRMON_PRIVATE"
+msgid "Private "
+msgstr "Privata "
+
+#: core/ui/ui_dmrmon.c
+msgctxt "DMRMON_DIRECT"
+msgid "Direct"
+msgstr "Diretto"
+
+#: core/ui/ui_dmrmon.c
+msgctxt "DMRMON_DIRECT_TS"
+msgid "Direct, 2 slots"
+msgstr "Diretto, 2 slot"
+
+#: core/ui/ui_dmrmon.c
+msgctxt "DMRMON_REPEATER"
+msgid "Repeater"
+msgstr "Ripetitore"
+
+#: core/ui/ui_dmrmon.c
+msgctxt "DMRMON_YES"
+msgid "Yes"
+msgstr "Sì"
+
+#: core/ui/ui_dmrmon.c core/ui/ui_menus.c
+msgctxt "DMRMON_TITLE"
+msgid "DMR monitor"
+msgstr "Monitor DMR"
 
 #: core/ui/ui_dstar.c
 msgctxt "DSTAR_ROW_LINK"

@@ -670,6 +670,10 @@ bool ui_svc_key_offered(uint8_t id, int32_t value);
 #if CONFIG_SSTV
 #include "radio/radio_sstv.h"	// ui_svc_sstv_*: Tools > SSTV
 #endif
+#if CONFIG_DMR_MONITOR
+#include "dmr/call/dmr_mon.h"
+bool ui_svc_dmr_mon(dmr_mon_view_t *v);	// Tools > DMR monitor; false: no DMR
+#endif
 #if CONFIG_PANORAMA
 #include "radio/radio_pano.h"	// ui_svc_pano_*: Tools > Panorama
 #endif

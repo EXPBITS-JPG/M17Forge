@@ -57,6 +57,9 @@
 #define RFOUNDRY_GIT_DATE ""
 #endif
 
+#if CONFIG_DMR_MONITOR
+extern const ui_scr_def_t ui_dmrmon_screen;	// ui_dmrmon.c
+#endif
 extern const ui_scr_def_t ui_find_screen;
 extern const ui_scr_def_t ui_aprs_screen, ui_aprs_heard_screen, ui_aprs_station_screen;	// ui_aprs.c
 #if CONFIG_OOK
@@ -6673,7 +6676,7 @@ void ui_crash_tick(uint32_t now_ms)
 
 // Every tool keeps its number on every radio and build, so a key path (OK 6 7: Diagnostics; tests/hil/test_ui.py and the
 // user guide) is the same everywhere. A build without diagnostics skips 7, and one without satellite skips 9.
-enum { T_SCAN, T_POSITION, T_HOTSPOT, T_USB_NET, T_SFR, T_ROAM, T_DIAG, T_APRS, T_SATELLITE, T_ZONE_OFFER, T_OOK, T_CLOCK, T_PAGER, T_FMR, T_SSTV, T_WEATHER, T_AIS, T_DSC, T_ACARS, T_SSB, T_FT8, T_PANO, T_TETRA, T_COUNT };
+enum { T_SCAN, T_POSITION, T_HOTSPOT, T_USB_NET, T_SFR, T_ROAM, T_DIAG, T_APRS, T_SATELLITE, T_ZONE_OFFER, T_DMRMON, T_OOK, T_CLOCK, T_PAGER, T_FMR, T_SSTV, T_WEATHER, T_AIS, T_DSC, T_ACARS, T_SSB, T_FT8, T_PANO, T_TETRA, T_COUNT };
 
 #if CONFIG_APPS
 #define app_shown(id)	apps_installed(id)
@@ -6688,7 +6691,7 @@ static bool tool_shown(uint16_t i)
 		return offer_waiting();	// 0 on the keypad: only while another radio's zone waits
 #endif
 	return (i != T_DIAG || CONFIG_DIAG) && i != T_ZONE_OFFER && (i != T_SATELLITE || CONFIG_SATELLITE_TLE) &&
-	       (i != T_OOK || CONFIG_OOK) && (i != T_CLOCK || CONFIG_CLOCK) && (i != T_TETRA || CONFIG_TETRA) &&
+	       (i != T_DMRMON || CONFIG_DMR_MONITOR) && (i != T_OOK || CONFIG_OOK) && (i != T_CLOCK || CONFIG_CLOCK) && (i != T_TETRA || CONFIG_TETRA) &&
 	       (i != T_PAGER || CODEPLUG_RUNS_POCSAG) &&
 	       (i != T_FMR || (CONFIG_FM_RADIO && (feats() & UI_FEAT_BCAST))) &&
 	       (i != T_PANO || CONFIG_PANORAMA) && (i != T_SSTV || CONFIG_SSTV || app_shown(APP_ID_SSTV)) &&
@@ -6741,7 +6744,7 @@ static void tools_item(uint16_t row, ui_item_t *it)
 					 TRN(TOOLS_ROW_USB_NETWORK, "USB network"), TRN(TOOLS_ROW_SFR, "Single-freq repeater"),
 					 TRN(TITLE_ROAMING, "Roaming"), TRN(TITLE_DIAGNOSTICS, "Diagnostics"), TRX(WORD_APRS, "APRS"),
 					 TRN(SATELLITE_2, "Satellite"), TRN(TOOLS_ROW_SHARES_RECEIVED, "Zones/Chs Received"),
-					 TRN(OOK_TITLE, "OOK remote"), TRN(CLOCK_TITLE, "Clock"), TRN(PAGER_TITLE, "Pager"),
+					 TRN(DMRMON_TITLE, "DMR monitor"), TRN(OOK_TITLE, "OOK remote"), TRN(CLOCK_TITLE, "Clock"), TRN(PAGER_TITLE, "Pager"),
 					 TRN(TITLE_FM_RADIO, "FM radio"),
 					 TRX(WORD_SSTV, "SSTV"), TRN(WX_TITLE, "Weather 433"), TRN(AIS_TITLE, "Ships AIS"), TRN(DSC_TITLE, "Marine DSC"), TRN(ACARS_TITLE, "Aircraft ACARS"),
 					 TRN(SSB_TITLE, "SSB and CW"), TRX(WORD_FT8, "FT8"), TRN(PANO_TITLE, "Panorama"),
@@ -6836,6 +6839,9 @@ static void tools_select(uint16_t row, bool hold)
 	case T_APRS: ui_push(SCR_APRS, 0); break;
 	case T_ZONE_OFFER: ui_push(SCR_OFFER, 0); break;
 	case T_SATELLITE: ui_push(SCR_SATELLITE_PASSES, 0); break;
+#if CONFIG_DMR_MONITOR
+	case T_DMRMON: ui_push(SCR_DMRMON, 0); break;
+#endif
 #if CONFIG_OOK
 	case T_OOK: ui_push(SCR_OOK, 0); break;
 #endif
@@ -9002,6 +9008,9 @@ const ui_scr_def_t *const ui_scr[SCR_COUNT] = {
 	[SCR_TEXT] = &text_screen, [SCR_DISCARD] = &discard_screen,
 #if CONFIG_OOK
 	[SCR_OOK] = &ui_ook_screen, [SCR_OOK_EDIT] = &ui_ook_edit_screen, [SCR_OOK_CODE] = &ui_ook_code_screen,
+#endif
+#if CONFIG_DMR_MONITOR
+	[SCR_DMRMON] = &ui_dmrmon_screen,
 #endif
 #if CONFIG_CLOCK
 	[SCR_CLOCK] = &ui_clock_screen,

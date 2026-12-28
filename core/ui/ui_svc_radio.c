@@ -191,6 +191,14 @@ bool ui_svc_mode(uint8_t mode)
 }
 #endif
 
+#if CONFIG_DMR_MONITOR
+bool ui_svc_dmr_mon(dmr_mon_view_t *v)
+{
+	dmr_mon_get(v);
+	return true;
+}
+#endif
+
 bool ui_svc_hear_all(bool on)
 {
 	radio_req_dmr_hear_all(on);

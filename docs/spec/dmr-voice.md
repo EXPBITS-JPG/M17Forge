@@ -52,6 +52,24 @@ The emergency service option (bit 7) marks the call (`emergency` in the view, th
 `CONFIG_DMR_EMERGENCY` a played emergency call also raises the emergency alert and tone, and the radio's own
 emergency calls carry the option (`dmr-emergency.md`).
 
+### 1.1 Tools > DMR monitor
+
+`core/dmr/call/dmr_mon.c` (`CONFIG_DMR_MONITOR`) gets every burst the modem reports, before the filters above, and
+`core/ui/ui_dmrmon.c` shows what they say, read again five times a second. It reads only what is sent in the clear.
+
+| Row | From |
+|---|---|
+| To, From, Emergency | the voice LC (header, terminator or embedded), or a data header's addresses |
+| Name | the call stack's talker alias or contact, when its call is this one |
+| Privacy | the PI header's algorithm and key ID. The privacy bit of a voice LC header with no PI header: Basic, which names no key on air. Private with its start missed: not named |
+| Mode | the sync: MS direct, TS1 or TS2 direct with two slots, BS repeater. Tier III from its Aloha and broadcast control blocks (FID 0, CSBKO 25 and 40), Capacity Plus from its own (FID 0x10, CSBKO 59 and 62) or its LC forms |
+| Slot, color | the CACH or the TDMA direct sync; none in plain direct mode. The color code from any burst but voice A |
+| Bit errors | the bits the Golay codes corrected in the AMBE frames of six voice bursts, over their 846 coded bits; a code word past correction counts as 4. Decoded only while the screen is open |
+
+One second without a burst, and what comes next is another signal. The last one stays on screen until then, with its
+age. The modem passes only the channel's color code and slot unless Digital Monitor is on: the screen's last row turns
+it on. Checked on the host only: no Tier III or Capacity Plus recording of our own has been through it.
+
 ## 2. Who we talk to
 
 PTT sends to, in order:

@@ -4819,6 +4819,26 @@ bool sim_run(const char *script, char *err, size_t err_len)
 	return true;
 }
 
+#if CONFIG_DMR_MONITOR
+// Tools > DMR monitor: the call of "rx:", encrypted with AES-256, through a repeater
+bool ui_svc_dmr_mon(dmr_mon_view_t *v)
+{
+	const radio_dmr_view_t *d = &view.dmr;
+	bool rx = d->state == RDMR_RX || d->state == RDMR_RX_OTHER;
+	const radio_dmr_call_t *c = rx ? &d->call : &d->last;
+
+	memset(v, 0, sizeof *v);
+	v->cc = 0xFF;
+	v->err_permille = 0xFFFF;
+	if (c->src == 0)
+		return true;
+	*v = (dmr_mon_view_t){ .burst_ms = rx ? ui_st.now_ms : d->last_ms, .call_ms = rx ? ui_st.now_ms : d->last_ms, .kind = DMR_BURST_VOICE,
+		.voice_index = 2, .mode = DMR_MON_REPEATER, .ts = 2, .cc = 11, .rssi_dbm = -103, .group = c->group, .enc = DMR_MON_PI,
+		.alg = 0x25, .key = 129, .src = c->src, .dst = c->dst, .err_permille = 14 };
+	return true;
+}
+#endif
+
 #if CONFIG_PANORAMA
 // Tools > Panorama: a sweep of made-up levels, a carrier 12.5 kHz over the center and the noise under it
 static pano_t sim_pano;

@@ -71,6 +71,8 @@ BOARD_UI_LANG := en
 # other radios with this chip do. English's has no room for SSTV either
 CONFIG_SSTV ?= $(if $(VARIANT),$(CONFIG_APRS_RX),n)
 CONFIG_APRS_IGATE ?= $(if $(VARIANT)$(filter en,$(or $(UI_LANG),$(BOARD_UI_LANG))),$(CONFIG_APRS_RX),n)
+# M17Forge: no flash left in the images of the other languages
+CONFIG_DMR_MONITOR ?= n
 CONFIG_PANORAMA ?= $(if $(VARIANT)$(filter en,$(or $(UI_LANG),$(BOARD_UI_LANG))),y,n)
 # The maximal configuration leaves the other languages and their fonts (about 110 KB) out of its flash check.
 CONFIG_RX_EXT ?= n

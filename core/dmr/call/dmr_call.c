@@ -9,6 +9,9 @@
 #include "dmr/fec/dmrCach.h"
 #include "dmr/fec/dmrFec.h"
 #include "fec/rx_seen.h"
+#if CONFIG_DMR_MONITOR
+#include "dmr/call/dmr_mon.h"
+#endif
 #if CONFIG_SFR
 #include "dmr/sfr.h"
 #endif
@@ -1184,6 +1187,9 @@ static void rx_burst(const dmr_burst_t *b, uint32_t now, uint32_t slot)
 		TR_WHAT('t');
 		return;
 	}
+#if CONFIG_DMR_MONITOR
+	dmr_mon_burst(b, now);
+#endif
 	s.last_any_ms = now;
 	s.any_seen = true;
 
@@ -2206,6 +2212,9 @@ void dmr_call_configure(const dmr_call_config_t *cfg)
 			s.tx = s.ptt ? TX_DENIED : TX_NONE;
 		rx_end(s.now);
 		s.rpt_seen = s.rpt_bursts = false;
+#if CONFIG_DMR_MONITOR
+		dmr_mon_reset();
+#endif
 	}
 	s.cfg = *cfg;
 	if (s.cfg.ts != 2)
@@ -2238,6 +2247,9 @@ bool dmr_call_start(void)
 	if (s.running)
 		return true;
 	evq_reset();
+#if CONFIG_DMR_MONITOR
+	dmr_mon_reset();
+#endif
 	modem_config(&mc);
 	if (!s.modem->start(&mc, on_event, NULL))
 		return false;
