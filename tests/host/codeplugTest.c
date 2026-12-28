@@ -191,6 +191,30 @@ static void test_openfw(void)
 	CHECK(ch.listen_list == 4 && ch.color_code == 7 && ch.contact == 321 && ch.timeslot == 2);
 	CHECK(ch.rx_only);
 
+#if CONFIG_DMR_PRIVACY
+	// The channel's own basic privacy key (0x34 marker, 0x36 key): absent, a key, off, and values that are neither
+	{
+		uint8_t *r = &image[EE + 0x3790 + 56u];
+		uint8_t kept[3];
+
+		memcpy(kept, &r[0x34], sizeof kept);
+		CHECK(ch.bp_key == 0 && !ch.bp_off);
+		put16(&r[0x34], 0x5AA6);
+		r[0x36] = 255;
+		CHECK(codeplug_channel(2, &ch) && ch.bp_key == 255 && !ch.bp_off);
+		r[0x36] = 0;
+		CHECK(codeplug_channel(2, &ch) && ch.bp_key == 0 && !ch.bp_off);
+		r[0x36] = 7;
+		put16(&r[0x34], 0x5AA8);
+		CHECK(codeplug_channel(2, &ch) && ch.bp_key == 0 && ch.bp_off);
+		put16(&r[0x34], 0x5AA7);
+		CHECK(codeplug_channel(2, &ch) && ch.bp_key == 0 && !ch.bp_off);
+		// A VFO record has its offset there
+		put16(&r[0x34], 0x5AA6);
+		CHECK(codeplug_openfw_decode(r, &ch) && ch.bp_key == 0 && !ch.bp_off);
+		memcpy(&r[0x34], kept, sizeof kept);
+	}
+#endif
 	CHECK(!codeplug_channel(3, &ch));
 	CHECK(!codeplug_channel(4, &ch));
 	CHECK(!codeplug_channel(0, &ch));

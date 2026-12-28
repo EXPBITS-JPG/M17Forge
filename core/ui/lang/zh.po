@@ -855,6 +855,11 @@ msgid "Timeslot 2 for now"
 msgstr "暂时时隙 2"
 
 #: core/ui/ui_app.c
+msgctxt "QUICK_WHY_CHANNEL_PRIVACY"
+msgid "Privacy: set by the channel"
+msgstr "加密：由信道设置"
+
+#: core/ui/ui_app.c
 msgctxt "QUICK_TOAST_PRIVACY_ON_FOR_NOW"
 msgid "Privacy on for now"
 msgstr "暂时开启加密"

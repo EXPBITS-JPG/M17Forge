@@ -3664,8 +3664,7 @@ static void data_tick(radio_sm_t *sm, uint32_t now_ms)
 #if CONFIG_DMR_PRIVACY
 	// The voice key is the data key: data is encrypted or held back as the scheme says
 	static dmrPrivacyKey_t data_key;	// the data layer's crypt context points here (radio task only)
-	data_key.type = (dmrPrivacyType_t)sm->privacy_type;
-	data_key.key = sm->privacy_key;
+	data_key = dmrPrivacyChannelKey((dmrPrivacyType_t)sm->privacy_type, sm->privacy_key, ch->bp_key, ch->bp_off);
 	dmrPrivacyDataConfig(&data_key, &c.privacy);
 #endif
 #if CONFIG_DMR_AES

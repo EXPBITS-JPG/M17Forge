@@ -3998,6 +3998,30 @@ static void test_dmr_voice_features(void)
 	air_lc(first, &l);
 	CHECK(l.fid == 0 && l.svc == 0);
 
+	// The channel's own key goes out with the radio's key off, and data goes with it; its Off wins over the radio's key
+	chans[4].bp_key = 9;
+	reload_channel();
+	CHECK(d->privacy);
+	CHECK(dmrDataPrivacyBursts() == 1);
+	first = sim.air_count;
+	tx_once();
+	air_lc(first, &l);
+	CHECK(l.fid == 0x10 && l.svc == DMR_SVC_PRIVACY);
+	chans[4].bp_key = 0;
+	chans[4].bp_off = true;
+	reload_channel();
+	req(RREQ_DMR_PRIVACY, (int32_t)((1u << 16) | 7u));
+	CHECK(!d->privacy);
+	CHECK(dmrDataPrivacyBursts() == 0);
+	first = sim.air_count;
+	tx_once();
+	air_lc(first, &l);
+	CHECK(l.fid == 0 && l.svc == 0);
+	chans[4].bp_off = false;
+	req(RREQ_DMR_PRIVACY, 0);
+	reload_channel();
+	CHECK(!d->privacy);
+
 #if CONFIG_DMR_AES
 	// AES: a codeplug channel bound to a system's traffic key. Without the key PTT is refused; with it our overs carry
 	// the privacy FID and option and a PI header with the channel's key ID; a short key record refuses PTT again

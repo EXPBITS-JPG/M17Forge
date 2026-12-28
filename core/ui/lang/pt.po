@@ -853,6 +853,11 @@ msgid "Timeslot 2 for now"
 msgstr "Timeslot 2 por agora"
 
 #: core/ui/ui_app.c
+msgctxt "QUICK_WHY_CHANNEL_PRIVACY"
+msgid "Privacy: set by the channel"
+msgstr "Privacidade: definida pelo canal"
+
+#: core/ui/ui_app.c
 msgctxt "QUICK_TOAST_PRIVACY_ON_FOR_NOW"
 msgid "Privacy on for now"
 msgstr "Privacidade on por agora"

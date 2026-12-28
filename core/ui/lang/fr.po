@@ -853,6 +853,11 @@ msgid "Timeslot 2 for now"
 msgstr "TS2 actuellement"
 
 #: core/ui/ui_app.c
+msgctxt "QUICK_WHY_CHANNEL_PRIVACY"
+msgid "Privacy: set by the channel"
+msgstr "Confidentialité : fixée par le canal"
+
+#: core/ui/ui_app.c
 msgctxt "QUICK_TOAST_PRIVACY_ON_FOR_NOW"
 msgid "Privacy on for now"
 msgstr "Cryptage tempor."

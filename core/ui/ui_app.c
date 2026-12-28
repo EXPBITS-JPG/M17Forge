@@ -1385,6 +1385,21 @@ bool ui_talk_step(int dir)
 	ui_toast(msg);
 	return true;
 }
+
+// The channel has a privacy key of its own, or none by its own setting: the radio's key, which the Privacy tile turns
+// on and off, isn't the one in use
+static bool channel_sets_privacy(void)
+{
+	const channel_t *c = &view->ch;
+
+	if (view->vfo || c->mode != RADIO_MODE_DMR)
+		return false;
+#if CONFIG_DMR_PRIVACY
+	if (c->bp_off || c->bp_key != 0)
+		return true;
+#endif
+	return CONFIG_DMR_AES && c->kind == CODEPLUG_KIND_DMR_AES;
+}
 #endif
 
 bool ui_home_key(const input_event_t *ev)
@@ -1486,10 +1501,10 @@ bool ui_home_key(const input_event_t *ev)
 			ui_st.hear_all = false;
 			ui_toast(dmon_text(false));
 #endif
-		} else if (view->temporary || ui_st.privacy || (CONFIG_DMR && target_manual())) {
+		} else if (view->temporary || (ui_st.privacy && !channel_sets_privacy()) || (CONFIG_DMR && target_manual())) {
 			radio_req_clear_temporary();
 			ui_svc_talk_to(0, false, UI_TALK_DEFAULT);
-			if (ui_st.privacy && ui_svc_privacy(false))
+			if (ui_st.privacy && !channel_sets_privacy() && ui_svc_privacy(false))
 				ui_st.privacy = false;
 			ui_toast(TR(HOME_TOAST_CHANGES_UNDONE, "Changes undone"));
 #if CONFIG_DUAL_WATCH
@@ -1870,6 +1885,10 @@ static void quick_activate(int tile)
 		quick_monitor(kind);
 		break;
 	case QT_PRIVACY:
+		if (channel_sets_privacy()) {
+			ui_toast(TR(QUICK_WHY_CHANNEL_PRIVACY, "Privacy: set by the channel"));
+			break;
+		}
 		if (ui_svc_privacy(!ui_st.privacy)) {
 			ui_st.privacy = !ui_st.privacy;
 			ui_toast(ui_st.privacy ? TR(QUICK_TOAST_PRIVACY_ON_FOR_NOW, "Privacy on for now") :

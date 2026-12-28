@@ -684,6 +684,8 @@ static const flow_t flows[] = {
 	{ "9 squelch 2 steps (FM)", "down", "quick 2 up up back", "sq=7 screen=home", 5, false },
 #if CONFIG_DMR && CONFIG_DMR_PRIVACY
 	{ "10 privacy", "", "quick 6 back", "privacy=1 screen=home", 3, false },
+	{ "10 privacy: the channel's own key stays", "chprivacy", "quick 6", "privacy=1 toast=Privacy:_set_by_the_channel", 2, false },
+	{ "10 privacy: Back on Home leaves the channel's", "chprivacy", "back", "privacy=1 screen=home hides=Changes_undone", 1, false },
 #endif
 	{ "11 scan start (Tools > Scan)", "", "ok 6 1", "scanning=1", 3, false },
 	{ "11 nuisance skip", "ok 6 1", "ctx 1", "pos=4 scanning=1", 2, false },

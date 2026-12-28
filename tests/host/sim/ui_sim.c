@@ -4167,6 +4167,15 @@ static bool run_token(char *t, char *err, size_t len)
 		return true;
 	}
 #if UI_AIR_CONV || CONFIG_TETRA
+#if CONFIG_DMR_PRIVACY
+	if (strcmp(t, "chprivacy") == 0) {	// the channel in use has a basic privacy key of its own
+		view.ch.bp_key = 9;
+		view.dmr.privacy = true;
+		changed();
+		advance(200);
+		return true;
+	}
+#endif
 	if (strcmp(t, "chkind") == 0) {		// stored channel n is a P25 or NXDN channel: its tag, over a stand-in record
 		unsigned n = 0;
 		char k[8] = "";
