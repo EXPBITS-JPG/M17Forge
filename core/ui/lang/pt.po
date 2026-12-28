@@ -17,7 +17,7 @@ msgctxt "ACARS_TITLE"
 msgid "Aircraft ACARS"
 msgstr "Aviões ACARS"
 
-#: apps/acars.c apps/ais.c apps/dsc.c apps/ft8.c apps/lora.c apps/ssb.c apps/weather.c core/ui/ui_fmradio.c core/ui/ui_pager.c
+#: apps/acars.c apps/ais.c apps/beacon406.c apps/dsc.c apps/ft8.c apps/lora.c apps/ssb.c apps/weather.c core/ui/ui_fmradio.c core/ui/ui_pager.c
 msgctxt "FMR_BODY_PAUSED"
 msgid "Paused"
 msgstr "Em pausa"
@@ -57,10 +57,45 @@ msgctxt "AIS_HINT"
 msgid "OK details  # channel"
 msgstr "OK detalhes  # canal"
 
-#: apps/dsc.c
+#: apps/beacon406.c
+msgctxt "B406_BODY_SELF_TEST"
+msgid "Self-test"
+msgstr "Autoteste"
+
+#: apps/beacon406.c apps/dsc.c
+msgctxt "DSC_BODY_TEST"
+msgid "Test"
+msgstr "Teste"
+
+#: apps/beacon406.c apps/dsc.c
 msgctxt "DSC_BODY_DISTRESS"
 msgid "DISTRESS"
 msgstr "SOCORRO"
+
+#: apps/beacon406.c
+msgctxt "B406_BODY_REAL"
+msgid "Not a test: tell the rescue services"
+msgstr "Não é teste: avise os serviços de socorro"
+
+#: apps/beacon406.c core/ui/ui_menus.c
+msgctxt "B406_TITLE"
+msgid "406 beacons"
+msgstr "Balizas 406"
+
+#: apps/beacon406.c
+msgctxt "B406_BODY_WAITING"
+msgid "Waiting for beacons: each sends every 50 s. Not a safety watch"
+msgstr "À espera de balizas: cada uma emite a cada 50 s. Não é uma escuta de segurança"
+
+#: apps/beacon406.c apps/dsc.c apps/lora.c
+msgctxt "DSC_HINT_LIST"
+msgid "OK list"
+msgstr "OK lista"
+
+#: apps/beacon406.c apps/dsc.c apps/lora.c
+msgctxt "DSC_HINT"
+msgid "OK details"
+msgstr "OK detalhes"
 
 #: apps/dsc.c
 msgctxt "DSC_BODY_RELAY"
@@ -71,11 +106,6 @@ msgstr "Socorro, reenvio"
 msgctxt "DSC_BODY_URGENCY"
 msgid "Urgency"
 msgstr "Urgência"
-
-#: apps/dsc.c
-msgctxt "DSC_BODY_TEST"
-msgid "Test"
-msgstr "Teste"
 
 #: apps/dsc.c
 msgctxt "DSC_BODY_SAFETY"
@@ -166,16 +196,6 @@ msgstr "DSC marítimo"
 msgctxt "DSC_BODY_WAITING"
 msgid "Waiting for calls on channel 70. Not a safety watch"
 msgstr "À espera de chamadas no canal 70. Não é uma escuta de segurança"
-
-#: apps/dsc.c apps/lora.c
-msgctxt "DSC_HINT_LIST"
-msgid "OK list"
-msgstr "OK lista"
-
-#: apps/dsc.c apps/lora.c
-msgctxt "DSC_HINT"
-msgid "OK details"
-msgstr "OK detalhes"
 
 #: apps/ft8.c apps/lora.c
 msgctxt "FT8_BODY_EMPTY"
