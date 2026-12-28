@@ -72,7 +72,7 @@ CONFIG_SSTV ?= n
 CONFIG_LORA_TX ?= y
 endif
 # The APRS receiver for weak signals (docs/spec/aprs.md 5)
-CONFIG_APRS_RX_SOFT ?= y
+CONFIG_APRS_RX_SOFT ?= $(CONFIG_APRS_RX)
 CONFIG_MDNS ?= n
 CONFIG_TFTP ?= n
 # With the services below off, KISS over TCP was all that kept TCP in the image: the KISS TNC on the serial host port stays
