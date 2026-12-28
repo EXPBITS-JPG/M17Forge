@@ -2197,14 +2197,16 @@ static void dmr_configure(radio_sm_t *sm)
 #endif
 	bool privacy = false;
 #if CONFIG_DMR_PRIVACY
-	privacy = ch->kind != CODEPLUG_KIND_DMR_AES && sm->privacy_type != DMR_PRIVACY_OFF;
-	if (privacy) {
-		privacy_key.type = (dmrPrivacyType_t)sm->privacy_type;
-		privacy_key.key = sm->privacy_key;
-		cfg.privacy = dmrPrivacyCallHook;
-		cfg.privacy_ctx = &privacy_key;
-		cfg.tx_fid = dmrPrivacyFID(privacy_key.type, cfg.tx_fid);
-		cfg.tx_svc = dmrPrivacyServiceOptions(privacy_key.type, cfg.tx_svc);
+	if (ch->kind != CODEPLUG_KIND_DMR_AES) {
+		// The channel's own Basic Privacy key or Off overrides the radio-wide key (issue #18, open-firmware-cps.md 7.3.3)
+		privacy_key = dmrPrivacyChannelKey((dmrPrivacyType_t)sm->privacy_type, sm->privacy_key, ch->bp_key, ch->bp_off);
+		privacy = privacy_key.type != DMR_PRIVACY_OFF;
+		if (privacy) {
+			cfg.privacy = dmrPrivacyCallHook;
+			cfg.privacy_ctx = &privacy_key;
+			cfg.tx_fid = dmrPrivacyFID(privacy_key.type, cfg.tx_fid);
+			cfg.tx_svc = dmrPrivacyServiceOptions(privacy_key.type, cfg.tx_svc);
+		}
 	}
 #endif
 #if CONFIG_DMR_AES

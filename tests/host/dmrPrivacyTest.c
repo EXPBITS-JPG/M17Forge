@@ -308,6 +308,22 @@ static void testData(void)
 	      strcmp(dmrPrivacyTypeName(DMR_PRIVACY_NUM_TYPES), "Off") == 0, "names");
 }
 
+// Per-channel Basic Privacy selection (issue #18): a channel's own key or Off overrides the radio-wide key.
+static void testChannelKey(void)
+{
+	dmrPrivacyKey_t k;
+	k = dmrPrivacyChannelKey(DMR_PRIVACY_MOTOROLA_BP, 5, 0, false);
+	CHECK(k.type == DMR_PRIVACY_MOTOROLA_BP && k.key == 5, "no channel key -> radio-wide key");
+	k = dmrPrivacyChannelKey(DMR_PRIVACY_MOTOROLA_BP, 5, 7, false);
+	CHECK(k.type == DMR_PRIVACY_MOTOROLA_BP && k.key == 7, "channel key overrides the radio-wide key");
+	k = dmrPrivacyChannelKey(DMR_PRIVACY_OFF, 0, 7, false);
+	CHECK(k.type == DMR_PRIVACY_MOTOROLA_BP && k.key == 7, "channel key used even when the radio-wide is off");
+	k = dmrPrivacyChannelKey(DMR_PRIVACY_MOTOROLA_BP, 5, 0, true);
+	CHECK(k.type == DMR_PRIVACY_OFF, "channel Off overrides the radio-wide key");
+	k = dmrPrivacyChannelKey(DMR_PRIVACY_MOTOROLA_BP, 5, 9, true);
+	CHECK(k.type == DMR_PRIVACY_OFF, "channel Off beats a channel key");
+}
+
 int main(void)
 {
 	srand(1);
@@ -317,6 +333,7 @@ int main(void)
 	testRxErrors();
 	testSignaling();
 	testData();
+	testChannelKey();
 
 	printf("# %s\n", failures ? "FAILED" : "PASSED");
 	return failures ? 1 : 0;

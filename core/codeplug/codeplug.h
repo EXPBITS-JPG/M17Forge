@@ -63,6 +63,13 @@ typedef struct {
 #if CONFIG_DMR_AES
 	uint16_t aes_ref;  // 1 + the eight-bit PI key ID (ARC4: CODEPLUG_AES_REF_ARC4 + ID), zero for a missing or malformed reference
 #endif
+#if CONFIG_DMR_PRIVACY
+	// Per-channel DMR Basic Privacy (issue #18, open-firmware-cps.md 7.3.3), stored channels only: bp_key 1-255 is this
+	// channel's own key and 0 means the radio-wide key; bp_off forces Basic Privacy off on this channel. The marker
+	// layout is lyra XE1POC's (DM32-nxdn-p25, GPL-3.0), so a codeplug moves between both firmwares.
+	uint8_t bp_key;
+	bool bp_off;
+#endif
 } channel_t;
 
 // channel_t.alias_tx: what the channel sends as talker alias on each timeslot (text = our radio name)
@@ -206,6 +213,11 @@ codeplug_source_t codeplug_written(void);
 #define CODEPLUG_OPENFW_CHANNEL_SIZE	56
 bool codeplug_openfw_decode(const uint8_t *rec, channel_t *out);
 void codeplug_openfw_encode(const channel_t *ch, uint8_t *rec);
+#if CONFIG_DMR_PRIVACY
+// Reads a STORED channel record's per-channel Basic Privacy marker (0x34) into out->bp_key / out->bp_off. Stored
+// channels only: on a VFO record 0x34-0x36 are the VFO offset, so this is never called for them.
+void codeplug_decode_bp(const uint8_t *rec, channel_t *out);
+#endif
 
 #if CONFIG_DMR
 #define CODEPLUG_CONTACTS_MAX	1024
