@@ -193,6 +193,7 @@ RadioFoundry 建立在社区多年来开放这些电台的努力之上。那些�
 - 彩屏机型的开源研究项目，提供其研究成果。
 - Jonathan Naylor G4KLX 与 MMDVM、MMDVMHost 的贡献者，让热点与中继保持开放。
 - Cort Buffington N0MJS 与 HBlink 的贡献者，推动开放的 DMR 网络。
+- M17 Project 与 Wojciech Kaczmarski SP5WWP，提供开放的 M17 协议。
 - Hannes Matuschek DM3MAT 与 qdmr 的贡献者；qdmr 可与 RadioFoundry 电台配合使用。
 
 完整的机型与项目名称见[英文版致谢](README.md#acknowledgements)。
