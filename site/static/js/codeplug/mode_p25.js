@@ -86,6 +86,7 @@ export const P25_AES_ALG = 0x84, P25_AES_KEY_BYTES = 32;
 const P25_KEY_LEN = 5 + P25_AES_KEY_BYTES;
 export const p25Traffic = {
 	max: 16,
+	algorithm: "AES-256",	// a pasted list may name it (editor/keypaste.js)
 	labels: { title: "editor.p25.keys", add: "editor.p25.add_key", show: "editor.p25.show_keys" },
 	columns: [
 		{ key: "id", label: "editor.p25.key_id", type: "int", min: 0, max: 0xFFFF },

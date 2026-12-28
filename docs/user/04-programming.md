@@ -132,6 +132,18 @@ Per system:
 | Wireless Zone/Channel Sharing | What zone sharing sends of it: off, its identity only (the default; the receiver must have the system), or the whole system |
 | Radio ID on this system | Your ID there; blank uses the mode's own. Never shared. Grayed out while Transmit is Never |
 
+To enter many keys at once, choose **Paste a list** under the system's key table and paste one key per line, separated by
+commas, semicolons or tabs (rows copied from a spreadsheet work):
+
+```
+1, ARC4, 0102030405
+2, AES256, <64 hexadecimal digits>
+```
+
+P25 and TETRA lines have no algorithm: the key ID (on TETRA the cipher, 1 to 3) and the key. The page says how many keys
+are new, replaced or unchanged, and which lines have an error. **Put them in the table** works once no line has one;
+nothing changes in the codeplug until you save the form.
+
 When the codeplug holds keys, **Save** as a codeplug file asks whether to include them;
 they are left out unless you tick **Include the keys in this file**. Anyone with a file that holds them can read them.
 A qdmr file holds systems and channel modes in a block of its own that qdmr ignores (below), but never keys. CSV files

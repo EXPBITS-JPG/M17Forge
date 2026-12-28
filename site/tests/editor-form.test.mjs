@@ -252,3 +252,69 @@ test("system form: a blocked system saves as listen only, its transmit values ke
 	assert.equal(back.entries.find((e) => e.cls === 0).txHz, 806012500, "the stored TX frequency, not the text that didn't parse");
 	assert.equal(back.entries.find((e) => e.cls === 2).txOffsetHz, -45000000);
 });
+
+// ---- A pasted list of traffic keys (keypaste.js)
+
+const { readKeyList } = await import("../static/js/editor/keypaste.js");
+const { aesSystem } = await import("../static/js/codeplug/mode_aes.js");
+const { p25Traffic } = await import("../static/js/codeplug/mode_p25.js");
+const { tetraSystem } = await import("../static/js/codeplug/mode_tetra.js");
+const { nxdnConvSystem } = await import("../static/js/codeplug/mode_nxdn.js").then((x) => ({ nxdnConvSystem: Object.values(x).find((y) => y?.traffic) }));
+
+test("key list: separators, names and a heading; new, replaced and unchanged keys", () => {
+	const A = "ab".repeat(32), rows = [{ algorithm: 0x25, id: 2, key: "CD".repeat(32), slot: 0x1905, flags: 1 },
+		{ algorithm: 0x21, id: 1, key: "0102030405", slot: 0x1906, flags: 0 }, { algorithm: 0x25, _text: { id: "7", key: "typing" } }];
+	const before = JSON.stringify(rows);
+	const r = readKeyList(`\uFEFFKey ID, algorithm, key\r\n1, arc4, 01 02 03 04 05\r\n\r\n2;AES-256;${A}\n3\taes 256\t"${A}"\t\t\n7,AES,${A}\n`, aesSystem.traffic, rows, t);
+	assert.deepEqual([r.added, r.replaced, r.same, r.errors], [1, 2, 1, []]);
+	assert.deepEqual(r.rows[0], { algorithm: 0x25, id: 2, key: A.toUpperCase(), slot: 0x1905, flags: 1 }, "keeps its place and flags");
+	assert.deepEqual(r.rows[2], { algorithm: 0x25, id: 7, key: A.toUpperCase() }, "a row still being typed takes the key");
+	assert.deepEqual(r.rows[3], { algorithm: 0x25, id: 3, key: A.toUpperCase() });
+	assert.equal(JSON.stringify(rows), before, "the table is left alone");
+});
+
+test("key list: every bad line is named, and what was in it isn't repeated", () => {
+	const r = readKeyList("1,ARC4,0102030405\n1,ARC4,0102030406\n256,ARC4,0102030405\n,ARC4,0102030405\n3,DES,0102030405\n4,ARC4,DEADBEEF\n5,ARC4\n6,ARC4,", aesSystem.traffic, [], t);
+	assert.equal(r.errors.length, 7);
+	r.errors.forEach((e, i) => assert.ok(e.startsWith(`editor.keylist.line {"n":${i + 2},`), e));
+	assert.ok(!/DEADBEEF|010203/.test(r.errors.join()));
+	const many = readKeyList("1,x\n".repeat(20), aesSystem.traffic, [], t);
+	assert.deepEqual([many.errors.length, many.more], [8, 12]);
+});
+
+test("key list: each mode's own table", () => {
+	const A = "11".repeat(32);
+	const p25 = readKeyList(`4660,${A}\n2,AES256,${A}`, p25Traffic, [], t);
+	assert.deepEqual([p25.errors, p25.rows.map((k) => k.id)], [[], [4660, 2]]);
+	assert.equal(readKeyList(`2,ARC4,${A}`, p25Traffic, [], t).errors.length, 1);
+	const full = Array.from({ length: 17 }, (_, i) => `${i},${A}`).join("\n");
+	assert.deepEqual(readKeyList(full, p25Traffic, [], t).errors, ['editor.keylist.full {"max":16}']);
+	const tetra = readKeyList("1,0123456789ABCDEF0011\n4,0123456789ABCDEF0011", tetraSystem.traffic, [], t);
+	assert.deepEqual([tetra.added, tetra.errors.length], [1, 1]);
+	const nx = readKeyList(`9,scrambler,5\n9,AES,${A}\n10,Scrambler,40000`, nxdnConvSystem.traffic, [], t);
+	assert.deepEqual([nx.added, nx.errors.length, nx.rows[0].seed, nx.rows[1].key], [2, 1, 5, A]);
+});
+
+test("system form: a pasted list goes into the table, and into the system on Save", () => {
+	const m = empty();
+	const s = Object.assign(newSystem(m, 5, "Site"), { trafficKeys: [{ id: 1, key: "AA".repeat(32), slot: 0x1900, flags: 0 }] });
+	m.systems.push(s);
+	numberAll(m);
+	const form = openSystem(m, s);
+	const btn = (text) => form.dlg.find((e) => e.tagName === "BUTTON" && e.textContent === text);
+	btn("editor.keylist.open").click();
+	const box = form.dlg.find((e) => e.tagName === "TEXTAREA");
+	const paste = (text) => {
+		box.value = text;
+		box.dispatch("input");
+	};
+	paste("1,AES,00\n2,ARC4,0102030405");
+	assert.equal(btn("editor.keylist.apply").disabled, true, "nothing goes in while a line is wrong");
+	paste(`1,AES,${"BB".repeat(32)}\n2,ARC4,0102030405`);
+	btn("editor.keylist.apply").click();
+	assert.equal(box.value, "", "the list isn't left in view");
+	assert.equal(s.trafficKeys[0].key, "AA".repeat(32), "the system waits for Save");
+	form.save();
+	assert.deepEqual(s.trafficKeys.map(({ id, algorithm, key, slot }) => [id, algorithm, key, slot]),
+		[[1, 0x25, "BB".repeat(32), 0x1900], [2, 0x21, "0102030405", undefined]]);
+});

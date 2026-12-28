@@ -7,6 +7,7 @@
 
 import { formDialog, fallbackOptions } from "./views.js";
 import { specField, parseSpec, formatSpec, label, liveSystemFields } from "./modefields.js";
+import { keyListPart } from "./keypaste.js";
 import { SYSTEM_TYPES, typeRow, typeName, offeredTypes, offeredKinds } from "../codeplug/modes.js";
 import { newSystem, newHamSystem, syncModes, systemTx, SHARE, MODE_LIMITS } from "../codeplug/channelmodes.js";
 import { remove, assignNumbers } from "../codeplug/model.js";
@@ -216,8 +217,9 @@ function systemDialog(api, s, isNew) {
 	}), { list: true });
 }
 
-function trafficFields({ t, h, button }, system, traffic) {
-	const rows = (system.trafficKeys ?? []).map((key) => ({ ...traffic.defaults, ...key }));
+function trafficFields(api, system, traffic) {
+	const { t, h, button } = api;
+	let rows = (system.trafficKeys ?? []).map((key) => ({ ...traffic.defaults, ...key }));
 	// a column may differ by row (NXDN: the seed or the AES key, by the row's algorithm)
 	const columns = (row) => traffic.columns.map((col) => col.forRow?.(row) ?? col);
 	const labels = { title: "editor.nxdn.traffic_keys", add: "editor.nxdn.add_key", show: "editor.nxdn.show_seeds", ...traffic.labels };
@@ -253,11 +255,15 @@ function trafficFields({ t, h, button }, system, traffic) {
 		reveal = show.checked;
 		draw();
 	});
+	const list = keyListPart(api, traffic, () => rows, (next) => {
+		rows = next;
+		draw();
+	});
 	const table = h("div", { class: "form-table" },
 		h("div", { class: "form-row form-check" }, h("label", { for: show.id }, t(labels.show)), show),
 		h("div", { class: "table-wrap" }, h("table", { class: "data" },
 			h("thead", {}, h("tr", {}, ...traffic.columns.map((col) => h("th", {}, label(t, col.label))), h("th", {}))), tbody)),
-		add);
+		h("div", { class: "ed-actions" }, add, list.open), list.body);
 	const blank = (col) => (col.type === "hexbytes" ? t("editor.err.hex_bytes", { n: col.bytes }) : t("editor.err.range", { min: col.min, max: col.max }));
 	return [
 		{ group: t(labels.title) },
