@@ -66,7 +66,7 @@ typedef struct {
 #if CONFIG_DMR_PRIVACY
 	// Per-channel DMR Basic Privacy (issue #18, open-firmware-cps.md 7.3.3), stored channels only: bp_key 1-255 is this
 	// channel's own key and 0 means the radio-wide key; bp_off forces Basic Privacy off on this channel. The marker
-	// layout is lyra XE1POC's (DM32-nxdn-p25, GPL-3.0), so a codeplug moves between both firmwares.
+	// layout is lyra XE1POC's (her fork, GPL-3.0), so a codeplug moves between both firmwares.
 	uint8_t bp_key;
 	bool bp_off;
 #endif

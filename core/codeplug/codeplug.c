@@ -82,7 +82,7 @@ static uint32_t fl_base = DEFAULT_FLASH_BASE;
 #define LFLAG1_ROAM	0x01u	// roaming (read only: the encoder keeps the bit as read)
 
 #if CONFIG_DMR_PRIVACY
-// Per-channel DMR Basic Privacy (ours; open-firmware-cps.md 7.3.3), ported from lyra XE1POC (DM32-nxdn-p25, GPL-3.0).
+// Per-channel DMR Basic Privacy (ours; open-firmware-cps.md 7.3.3), ported from lyra XE1POC's fork (donttellmeimcute, GPL-3.0).
 // On a STORED channel only, a little-endian marker at 0x34 picks the key: 0x5AA6 = this channel's Basic Privacy key, in
 // the byte at 0x36 (1-255); 0x5AA8 = privacy off on this channel. Any other value (including the VFO offset on a VFO
 // record) keeps the radio-wide key. Sharing lyra's layout lets a codeplug move between both firmwares.

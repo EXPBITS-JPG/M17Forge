@@ -72,7 +72,7 @@ typedef struct
 // Per-channel Basic Privacy (issue #18, docs/spec/open-firmware-cps.md 7.3.3). A DMR channel may carry its own Basic
 // Privacy key or force privacy Off, overriding the radio-wide key: chBpOff forces Off; else chBpKey 1-255 selects that
 // Motorola BP key; else the radio-wide {radioType, radioKey} is returned unchanged. The marker layout is lyra XE1POC's
-// (DM32-nxdn-p25, GPL-3.0), so a codeplug moves between both firmwares.
+// (her fork, GPL-3.0), so a codeplug moves between both firmwares.
 dmrPrivacyKey_t dmrPrivacyChannelKey(dmrPrivacyType_t radioType, uint16_t radioKey, uint8_t chBpKey, bool chBpOff);
 
 // The call stack's voice privacy hook (dmr_privacy_fn, core/dmr/call/dmr_call.h): ctx is a dmrPrivacyKey_t. RX bursts

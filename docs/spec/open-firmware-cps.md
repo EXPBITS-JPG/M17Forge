@@ -453,7 +453,7 @@ On a **stored** channel (never the two VFO records, where 0x34-0x36 are the VFO 
 instead carry our per-channel DMR Basic Privacy (issue #18). A little-endian marker at 0x34 is `0x5AA6` for this
 channel's own Basic Privacy key, with the key number 1-255 in the byte at 0x36, or `0x5AA8` for privacy off on this
 channel. Any other value keeps the radio-wide key, so existing codeplugs are unchanged. The marker shares lyra XE1POC's
-layout (DM32-nxdn-p25, GPL-3.0), so a codeplug moves between both firmwares. AES/ARC4 channels use their per-system key
+layout (her fork, GPL-3.0), so a codeplug moves between both firmwares. AES/ARC4 channels use their per-system key
 instead (`channel-modes.md`), so the marker is for Basic Privacy only.
 
 Location: each coordinate is 24 bits, assembled from its high, middle and low bytes. Bit 23 is the sign (1 = south or
