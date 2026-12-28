@@ -449,6 +449,13 @@ assuming 500 ms steps (`codeplug.c` `GEN_HANG_UNIT_MS`, `dmr-voice.md` 7); that 
 | 0x36 | 1 | VFO flags: bits 4-7 step index (2.5, 5, 6.25, 10, 12.5, 25, 30, 50 kHz); bits 2-3 offset mode (qdmr) |
 | 0x37 | 1 | Squelch: 0 = the radio's default, 1-21 = level. Values above 21 are read as 10 |
 
+On a **stored** channel (never the two VFO records, where 0x34-0x36 are the VFO offset and flags above), 0x34-0x36
+instead carry our per-channel DMR Basic Privacy (issue #18). A little-endian marker at 0x34 is `0x5AA6` for this
+channel's own Basic Privacy key, with the key number 1-255 in the byte at 0x36, or `0x5AA8` for privacy off on this
+channel. Any other value keeps the radio-wide key, so existing codeplugs are unchanged. The marker shares lyra XE1POC's
+layout (DM32-nxdn-p25, GPL-3.0), so a codeplug moves between both firmwares. AES/ARC4 channels use their per-system key
+instead (`channel-modes.md`), so the marker is for Basic Privacy only.
+
 Location: each coordinate is 24 bits, assembled from its high, middle and low bytes. Bit 23 is the sign (1 = south or
 west). Bits 22-15 are whole degrees. Bits 14-0 are the fraction in 1/10000 degree (0..9999). The location is used for
 distance sorting and the like when flag 1 bit 3 is set.
@@ -717,6 +724,9 @@ The new firmware should keep its settings elsewhere, and treat bytes 0x604B..0x6
 - **Our additions.** The SFR bytes (with the tone burst bit) and flag 1 bit 1, the `D` commands, the codeplug settings
   area at EEPROM image 0xE000 ([codeplug-settings.md](codeplug-settings.md)) and the network mode USB identities
   (PID 0x0095 / 0x0096) don't exist in R20260131. They are invisible to the CPS, which round-trips the bytes it read.
+- **Per-channel Basic Privacy marker.** On a stored channel, 0x34-0x36 hold the Basic Privacy marker (7.3.3); it
+  reuses lyra XE1POC's layout (GPL-3.0) and is read on stored channels only, never on a VFO record where those bytes
+  are the VFO offset.
 
 ## 10. Open questions
 

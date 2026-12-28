@@ -81,6 +81,17 @@ static uint32_t fl_base = DEFAULT_FLASH_BASE;
 #define LFLAG1_SFR	0x02u	// SFR set for this channel (read only, like the SFR bytes)
 #define LFLAG1_ROAM	0x01u	// roaming (read only: the encoder keeps the bit as read)
 
+#if CONFIG_DMR_PRIVACY
+// Per-channel DMR Basic Privacy (ours; open-firmware-cps.md 7.3.3), ported from lyra XE1POC (DM32-nxdn-p25, GPL-3.0).
+// On a STORED channel only, a little-endian marker at 0x34 picks the key: 0x5AA6 = this channel's Basic Privacy key, in
+// the byte at 0x36 (1-255); 0x5AA8 = privacy off on this channel. Any other value (including the VFO offset on a VFO
+// record) keeps the radio-wide key. Sharing lyra's layout lets a codeplug move between both firmwares.
+#define CH_DMR_PRIV		0x34u
+#define CH_DMR_PRIV_KEY		0x36u
+#define CH_DMR_PRIV_BASIC	0x5AA6u
+#define CH_DMR_PRIV_OFF		0x5AA8u
+#endif
+
 // General settings (7.3.2): the callsign (radio name) and the radio's DMR ID, 8 BCD digits big endian
 #define GEN_CALLSIGN	EE(0x00E0u)
 #define GEN_NAME_LEN	8u
@@ -730,6 +741,22 @@ bool codeplug_openfw_decode(const uint8_t *r, channel_t *out)
 	return true;
 }
 
+#if CONFIG_DMR_PRIVACY
+void codeplug_decode_bp(const uint8_t *r, channel_t *out)
+{
+	switch (le16(&r[CH_DMR_PRIV])) {
+	case CH_DMR_PRIV_OFF:
+		out->bp_off = true;
+		break;
+	case CH_DMR_PRIV_BASIC:
+		out->bp_key = r[CH_DMR_PRIV_KEY];	// 1-255; a 0 here reads as the radio-wide key
+		break;
+	default:
+		break;					// absent or unknown marker (and any VFO record): the radio-wide key
+	}
+}
+#endif
+
 // A fresh record: what a CPS writes for a channel with nothing set (7.3.3)
 static void blank_channel(uint8_t *r)
 {
@@ -798,6 +825,9 @@ static bool openfw_channel(uint16_t number, channel_t *out)
 		ch_errors++;
 		return false;
 	}
+#if CONFIG_DMR_PRIVACY
+	codeplug_decode_bp(r, out);	// stored channels only; VFO records never reach here
+#endif
 	return true;
 }
 

@@ -375,6 +375,30 @@ void dmrPrivacyCallHook(uint8_t *ambe27, uint8_t voiceIndex, bool tx, void *ctx)
 	}
 }
 
+// A channel's own Basic Privacy overrides the radio-wide key (issue #18). Scheme and marker from lyra XE1POC's
+// DM32-nxdn-p25 (GPL-3.0); this is an independent reimplementation for M17Forge's codeplug and call stack.
+dmrPrivacyKey_t dmrPrivacyChannelKey(dmrPrivacyType_t radioType, uint16_t radioKey, uint8_t chBpKey, bool chBpOff)
+{
+	dmrPrivacyKey_t k;
+
+	if (chBpOff)
+	{
+		k.type = DMR_PRIVACY_OFF;
+		k.key = 0;
+	}
+	else if (chBpKey != 0)
+	{
+		k.type = DMR_PRIVACY_MOTOROLA_BP;
+		k.key = chBpKey;
+	}
+	else
+	{
+		k.type = radioType;
+		k.key = radioKey;
+	}
+	return k;
+}
+
 static bool dataCrypt(const void *ctx, uint8_t alg, uint32_t mi, uint8_t *data, int length)
 {
 	return dmrPrivacyDataCrypt((const dmrPrivacyKey_t *)ctx, alg, mi, data, length);
