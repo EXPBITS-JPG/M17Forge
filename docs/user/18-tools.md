@@ -37,7 +37,7 @@ A radio next to a computer or a charger hears much less: move it away, near a wi
 | Tool | What it is |
 |---|---|
 | **Scan** | Goes through the channels of the zone, or the band in the VFO, and stops where somebody talks. [More](12-scan.md) |
-| **DMR monitor** | What the DMR signal you hear says about itself: who calls whom, privacy type and key number, direct or repeater, slot, color code, signal and bit errors. The last call stays on screen. It does not decrypt anything. **Digital monitor**, its last row, lets in other color codes and slots. Not on the MD-9600 |
+| **DMR monitor** | What the DMR signal you hear says about itself: who calls whom, privacy type and key number, direct or repeater, slot, color code, signal and bit errors. The last call stays on screen. It does not decrypt anything. **Digital monitor**, its last row, lets in other color codes and slots. Not on every radio: see the [feature matrix](../feature-matrix.md) |
 | **Panorama** | The spectrum and waterfall around your frequency, to see where the signals are. [More](12-scan.md#panorama) |
 | **Satellite** | When each FM satellite passes and where to look; it corrects the frequency (Doppler) while you follow one. Load the satellites from the web site first. [More](18-satellite.md) |
 

@@ -65,6 +65,7 @@ is `tools/bringup.py list --radio <id>`.
 | `dpmr` | not recorded | not recorded | not recorded | not recorded | off | not recorded | not recorded | not recorded |
 | `dpmr_aes` | not recorded | not recorded | not recorded | not recorded | not written | not recorded | not recorded | not recorded |
 | `sstv` | off | off | not recorded | off | off | off | off | not recorded |
+| `dmr_monitor` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | off | not recorded |
 | `panorama` | not recorded | off | not recorded | not recorded | not recorded | off | not recorded | not recorded |
 | `ook` | not recorded | not recorded | off | off | off | not recorded | off | off |
 | `dstar` | not recorded | not recorded | off | off | off | not recorded | not recorded | off |
