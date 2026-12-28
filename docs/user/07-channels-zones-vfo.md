@@ -648,7 +648,7 @@ VFO you were on comes back when you leave.
 |---|---|
 | Up / Down | search the next station |
 | Knob | 100 kHz up or down |
-| Digits, then **OK** | a frequency: 981 is 98.1 MHz, 1013 is 101.3 MHz |
+| Digits, then **OK** | a frequency; the point comes by itself: 9 8 1 is 98.1 MHz, 1 0 1 3 is 101.3 MHz |
 | **#** (or a long **OK**) | save the station in the first free memory, with its name if it was heard |
 | **OK** | the 20 memories |
 | Back | clear the digits, else leave |

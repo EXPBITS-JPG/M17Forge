@@ -178,6 +178,12 @@ static void left(uint8_t from)
 #else
 #define ON_BL_TEST()	false
 #endif
+#if CONFIG_FM_RADIO
+#define ON_FMR()	(stack[sp].scr == SCR_FMR)
+#else
+#define ON_FMR()	false
+#define ui_fmr_typing()	false
+#endif
 
 #if CONFIG_TETRA
 static bool tetra_open;
@@ -2847,7 +2853,8 @@ void ui_app_key(const input_event_t *ev)
 	const ui_scr_def_t *d = ui_scr[stack[sp].scr];
 	if (ev->action == ACT_QUICK && ev->gesture == GESTURE_PRESS && stack[sp].scr != SCR_QUICK &&
 			stack[sp].scr != SCR_DIAG && stack[sp].scr != SCR_HOME && !typing &&
-			!ON_BL_TEST()) {	// * steps the rate in the backlight tests
+			!ON_BL_TEST() &&	// * steps the rate in the backlight tests
+			!(ON_FMR() && ui_fmr_typing())) {
 		ui_push(SCR_QUICK, 0);
 		return;
 	}

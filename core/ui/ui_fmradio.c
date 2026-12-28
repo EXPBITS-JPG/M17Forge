@@ -101,6 +101,10 @@ static void sb_mhz(sbuf_t *b, uint32_t k)
 		sb_u32(b, k % 100u / 10u, 1);
 }
 
+// Digits before the point: three from 100 MHz up, else two
+bool ui_fmr_typing(void) { return typed[0] != 0; }
+static size_t typed_whole(void) { return typed[0] == '1' ? 3u : 2u; }
+
 // The typed digits as a frequency: whole MHz ("98", "100") or tenths ("981", "1015"). 0: neither
 static uint32_t typed_khz(void)
 {
@@ -290,8 +294,16 @@ static void fmr_draw(void)
 
 	sb_init(&b, buf, sizeof buf);
 	if (typed[0]) {
-		sb_str(&b, typed);
-		sb_chr(&b, '_');
+		// The point comes by itself: "10_", "103._", "103.3"
+		size_t n = strlen(typed), whole = typed_whole();
+		for (size_t i = 0; i <= n; i++) {
+			if (i == whole)
+				sb_chr(&b, '.');
+			if (i < n)
+				sb_chr(&b, typed[i]);
+		}
+		if (n <= whole)
+			sb_chr(&b, '_');
 	} else {
 		sb_mhz(&b, khz);
 	}
@@ -359,7 +371,7 @@ static bool fmr_key(const input_event_t *ev)
 	if (ev->action >= ACT_DIGIT_0 && ev->action <= ACT_DIGIT_9 && ev->gesture == GESTURE_PRESS) {
 		size_t n = strlen(typed);
 
-		if (n < FMR_TYPE_MAX) {
+		if (n == 0 || n <= typed_whole()) {	// one digit after the point
 			typed[n] = (char)('0' + (ev->action - ACT_DIGIT_0));
 			typed[n + 1] = 0;
 		}
@@ -372,6 +384,8 @@ static bool fmr_key(const input_event_t *ev)
 	}
 	if (ev->gesture != GESTURE_PRESS)
 		return false;
+	if (ev->action == ACT_QUICK && typed[0])
+		return true;		// * for the point: it is there already
 	if (ev->action == ACT_SELECT) {
 		if (typed[0]) {
 			uint32_t k = typed_khz();
