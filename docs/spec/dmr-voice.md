@@ -342,6 +342,16 @@ repeat keystream under the same key. Change the key in those cases or if unsure 
   receiver decrypts it to 60 ms of noise, and its late-entry bits are wrong.
 - The AES core's S-box lookups are table reads indexed by secret data: it is not hardened against timing.
 
+#### 5.1.3 A conventional channel's other keys, receive only
+
+The channel names one key of its system, and our overs use that one only. A received call may use any key of the same
+system: the PI header (or burst F) gives the algorithm and key ID, and the key is looked up as in 5.3
+(`channel_hook`). So a network that changes keys, or has a key per group, is heard on one channel. A key of another
+system is never used, so two systems can hold different keys under one key ID. A call whose key the system lacks is
+not played. A reply goes out with the channel's own key, whatever key the call before it used. A channel whose own key
+is missing plays no encrypted call, as before.
+`test_dmr_system_keys` in `tests/host/radioCoreTest.c` checks it. Not yet tried on air.
+
 ### 5.2 ARC4 (Motorola Enhanced Privacy)
 
 Algorithm ID 0x21 on the same channels, keys and signaling as 5.1 (`dmrAesCallHook`), with a 40-bit key. The layout
@@ -369,7 +379,7 @@ privacy is recognized from the service options and PI headers only.
 
 With `CONFIG_DMR_TRUNK_KEYS`, a trunked channel plays the encrypted calls of its system. The keys are the system's
 traffic keys ([channel-modes.md](channel-modes.md) 5.4, algorithms and key IDs as in 5.1 and 5.2). No channel names one:
-the call's PI header does, by algorithm and key ID (`trunk_hook` in `core/radio/radio_aes.c`). The key is read from the
+the call's PI header does, by algorithm and key ID (`rx_key` in `core/radio/radio_aes.c`). The key is read from the
 codeplug when a call first needs it and kept until another call needs a different one; a key the system lacks is
 remembered as missing until the radio is tuned again, so the codeplug isn't walked at every burst.
 

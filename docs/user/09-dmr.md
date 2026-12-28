@@ -306,6 +306,8 @@ Add each traffic key with its on-air PI key ID (0–255). **Generate** fills the
 digits from your browser; use it rather than typing a key, since typed keys tend to be weak. **Show keys**
 shows the digits. On the channel, choose **DMR AES-256 / ARC4**, select the system and PI key ID, then write the codeplug
 to the radio. Both radios must have the same key bytes and ID. The system and channel must both allow transmit.
+The radio transmits with the channel's key only. It plays received calls that use any key of the same system, by the
+call's key ID.
 
 For **ARC4**, the 40-bit encryption Motorola calls Enhanced Privacy, set the key's **Algorithm** to **ARC4** in the same
 table: the key is 10 hexadecimal digits, and the channel lists it as "ARC4" with its key ID. It hasn't been tried on

@@ -12429,24 +12429,15 @@ static void t3_enc_voice(dmrAesState_t *st, uint8_t alg, uint8_t id, uint32_t mi
 	run(60);
 }
 
-// A group call to TG 201 granted on TS2 and heard: clear (key NULL) or encrypted. The voice bursts not played
-static unsigned t3_enc_call(uint8_t alg, uint8_t id, const uint8_t *key)
+// A group call to TG 201 on TS2, color code 2, as a repeater sends it: clear (key NULL) or encrypted. The voice bursts
+// not played
+static unsigned t3_enc_rx(uint8_t alg, uint8_t id, const uint8_t *key)
 {
 	dmr_call_stats_t c0, c1;
 	dmrAesState_t st;
 	dmrAesSeq_t seq;
 	const uint32_t mi = 0x531699C4u;
-	t3_csbk_t g = { .lb = true, .op = T3_OP_TV_GRANT };
 
-	t3_site_run(300);
-	CHECK(radio_t3v.state == T3_CAMPED);
-	g.u.grant.lpcn = 1;
-	g.u.grant.slot = 2;
-	g.u.grant.dst = 201;
-	g.u.grant.src = 2345680u;
-	t3_csbk_rx(&g, 1);
-	run(200);
-	CHECK(radio_t3v.state == T3_FOLLOW && sm.view.ch.timeslot == 2);
 	dmr_call_get_stats(&c0);
 	t3_enc_good = t3_enc_bad = 0;
 
@@ -12489,6 +12480,23 @@ static unsigned t3_enc_call(uint8_t alg, uint8_t id, const uint8_t *key)
 	}
 	dmr_call_get_stats(&c1);
 	return c1.rx_enc_dropped - c0.rx_enc_dropped;
+}
+
+// The same call granted on a system
+static unsigned t3_enc_call(uint8_t alg, uint8_t id, const uint8_t *key)
+{
+	t3_csbk_t g = { .lb = true, .op = T3_OP_TV_GRANT };
+
+	t3_site_run(300);
+	CHECK(radio_t3v.state == T3_CAMPED);
+	g.u.grant.lpcn = 1;
+	g.u.grant.slot = 2;
+	g.u.grant.dst = 201;
+	g.u.grant.src = 2345680u;
+	t3_csbk_rx(&g, 1);
+	run(200);
+	CHECK(radio_t3v.state == T3_FOLLOW && sm.view.ch.timeslot == 2);
+	return t3_enc_rx(alg, id, key);
 }
 
 // The call over: back on the control channel
@@ -12553,6 +12561,95 @@ static void test_t3_encrypted(void)
 	sm.codec = codec;
 	aud.feed = feed;
 	t3_cp_done();
+}
+
+// A conventional channel plays a call with any key of its own system and answers with its own key only
+// (docs/spec/dmr-voice.md 5.1.3). System 3 holds another key under the same key ID: never used here
+static void test_dmr_system_keys(void)
+{
+	uint8_t own[CODEPLUG_TRAFFIC_HDR + 32] = { 2, 0x25, 1, 0, 0, 1, 2, 3 };
+	uint8_t second[CODEPLUG_TRAFFIC_HDR + 32] = { 2, 0x25, 7, 0, 0, 4, 5, 6 };
+	const uint8_t ep[CODEPLUG_TRAFFIC_HDR + 5] = { 2, 0x21, 7, 0, 0, 0x37, 0x33, 0x74, 0xAB, 0xE8 };
+	uint8_t foreign[CODEPLUG_TRAFFIC_HDR + 32] = { 3, 0x25, 1, 0, 0, 9, 9, 9 };
+	uint8_t foreign9[CODEPLUG_TRAFFIC_HDR + 32] = { 3, 0x25, 9, 0, 0, 8, 8, 8 };
+	uint8_t ep_key[32] = { 0x37, 0x33, 0x74, 0xAB, 0xE8 };
+	uint8_t sys[CODEPLUG_SYS_HDR + 1] = { CODEPLUG_SYSTYPE_DMR_AES, CODEPLUG_SYS_TX };
+	bool codec = codec_present, feed = aud.feed;
+
+	dmr_start(true);
+	sim.repeater = true;
+	channel_t saved = chans[4];
+	chans[4].rx_only = true;
+	chans[4].color_code = 2;
+	chans[4].timeslot = 2;
+	uint16_t check = codeplug_name_check(chans[4].name);
+	uint8_t tag[] = { CODEPLUG_KIND_DMR_AES, 2, (uint8_t)check, (uint8_t)(check >> 8), CODEPLUG_TAG_TX, 0x25, 1 };
+	kv_t3_set(CODEPLUG_KEY_SYSTEM + 2, sys, sizeof sys);
+	kv_t3_set(CODEPLUG_KEY_SYSTEM + 3, sys, sizeof sys);
+	kv_t3_set(CODEPLUG_KEY_CH_TAG + 3, tag, sizeof tag);
+	kv_t3_set(CODEPLUG_KEY_TRAFFIC, foreign, sizeof foreign);
+	kv_t3_set(CODEPLUG_KEY_TRAFFIC + 1, own, sizeof own);
+	kv_t3_set(CODEPLUG_KEY_TRAFFIC + 2, second, sizeof second);
+	kv_t3_set(CODEPLUG_KEY_TRAFFIC + 3, ep, sizeof ep);
+	kv_t3_set(CODEPLUG_KEY_TRAFFIC + 4, foreign9, sizeof foreign9);
+	codec_present = true;
+	sm.codec = true;
+	aud.feed = true;
+	v_decode_hook = t3_enc_hook;
+	reload_channel();
+	run(200);
+	CHECK(sm.view.ch.kind == CODEPLUG_KIND_DMR_AES && sm.view.ch.timeslot == 2);
+
+	t3_enc_want = NULL;
+	CHECK(t3_enc_rx(0, 0, NULL) == 0 && t3_enc_good > 0);
+	run(4000);
+	t3_enc_want = t3_enc_silence;
+	CHECK(t3_enc_rx(0x25, 1, &own[CODEPLUG_TRAFFIC_HDR]) == 0 && t3_enc_good > 30 && t3_enc_bad == 0);	// its own
+	run(4000);
+	CHECK(t3_enc_rx(0x25, 7, &second[CODEPLUG_TRAFFIC_HDR]) == 0 && t3_enc_good > 30 && t3_enc_bad == 0);
+	run(4000);
+	CHECK(t3_enc_rx(0x21, 7, ep_key) == 0 && t3_enc_good > 30 && t3_enc_bad == 0);	// ARC4 of the same ID
+	run(4000);
+	CHECK(t3_enc_rx(0x25, 9, &foreign9[CODEPLUG_TRAFFIC_HDR]) == 18 && t3_enc_good == 0);	// only system 3 has it
+	run(4000);
+	CHECK(t3_enc_rx(0x25, 1, &own[CODEPLUG_TRAFFIC_HDR]) == 0 && t3_enc_good > 30 && t3_enc_bad == 0);
+	run(4000);
+	CHECK(t3_enc_rx(0x25, 7, &second[CODEPLUG_TRAFFIC_HDR]) == 0 && t3_enc_bad == 0);
+	// The answer to a call with key 7 goes out with the channel's key 1
+	run(4000);
+	static const hal_flash_map_t map = {
+		.settings_addr = 0x11000u, .settings_size = 0x8000u, .journal_addr = 0x19000u,
+		.openfw_eeprom = 0, .openfw_flash = 0x20000u, .openfw_end = 0x30000u,
+		.calibration_addr = 0x10000u, .calibration_size = 0x200u,
+		.native_addr = 0x30000u, .native_size = 0x4000u,
+	};
+	sim_flash_create(0x40000u, &map);
+	CHECK(storage_init());
+	settings_init();
+	run(50);
+	CHECK(settings_flush());		// the MI reservation our overs wait for
+	run(50);
+	unsigned first = sim.air_count, pi = 0;
+	tx_once();
+	for (unsigned i = first; i < sim.air_count; i++) {
+		if (sim.air[i].kind == DMR_BURST_PI_HEADER) {
+			CHECK(sim.air[i].payload[0] == 0x25 && sim.air[i].payload[2] == 1);
+			pi++;
+		}
+	}
+	CHECK(pi > 0);
+	run(4000);
+
+	v_decode_hook = NULL;
+	codec_present = codec;
+	sm.codec = codec;
+	aud.feed = feed;
+	kv_t3_clear();
+	chans[4] = saved;
+	reload_channel();
+	sim_flash.map = NULL;
+	storage_init();			// back to no flash for anything after
+	settings_init();
 }
 #endif
 
@@ -14749,6 +14846,7 @@ int main(void)
 	test_t3_other_system();
 #if CONFIG_DMR_TRUNK_KEYS
 	test_t3_encrypted();
+	test_dmr_system_keys();
 #endif
 	test_t3_other_kind();
 	test_t3_fallback();

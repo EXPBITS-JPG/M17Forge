@@ -24,52 +24,64 @@ static uint8_t channel_key_system;
 static bool channel_tx_allowed;
 static dmrAesSeq_t aes_seq;		// the radio's MI sequence, every key
 
-#if CONFIG_DMR_TRUNK_KEYS
-// A trunked system's calls (docs/spec/dmr-voice.md 5.3), receive only: the PI header names the key, looked up among the
-// system's when a call first needs it and kept in the one slot. A lookup walks the codeplug, so a key the system
-// lacks is remembered too, not looked for at every burst
+// A system's keys for received calls (docs/spec/dmr-voice.md 5.1, 5.3): the PI header names the key, looked up among the
+// system's when a call first needs it and kept in RX_SLOT. A lookup walks the codeplug, so a key the system lacks is
+// remembered too, not looked for at every burst
+#define TX_SLOT		0	// a conventional channel's own key, the only one our overs use
+#define RX_SLOT		1
+
 static struct {
 	uint8_t system;
 	bool missing;		// it has no key miss_alg / miss_id
 	uint8_t miss_alg, miss_id;
-	bool played;		// a call on the channel tuned now was decrypted
-} trunk;
+} rx_keys;
 
-static bool trunk_key(uint8_t alg, uint8_t id)
+static bool rx_key(uint8_t alg, uint8_t id)
 {
 	uint8_t key[DMR_AES_KEY_BYTES];
 	int want = alg == DMR_AES_ALG_AES256 ? DMR_AES_KEY_BYTES : CONFIG_DMR_ARC4 && alg == DMR_AES_ALG_ARC4 ? DMR_ARC4_KEY_BYTES : 0;
 
 	if (dmrAesFindKey(&channel_keys, alg, id) >= 0)
 		return true;
-	if (want == 0 || (trunk.missing && trunk.miss_alg == alg && trunk.miss_id == id))
+	if (want == 0 || (rx_keys.missing && rx_keys.miss_alg == alg && rx_keys.miss_id == id))
 		return false;
-	bool ok = codeplug_traffic_key(trunk.system, alg, id, key, sizeof key) == want &&
-		  dmrAesSetKey(&channel_keys, 0, alg, id, key);
+	bool ok = codeplug_traffic_key(rx_keys.system, alg, id, key, sizeof key) == want &&
+		  dmrAesSetKey(&channel_keys, RX_SLOT, alg, id, key);
 
 	dmrAesWipe(key, sizeof key);
-	trunk.missing = !ok;
-	trunk.miss_alg = alg;
-	trunk.miss_id = id;
+	rx_keys.missing = !ok;
+	rx_keys.miss_alg = alg;
+	rx_keys.miss_id = id;
 	return ok;
 }
 
+// A conventional channel: received calls with any key of its system, our overs with the channel's own only
+static bool channel_hook(uint8_t ambe27[27], const struct dmr_crypt_pos *pos, bool tx, void *ctx)
+{
+	if (!tx && !rx_key(pos->alg, pos->key_id))
+		return false;
+	return dmrAesCallHook(ambe27, pos, tx, ctx);
+}
+
+#if CONFIG_DMR_TRUNK_KEYS
+static bool trunk_played;	// a call on the trunked channel tuned now was decrypted
+
 static bool trunk_hook(uint8_t ambe27[27], const struct dmr_crypt_pos *pos, bool tx, void *ctx)
 {
-	if (tx || !trunk_key(pos->alg, pos->key_id) || !dmrAesCallHook(ambe27, pos, false, ctx))
+	if (tx || !rx_key(pos->alg, pos->key_id) || !dmrAesCallHook(ambe27, pos, false, ctx))
 		return false;
-	trunk.played = true;
+	trunk_played = true;
 	return true;
 }
 
 void radio_aes_trunk_tuned(void)
 {
-	trunk.played = false;
+	trunk_played = false;
 }
 
 bool radio_aes_trunk_played(void)
 {
-	return trunk.played;
+	return trunk_played;
 }
 #endif
 
@@ -97,8 +109,8 @@ bool radio_aes_configure(const channel_t *ch, dmr_call_config_t *cfg)
 		}
 #if CONFIG_DMR_TRUNK_KEYS
 		if (ch->kind == CODEPLUG_KIND_DMR_TRUNK) {
-			trunk.system = ch->system;
-			trunk.missing = false;
+			rx_keys.system = ch->system;
+			rx_keys.missing = false;
 			cfg->crypt = trunk_hook;
 			cfg->crypt_ctx = &channel_keys;
 		}
@@ -114,12 +126,15 @@ bool radio_aes_configure(const channel_t *ch, dmr_call_config_t *cfg)
 	channel_tx_allowed = false;
 	channel_key_ref = 0;
 	channel_key_system = ch->system;
-	dmrAesSetKey(&channel_keys, 0, 0, 0, NULL);
+	dmrAesSetKey(&channel_keys, TX_SLOT, 0, 0, NULL);
+	dmrAesSetKey(&channel_keys, RX_SLOT, 0, 0, NULL);
+	rx_keys.system = ch->system;
+	rx_keys.missing = false;
 	if (ch->aes_ref && codeplug_system(ch->system, &sys, block, 0) >= 0 &&
 	    sys.type == CODEPLUG_SYSTYPE_DMR_AES &&
 	    codeplug_traffic_key(ch->system, alg, id, key, sizeof key) == (arc4 ? DMR_ARC4_KEY_BYTES : DMR_AES_KEY_BYTES)) {
-		dmrAesSetKey(&channel_keys, 0, alg, id, key);
-		dmrAesSetTx(&channel_keys, 0);
+		dmrAesSetKey(&channel_keys, TX_SLOT, alg, id, key);
+		dmrAesSetTx(&channel_keys, TX_SLOT);
 		channel_key_ref = ch->aes_ref;
 		channel_tx_allowed = (sys.flags & CODEPLUG_SYS_TX) != 0;
 	}
@@ -127,7 +142,7 @@ bool radio_aes_configure(const channel_t *ch, dmr_call_config_t *cfg)
 	channel_keys.seq = &aes_seq;
 	if (!dmrAesHasKeys(&channel_keys))
 		return false;
-	cfg->crypt = dmrAesCallHook;
+	cfg->crypt = channel_hook;
 	cfg->crypt_ctx = &channel_keys;
 	if (!dmrAesTxKey(&channel_keys, &cfg->tx_crypt_alg, &cfg->tx_crypt_key_id))
 		return false;
@@ -235,7 +250,7 @@ void radio_aes_poll(const channel_t *ch, uint32_t own_id, uint32_t now_ms)
 		settings_end(now_ms);
 		return;
 	}
-	const uint8_t *key = channel_keys.keys[0].key;
+	const uint8_t *key = channel_keys.keys[TX_SLOT].key;
 	bool have = channel_key_ref != 0;
 	if (ch->kind != CODEPLUG_KIND_DMR_AES) {
 		key = NULL;

@@ -26,7 +26,7 @@
 #define DMR_AES_ALG_ARC4		0x21
 #define DMR_AES_KEY_BYTES		32
 #define DMR_ARC4_KEY_BYTES		5	// the rest of a key slot's 32 are zeros
-#define DMR_AES_KEY_SLOTS		1	// a channel's key
+#define DMR_AES_KEY_SLOTS		2	// a channel's key, and another of its system a received call named
 #define DMR_AES_SF_FRAMES		18	// vocoder frames in a superframe
 #define DMR_AES_FRAME_KS_BYTES		7	// keystream bytes a frame takes (49 bits used)
 #define DMR_AES_SF_SKIP_BYTES		16	// keystream bytes skipped at the start of each superframe
