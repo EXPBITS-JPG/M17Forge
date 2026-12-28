@@ -43,7 +43,12 @@ static bool wanted(const nxdn_engine_t *e, const nxdn_call_t *c)
 		return true;
 	if (c->vcall.call_type == NXDN_CALL_INDIVIDUAL)
 		return c->vcall.dst == e->cfg.unit_id;
-	return c->vcall.dst == e->cfg.rx_gid || c->vcall.dst == NXDN_ID_ALL;
+	if (c->vcall.dst == e->cfg.rx_gid || c->vcall.dst == NXDN_ID_ALL)
+		return true;
+	for (uint8_t i = 0; i < e->cfg.rx_ngroups; i++)
+		if (c->vcall.dst == e->cfg.rx_groups[i])
+			return true;
+	return false;
 }
 
 static uint16_t key_for(const nxdn_engine_t *e, uint8_t cipher, uint8_t id)

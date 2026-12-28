@@ -48,7 +48,7 @@ The base record carries:
 | Name, RX and TX frequency, power, TX time-out, scan skip | As any channel |
 | Contact | The talk target: a group contact = group (1-65535; 65535 calls all), a private contact = a unit call (1-65519), the all-call contact = group 65535, none or an ID out of range = group 1 |
 | Per-channel DMR ID | This radio's unit ID on the channel where 1 to 65519; else the system ID override or radio-wide ID (1) |
-| RX group list | Kept, not read |
+| RX group list | More groups played with selective squelch (2.1); not read on dPMR |
 | Mode, receive only | DMR, receive only, always (the safe stand-in) |
 
 There is no talkaround setting: NXDN frames are inbound either way ([nxdn.md](nxdn.md) 6.2). The record's direct-mode
@@ -61,12 +61,13 @@ Of the calls on the RX RAN, selective plays:
 | Call | Played |
 |---|---|
 | A group call to the channel's group | yes |
+| A group call to a group of the RX group list (group contacts, IDs 1-65535) | yes |
 | A call to 65535 (all) | yes |
 | A unit call to this radio's unit ID | yes |
 | Anything else | no: shown as another group, not played |
 
-On a channel whose contact is a private one or the all-call contact, selective plays calls to all and unit calls to
-this radio. RAN squelch plays every call of the RAN.
+On a channel whose contact is a private one or the all-call contact, selective plays calls to all, to the RX
+group list's groups and unit calls to this radio. RAN squelch plays every call of the RAN, whatever the list.
 
 ### 2.2 Writing from the radio
 

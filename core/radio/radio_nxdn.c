@@ -292,6 +292,14 @@ static radio_nxdn_mem_t *mem_get(void)
 #endif
 }
 
+// Selective squelch on a stored channel plays its RX group list's groups too (docs/spec/nxdn-codeplug.md 2.1)
+static void groups_load(const channel_t *ch, uint16_t number, nxdn_engine_cfg_t *cfg)
+{
+	if (number == 0 || ch->kind != CODEPLUG_KIND_NXDN || cfg->rx_gid == 0)
+		return;
+	cfg->rx_groups = codeplug_channel_groups16(ch, &cfg->rx_ngroups);
+}
+
 bool radio_nxdn_begin(const channel_t *ch, uint16_t number)
 {
 	nxdn_engine_cfg_t cfg;
@@ -306,6 +314,7 @@ bool radio_nxdn_begin(const channel_t *ch, uint16_t number)
 		stats.begin_fails++;
 		return false;
 	}
+	groups_load(ch, number, &cfg);
 #if CONFIG_NXDN_SCRAMBLER || CONFIG_NXDN_AES
 	keys = &m->keys;
 	nxdn_keys_load(keys, cfg.system, cfg.tx_key_id);
@@ -376,6 +385,7 @@ void radio_nxdn_apply(const channel_t *ch, uint16_t number)
 		radio_nxdn_begin(ch, number);	// the mode is the session's: a new rate is a new session
 		return;
 	}
+	groups_load(ch, number, &cfg);
 	nxdn_engine_set(eng, &cfg);
 #if CONFIG_NXDN_AES_TX
 	tx_key_load();

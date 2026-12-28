@@ -365,6 +365,14 @@ uint8_t radio_p25_tx_deny(void)
 }
 #endif
 
+// Selective squelch on a stored channel plays its RX group list's groups too (docs/spec/p25-codeplug.md 2.1)
+static void groups_load(const channel_t *ch, uint16_t number, p25_engine_cfg_t *cfg)
+{
+	if (number == 0 || ch->kind != CODEPLUG_KIND_P25 || cfg->rx_tgid == 0)
+		return;
+	cfg->rx_groups = codeplug_channel_groups16(ch, &cfg->rx_ngroups);
+}
+
 void radio_p25_params(const channel_t *ch, uint16_t number, uint32_t own_id, p25_engine_cfg_t *cfg)
 {
 	p25_conv_cfg_t cc;
@@ -1066,11 +1074,13 @@ bool radio_p25_begin(const channel_t *ch, uint16_t number, uint32_t own_id)
 			return false;
 		}
 		trunk_params(&mem->trunk, &mem->load, !ch->rx_only, ch->accept_bad_crc, &cfg);
+		mem->trunk.cfg.groups = codeplug_channel_groups16(ch, &mem->trunk.cfg.ngroups);
 		ttx = (mem->trunk.cfg.flags & P25_FOLLOW_TX) != 0;
 	} else
 #endif
 	{
 		radio_p25_params(ch, number, own_id, &cfg);
+		groups_load(ch, number, &cfg);
 #if CONFIG_P25_AES_TX
 		tx_key_load(mem, ch, &cfg);
 #endif
@@ -1233,6 +1243,7 @@ void radio_p25_apply(const channel_t *ch, uint16_t number, uint32_t own_id)
 		return;		// (a trunked channel's parameters are its system's, and the follower sets the squelch)
 	}
 	radio_p25_params(ch, number, own_id, &cfg);
+	groups_load(ch, number, &cfg);
 #if CONFIG_P25_AES
 	cfg.aes = e->cfg.aes;
 #endif

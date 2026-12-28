@@ -48,6 +48,8 @@ typedef struct {
 	// Which calls of our RAN are played: 0 every one (RAN squelch), or only group calls to this group, calls to all
 	// (NXDN_ID_ALL) and individual calls to unit_id (TS 1-B 4.1.7)
 	uint16_t rx_gid;
+	uint8_t rx_ngroups;	// with rx_gid set, more groups played (the RX group list), the caller's memory
+	const uint16_t *rx_groups;
 	uint16_t unit_id;	// ours: the source of what we send
 	uint8_t tx_call_type;	// NXDN_CALL_GROUP or NXDN_CALL_INDIVIDUAL
 	uint16_t tx_dst;	// the group or unit we call

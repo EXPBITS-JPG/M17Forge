@@ -50,7 +50,7 @@ The base record carries:
 |---|---|
 | Name, RX and TX frequency, power, TX time-out, scan skip | As any channel |
 | Contact | The talk target: a group contact = talk group (1-65535), a private contact = a unit call, the all-call contact = talk group 65535, none = talk group 1 |
-| RX group list | Kept; for several receive talk groups later |
+| RX group list | More talk groups played with selective squelch (2.1) |
 | Per-channel DMR ID | This radio's unit ID on the channel; unset = the radio-wide one (1) |
 | Direct mode | Talkaround (2.2) |
 | Mode, receive only | DMR, receive only, always (the safe stand-in) |
@@ -62,14 +62,13 @@ Selective plays, of the calls on the RX NAC:
 | Call | Played |
 |---|---|
 | A group call to the channel's talk group | yes |
+| A group call to a talk group of the RX group list (group contacts, IDs 1-65535) | yes |
 | A group call to talk group 65535 (everyone) | yes |
 | A unit call to this radio's unit ID | yes |
 | Anything else | no: tracked and shown as another talk group, not played |
 
 On a channel whose contact is a private one (a unit call) or the all-call contact, selective plays the everyone talk
-group and unit calls to this radio. Normal squelch plays every call of the NAC. The record's RX group list is to widen
-selective later: its group contacts' talk groups are played too, the talk group first. Until then it is kept and not
-read.
+group, the RX group list's and unit calls to this radio. Normal squelch plays every call of the NAC, whatever the list.
 
 ### 2.2 Talkaround
 

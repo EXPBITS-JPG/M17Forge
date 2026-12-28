@@ -26,4 +26,22 @@ uint16_t codeplug_channel_talk_contact(const channel_t *ch)
 	return 0;
 }
 
+const uint16_t *codeplug_channel_groups16(const channel_t *ch, uint8_t *n)
+{
+	static uint16_t ids[CODEPLUG_LIST_LEN];
+	listen_list_t list;
+	contact_t c;
+
+	*n = 0;
+	if (ch->listen_list == 0 || !codeplug_listen_list(ch->listen_list, &list)) {
+		return ids;
+	}
+	for (uint8_t i = 0; i < list.count && *n < CODEPLUG_LIST_LEN; i++) {
+		if (codeplug_contact(list.contacts[i], &c) && c.type == CONTACT_GROUP && c.id >= 1u && c.id <= 0xFFFFu) {
+			ids[(*n)++] = (uint16_t)c.id;
+		}
+	}
+	return ids;
+}
+
 #endif

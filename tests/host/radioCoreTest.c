@@ -8641,6 +8641,24 @@ static void test_p25_stored(void)
 	run(600);
 	CHECK(sm.view.state == RS_IDLE);
 
+	// Its RX group list's groups play too (contact 3 in list 1), and nothing else does
+	chans[3].listen_list = 1;
+	req(RREQ_ZONE_POS, 0);
+	req(RREQ_ZONE_POS, 2);
+	for (int k = 0; k < 2; k++) {
+		uint16_t tg = k == 0 ? (uint16_t)contacts[2].id : 7;
+		far_begin(0x2A0, 1001, false, tg);
+		CHECK(p25_engine_tx_prepare(&far_eng) && p25_engine_tx_go(&far_eng));
+		far_tx = true;
+		run(600);
+		CHECK((v->flags & RADIO_P25_RX) && !(v->flags & RADIO_P25_PLAYED) == (k == 1) && v->dst == tg);
+		p25_engine_tx_stop(&far_eng);
+		run(600);
+	}
+	chans[3].listen_list = 0;
+	req(RREQ_ZONE_POS, 0);
+	req(RREQ_ZONE_POS, 2);
+
 	// PTT: the channel's TX NAC, our unit ID and its talk group, on its TX frequency (a repeater: no talkaround)
 	far_begin(0x2A1, 1001, false, 1);
 	run(100);
@@ -9086,6 +9104,26 @@ static void test_p25_trunk(void)
 	CHECK(hw.rx_hz == TS_CC1 && v->trunk == RADIO_P25_TRUNK_CONTROL);
 	p25t_view_text(buf, sizeof buf);
 	CHECK(strstr(buf, "p25t.follows=1\n") != NULL);
+	// A grant for a group of the channel's RX group list: followed and played
+	site.grant_tg = 0;
+	chans[3].listen_list = 1;
+	req(RREQ_ZONE_POS, 0);
+	req(RREQ_ZONE_POS, 2);
+	run(1500);
+	far_begin(TS_NAC, 1001, false, contacts[2].id);
+	site.grant_tg = (uint16_t)contacts[2].id;
+	CHECK(p25_engine_tx_prepare(&far_eng) && p25_engine_tx_go(&far_eng));
+	far_tx = true;
+	run(800);
+	CHECK(hw.rx_hz == TS_VOICE && (v->flags & RADIO_P25_PLAYED) && v->dst == contacts[2].id);
+	p25_engine_tx_stop(&far_eng);
+	site.grant_tg = 0;
+	run(600);
+	chans[3].listen_list = 0;
+	req(RREQ_ZONE_POS, 0);
+	req(RREQ_ZONE_POS, 2);
+	run(1500);
+	CHECK(hw.rx_hz == TS_CC1 && v->trunk == RADIO_P25_TRUNK_CONTROL);
 	// An encrypted grant with the system's skip on: refused
 	site.grant_tg = 201;
 	site.grant_enc = true;
@@ -10717,6 +10755,17 @@ static void test_nxdn_stored(void)
 	nfar_tx = true;
 	run(800);
 	CHECK((v->flags & RADIO_NXDN_RX) && !(v->flags & RADIO_NXDN_PLAYED) && v->dst == 21 && !hw.led[LED_GREEN]);
+	nxdn_engine_tx_stop(&nfar);
+	run(500);
+	// A group of its RX group list plays too (contact 3 in list 1)
+	chans[3].listen_list = 1;
+	req(RREQ_ZONE_POS, 0);
+	req(RREQ_ZONE_POS, 2);
+	nfar_begin(true, 7, 2001, false, (uint16_t)contacts[2].id);
+	CHECK(nxdn_engine_tx_prepare(&nfar) && nxdn_engine_tx_go(&nfar));
+	nfar_tx = true;
+	run(800);
+	CHECK((v->flags & RADIO_NXDN_PLAYED) && v->dst == contacts[2].id);
 	nxdn_engine_tx_stop(&nfar);
 	run(500);
 	nfar_begin(true, 7, 2001, false, NXDN_ID_ALL);

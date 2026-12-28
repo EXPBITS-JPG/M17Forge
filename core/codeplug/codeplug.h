@@ -242,6 +242,9 @@ bool codeplug_listen_list(uint16_t index, listen_list_t *out);
 // The contact a channel talks to by default: its TX contact, else the first talkgroup of its RX group list; 0 when
 // it has neither (then talkgroup 9). codeplug_talk.c, docs/spec/dmr-voice.md 2
 uint16_t codeplug_channel_talk_contact(const channel_t *ch);
+// The group IDs of a channel's RX group list that fit 16 bits (P25 and NXDN), *n of them. The radio task's only, and
+// good until its next call: one block for both modes, as one runs at a time and the memory they borrow is full
+const uint16_t *codeplug_channel_groups16(const channel_t *ch, uint8_t *n);
 
 bool codeplug_set_dmr_id(uint32_t id);		// 1..CODEPLUG_DMR_ID_MAX, 0 = none
 bool codeplug_set_contact(uint16_t index, const contact_t *c);

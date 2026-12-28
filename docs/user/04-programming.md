@@ -142,14 +142,15 @@ Keep a codeplug file for them.
 
 Pick **P25**, **P25 Trunking** or **NXDN** in the channel form's **Mode**. Using them on the radio:
 [Channels, zones and the VFO](07-channels-zones-vfo.md#p25-channels). The talk group is the channel's **TX contact**
-(a group contact) and the RX group list works as on DMR. **Own ID** on a channel overrides the radio's ID for that
+(a group contact). The **RX group list** adds talk groups to hear when **Squelch** is Selective, and to follow on P25
+Trunking; with Normal or RAN squelch the channel plays every call, whatever the list. **Own ID** on a channel overrides the radio's ID for that
 channel.
 
 **P25 channel:**
 
 | Field | Meaning |
 |---|---|
-| Squelch | Normal: every call on the NAC. Selective: the talk group, calls to everyone and calls to this radio |
+| Squelch | Normal: every call on the NAC. Selective: the talk group, the RX group list, calls to everyone and calls to this radio |
 | RX NAC | Network access code heard, 3 hex digits. Blank: 293. F7E receives every NAC |
 | TX NAC | Code sent. Blank: the RX NAC (293 when the RX NAC is F7E) |
 
@@ -158,7 +159,7 @@ channel.
 | Field | Meaning |
 |---|---|
 | Rate | 9600 bit/s (12.5 kHz) or 4800 bit/s (6.25 kHz) |
-| Squelch | RAN: every call on the RAN. Selective: the group and calls to this radio |
+| Squelch | RAN: every call on the RAN. Selective: the group, the RX group list, calls to all and calls to this radio |
 | RX RAN | Radio access number heard, 0-63. 0 receives every RAN |
 | TX RAN | RAN sent. Blank: the RX RAN (1 when the RX RAN is 0) |
 
