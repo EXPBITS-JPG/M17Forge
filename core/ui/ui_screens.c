@@ -2823,6 +2823,48 @@ static void air_call_line(const air_call_t *c, const font_t *f, int y)
 }
 #endif
 
+#if CONFIG_HOME_HISTORY || UI_CARDS
+// Entry i of Recent if Home lists it: a call in this mode, heard or ours, by somebody not in an entry before it (heard on
+// another talkgroup: Recent has both, Home says who talked, in the order of a net)
+static const ui_recent_t *home_recent(uint8_t i, uint8_t mode)
+{
+	const ui_recent_t *r = ui_recent_get(i), *q;
+	const bool by_id = mode == RADIO_MODE_DMR || mode == RADIO_MODE_P25 || mode == RADIO_MODE_NXDN;
+
+	if (r->mode != mode)
+		return NULL;
+	for (uint8_t k = 0; k < i; k++) {
+		q = ui_recent_get(k);
+		if (q->mode != mode)
+			continue;
+		if ((q->out && r->out) || (by_id && q->src == r->src) ||
+		    (!by_id && !q->out && !r->out && strcmp(q->name, r->name) == 0))
+			return NULL;
+	}
+	return r;
+}
+
+// Who talked: a call of ours has our name (its entry's is where it went) or our ID, "TX" and how long the over was, as
+// many repeaters and rooms cut one at 3 minutes
+static void sb_recent(sbuf_t *b, const ui_recent_t *r)
+{
+	uint32_t over_ms = 0;
+	const char *name = r->out ? ui_recent_own(&over_ms) : r->name;
+	const bool by_id = r->mode == RADIO_MODE_DMR || r->mode == RADIO_MODE_P25 || r->mode == RADIO_MODE_NXDN;
+
+	if (name[0] != '\0')
+		sb_str(b, name);
+	else if (by_id && r->src != 0)
+		sb_u32(b, r->src, 1);
+	if (r->out)
+		sb_str(b, " TX");
+	if (over_ms != 0) {
+		sb_chr(b, ' ');
+		sb_mmss(b, over_ms / 1000u);
+	}
+}
+#endif
+
 #if CONFIG_HOME_HISTORY
 // Activity on Home, nothing on the air, with Settings > Display > Call history: the last callers in the channel's mode
 // (Recent, ui_nav.h), newest first, a line each with how long ago at the right. False when the usual lines say more:
@@ -2835,16 +2877,16 @@ static bool draw_history(const radio_view_t *v, const ui_state_t *s, int y)
 
 	if (!s->home_history || rows < 2)
 		return false;
-	for (uint8_t i = 0; (r = ui_recent_get(i)) != NULL; i++)
-		n += !r->out && r->mode == v->ch.mode;
+	for (uint8_t i = 0; i < ui_recent_count(); i++)
+		n += home_recent(i, v->ch.mode) != NULL;
 	if (n < (v->ch.mode == RADIO_MODE_DMR ? 2 : 1))
 		return false;
-	for (uint8_t i = 0; (r = ui_recent_get(i)) != NULL && rows > 0; i++) {
+	for (uint8_t i = 0; i < ui_recent_count() && rows > 0; i++) {
 		char who[CODEPLUG_NAME_LEN + 12], age[16], fit[48];
 		sbuf_t b;
 		int room = gfx_width();
 
-		if (r->out || r->mode != v->ch.mode)
+		if ((r = home_recent(i, v->ch.mode)) == NULL)
 			continue;
 		if (r->ms != 0) {	// 0: from before this power on, no age
 			sb_init(&b, age, sizeof age);
@@ -2855,10 +2897,7 @@ static bool draw_history(const radio_view_t *v, const ui_state_t *s, int y)
 			room -= sm->w;
 		}
 		sb_init(&b, who, sizeof who);
-		if (r->name[0] != '\0')
-			sb_str(&b, r->name);
-		else
-			sb_u32(&b, r->src, 1);
+		sb_recent(&b, r);
 		gfx_text_fit(sm, who, room, fit, sizeof fit);
 		gfx_text(sm, 0, y, fit, rows == ui_layout.activity_h / sm->h ? ui_col.fg : ui_col.dim);
 		y += sm->h;
@@ -3095,18 +3134,18 @@ static int __attribute__((noinline)) card_history(const radio_view_t *v, const u
 	static char t[24], fit[24];
 	int n = 0;
 
-	for (uint8_t i = 0; (r = ui_recent_get(i)) != NULL && y + h <= y_end; i++) {
+	for (uint8_t i = 0; i < ui_recent_count() && y + h <= y_end; i++) {
 		sbuf_t b;
 		int room = w - 8;
 
-		if (r->out || r->mode != v->ch.mode)
+		if ((r = home_recent(i, v->ch.mode)) == NULL)
 			continue;
 		if (n == 0) {
 			gfx_text(sm, 0, y, TR(TITLE_RECENT, "Recent"), ui_col.dim);
 			y += sm->h + 4;
 		}
 		card_box(0, y, w, h, card_bg());
-		gfx_fill(0, y + 4, 4, h - 8, bar);
+		gfx_fill(0, y + 4, 4, h - 8, r->out ? ui_col.tx : bar);
 		if (r->ms != 0) {	// 0: from before this power on, no age
 			sb_init(&b, t, sizeof t);
 			sb_age(&b, s->now_ms - r->ms);
@@ -3116,10 +3155,7 @@ static int __attribute__((noinline)) card_history(const radio_view_t *v, const u
 			room -= sm->w;
 		}
 		sb_init(&b, t, sizeof t);
-		if (r->name[0] != '\0')
-			sb_str(&b, r->name);
-		else
-			sb_u32(&b, r->src, 1);
+		sb_recent(&b, r);
 		char *sp = strchr(t, ' ');
 		if (sp != NULL)
 			*sp++ = 0;

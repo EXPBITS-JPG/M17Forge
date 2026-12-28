@@ -12,6 +12,7 @@
 #include <string.h>
 #include "sim/ui_sim.h"
 #include "ui/ui_app.h"
+#include "ui/ui_nav.h"
 #include "ui/ui_screens.h"
 #include "ui/ui_svc.h"
 #include "ui/gfx.h"
@@ -2956,6 +2957,29 @@ static void home_history_checks(void)
 	if (hs_run(cards, HOME_CALLS " rx:9995678,91,g,Q1XYZ_Jodi_Ruiz"))
 		hs_expect(hs_y("Recent", &h) < 0 && sim_text_drawn("dBm") && hs_y("Jodi", &h1) > hs_y("Q1XYZ", &h), cards,
 			  "cards: a call, its caller on two lines");
+	// Recent: named by the talker alias, a call not played too, our own ID from another radio, a caller once
+	if (hs_run(cards, "other:on rx:2150444,8002149,g,EA3IGD wait:500 call:2150444,91,g other:off wait:2000"))
+		hs_expect(hs_y("EA3IGD", &h) >= 0 && !sim_text_drawn("2150444"), cards, "cards: a call not played, by its alias");
+	if (hs_run(cards, "call:9996543,91,g,Q1OWN wait:2000"))
+		hs_expect(hs_y("Q1OWN", &h) >= 0, cards, "cards: our own ID heard from another radio");
+	if (hs_run(cards, "call:2150444,91,g,EA3IGD_Jordi_Barcelona_CT wait:1000 call:2150444,92,g wait:2000"))
+		hs_expect(hs_y("EA3IGD", &h) >= 0 && hs_y("Jordi", &h) >= 0 && ui_recent_count() == 2 &&
+			  !sim_text_drawn("2150444"), cards, "cards: one row a caller");
+	// A net: the latest to talk is always the first row, whoever talked before; the one on the air at once
+	if (hs_run(cards, "call:9990001,91,g,Q1AAA wait:900 call:9990002,91,g,Q1BBB wait:900 call:9990003,91,g,Q1CCC wait:900 "
+			  "call:9990001,91,g,Q1AAA wait:900")) {
+		int a = hs_y("Q1AAA", &h), b = hs_y("Q1BBB", &h), c = hs_y("Q1CCC", &h);
+		hs_expect(a >= 0 && a < c && c < b, cards, "cards: a net in the order they talked");
+	}
+	if (hs_run(cards, "call:9990001,91,g,Q1AAA wait:900 pttdown wait:9000 pttup wait:12000 call:9990002,91,g,Q1BBB "
+			  "wait:12000")) {
+		int a = hs_y("Q1AAA", &h), o = hs_y("TX 0:10", &h), b = hs_y("Q1BBB", &h);
+		hs_expect(b >= 0 && b < o && o < a && ui_recent_get(1)->out, cards, "cards: our own over in its place");
+		hs_expect(ui_st.now_ms - ui_recent_get(1)->ms < 30000u, cards, "cards: our over's age from its end");
+	}
+	if (hs_run(cards, "call:9990001,91,g,Q1AAA wait:900 call:9990002,91,g,Q1BBB wait:900 rx:9990001,91,g,Q1AAA"))
+		hs_expect(ui_recent_get(0)->src == 9990001 && ui_recent_get(1)->src == 9990002 && ui_recent_count() == 2, cards,
+			  "cards: the one talking goes first at once");
 	// The caller by call sign, name and place, the talkgroup's number whole, the ID small
 	if (hs_run(cards, "tgname:ZONE_3 other:on rx:2150444,16776415,g,QD9ABC"))
 		hs_expect(hs_y("QD9ABC", &h) >= 0 && h == ui_layout.large->h && sim_text_drawn("TG 16776415 ZONE 3") &&

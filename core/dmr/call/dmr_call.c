@@ -2359,6 +2359,7 @@ static void view_update(uint32_t now)
 		s.dirty = true;
 	v->state = state;
 	v->phase = phase;
+	v->rx_echo = phase == DMR_CALL_PHASE_RX_BUSY && s.rx_echo;
 	v->reply_active = reply;
 	v->reply_s = reply_s;
 	v->tx_target = target;

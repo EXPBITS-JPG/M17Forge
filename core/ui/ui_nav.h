@@ -288,6 +288,8 @@ void ui_recent_pack(uint8_t *p, uint16_t n);
 void ui_recent_unpack(const uint8_t *p, uint16_t n);
 bool ui_recent_unsaved(void);	// changed since the last save
 uint8_t ui_recent_count(void);
+// Our name for the calls we made, the radio name ("" if none), and how long our latest over was (0: none since power on)
+const char *ui_recent_own(uint32_t *over_ms);
 const ui_recent_t *ui_recent_get(uint8_t i);
 // The recent entry as an actions target (the caller of a heard call, the target of one we made)
 void ui_recent_target(const ui_recent_t *r, ui_target_t *t);

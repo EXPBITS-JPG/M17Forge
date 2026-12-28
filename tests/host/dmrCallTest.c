@@ -2283,6 +2283,13 @@ static void test_rx_own_id_parrot(void)
 	rx_call(lc, 1, true, 0, 1, true, &frame);	// the parrot, 550 ms after our call ended
 	CHECK(sink_log.begins == 0);
 
+	// The view tells the echo from a call (Recent lists only calls)
+	setup_repeater(&c);
+	own_call_then_idle();
+	rx_header(lc, 1, 0, DMR_SYNC_BS, false);
+	run_ms(10);
+	CHECK(V()->phase == DMR_CALL_PHASE_RX_BUSY && V()->rx_echo);
+
 	// A call cut short (the modem refused a burst) is echoed as well: dropped
 	setup_repeater(&c);
 	dmr_call_ptt(true);
@@ -2304,6 +2311,7 @@ static void test_rx_own_id_parrot(void)
 	rx_header(lc, 1, 0, DMR_SYNC_MS, false);
 	run_ms(10);
 	CHECK(sink_log.begins == 0);
+	CHECK(V()->phase == DMR_CALL_PHASE_RX_BUSY && !V()->rx_echo);
 	dmr_call_ptt(true);
 	run_ms(10);
 	CHECK(V()->phase == DMR_CALL_PHASE_TX_DENIED && V()->tx_error == DMR_TX_ERR_BUSY && sim.tx_begins == 0);

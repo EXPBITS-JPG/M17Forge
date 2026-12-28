@@ -2693,6 +2693,7 @@ static void dmr_publish(radio_sm_t *sm, uint32_t now_ms)
 				d->src_info[0] = '\0';
 		}
 		d->late_entry = cv->caller.late_entry;
+		d->echo = cv->rx_echo;
 #if CONFIG_DMR_TALKER_ALIAS
 		memcpy(d->alias, cv->caller.alias, sizeof(d->alias));
 		d->alias[RADIO_ALIAS_MAX] = '\0';
