@@ -15,6 +15,7 @@ positions are not read.
 | `core/tetra/tetra_iq.c` | Symbols from one mixer branch, where the discriminator can't give them ([One branch](#one-branch-of-the-signal)) | about 2.4 KB, 1.8 KB of it tables |
 | `core/tetra/tetra_dl.c` | Trunked downlink: bursts, cell, time, clear signaling | 1104 B |
 | `core/tetra/tetra_burst.c` | Direct mode: single bursts from the discriminator | 1148 B |
+| `core/tetra/tetra_burst_iq.c` | Direct mode: single bursts from one branch of the signal | 3.8 KB, instead of `tetra_burst.c`'s |
 | `core/tetra/tetra_dmo.c` | Direct mode: channel, calls, clear signaling | 1208 B |
 | `core/tetra/tetra_code.c` | Channel decoding both modes use | |
 | `core/tetra/tetra_tea.c` | TEA1, TEA2, TEA3 key streams, the mixing of a key the user has (TB5, TB6), the encrypted addresses (TA61) | |
@@ -103,7 +104,19 @@ Symbols wrong, on a computer with a measured pulse, the signal's noise in 16 kHz
 |---|---|---|---|---|
 | Wrong | 0.3 % | 1.3 % | 4 % | 10 % |
 
-Nearly all of them come out as unsure ones. Direct mode is not there yet with it: the mode row says "Not on this radio".
+Nearly all of them come out as unsure ones.
+
+Direct mode's bursts come one by one, each with its own carrier phase (`tetra_burst_iq.c`):
+
+| | |
+|---|---|
+| Search | The frequency correction field of a synchronization burst is a tone 2250 Hz above the carrier: 48 samples against 10 frequencies 335 Hz apart, then measured to about 3 Hz. It gives the carrier's offset and about where the burst is |
+| Training sequence | Looked for around its place at 4 instants a symbol. The branch folds the signal onto itself, so the best place isn't always the right one: of the best three, the one a least squares fit (carrier phase and level) explains best is taken, and its instant is moved to where the fit is best |
+| Reading | From the training sequence to the end; there the loops know the carrier and the instant, and the whole burst is read backwards. The training sequence as read has to match |
+| Carrier | From 600 Hz below to more than 1200 Hz above. Further below, too much folds |
+| Cost | About 340 symbols of the detector for each burst. A call has one burst in four timeslots, two through a repeater: the whole firmware takes 56 % and 71 % of the processor in an emulator, voice included, not measured on a radio. The searches use 32-bit products only: with 64-bit ones it took 94 % and lost keys |
+
+On a computer with the measured pulse, 156 bursts of two calls: none lost and 0.9 % of the symbols wrong at 26 dB, one lost and 2 % at 22 dB. Not tried on a radio.
 
 ## On the wide tap
 

@@ -401,7 +401,7 @@ static void tick_direct(tetra_scan_t *s, tetra_rx_t *m, uint32_t now, int16_t db
 	if (m->d.network) {
 		if (s->band)
 			s->level[s->at] = NOTHING;	// always on the air: left out from now on
-	} else if (in < (s->band ? LOOK_MS : DWELL_MS) || (in < LOOK_MS && m->d.burst.locked)) {
+	} else if (in < (s->band ? LOOK_MS : DWELL_MS) || (in < LOOK_MS && tetra_rx_bursts(m))) {
 		return;
 	}
 	if (s->band || s->n > 1u)		// else nowhere else to go

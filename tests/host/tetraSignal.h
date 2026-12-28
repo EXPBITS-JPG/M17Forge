@@ -142,10 +142,12 @@ static unsigned modulate(const uint8_t *tx, unsigned nbits, const float *amp, co
 	return no;
 }
 
-// One mixer branch (I) of the same signal at 32 kHz, the carrier at off_hz, noise snr_db below it in 16 kHz, a clock ppm off
+// One mixer branch (I) of the same signal at 32 kHz, the carrier at off_hz, noise snr_db below it in 16 kHz, a clock ppm off.
+// amp and hz as in modulate; pulse: the path's, NULL the ideal one
 static double wander_hz, wander_rate = 2;	// the carrier's: so far to each side, so many times a second
 
-static inline unsigned modulate_raw(const uint8_t *tx, unsigned nbits, int16_t *out, double off_hz, double snr_db, double ppm)
+static inline unsigned modulate_bursts_raw(const uint8_t *tx, unsigned nbits, const float *amp, const float *hz,
+					   const int16_t (*pulse)[2], int16_t *out, double off_hz, double snr_db, double ppm)
 {
 	static const double step[4] = { M_PI / 4, 3 * M_PI / 4, -M_PI / 4, -3 * M_PI / 4 };
 	unsigned nsym = nbits / 2, no = 0;
@@ -157,12 +159,27 @@ static inline unsigned modulate_raw(const uint8_t *tx, unsigned nbits, int16_t *
 		double y = noise * gauss(), w = wander_hz / wander_rate * (1 - cos(2 * M_PI * wander_rate * t / 18000));
 
 		for (int k = (int)t - SPAN; k <= (int)t + SPAN; k++)
-			if (k >= 0 && k < (int)nsym)
-				y += rrc(t - k) * cos(ph[k] + w + 2 * M_PI * off_hz * t / 18000);
+			if (k >= 0 && k < (int)nsym) {
+				double a = ph[k] + w + 2 * M_PI * (off_hz + (hz ? hz[k] : 0)) * t / 18000, l = amp ? amp[k] : 1;
+
+				if (!pulse) {
+					y += l * rrc(t - k) * cos(a);
+				} else if (fabs(t - k) < 2.98) {
+					double at = (t - k + 3) * 32, f = at - floor(at);
+					const int16_t *p = pulse[(int)at];
+
+					y += l * ((p[0] + f * (p[2] - p[0])) * cos(a) - (p[1] + f * (p[3] - p[1])) * sin(a)) / 4096;
+				}
+			}
 		out[no++] = (int16_t)lrint(y * 3000 + 40);	// not quite centered
 	}
 	free(ph);
 	return no;
+}
+
+static inline unsigned modulate_raw(const uint8_t *tx, unsigned nbits, int16_t *out, double off_hz, double snr_db, double ppm)
+{
+	return modulate_bursts_raw(tx, nbits, NULL, NULL, NULL, out, off_hz, snr_db, ppm);
 }
 
 static inline void raw_pulse(int16_t p[][2], unsigned n)	// the ideal pulse, 1 high, 3 symbols each side

@@ -40,9 +40,9 @@ void tetra_burst_restart(tetra_burst_rx_t *m)
 	m->idle = 0;
 }
 
-int32_t tetra_burst_slots(const tetra_burst_rx_t *m, uint32_t from, uint32_t to)
+int32_t tetra_burst_slots(uint32_t rate_hz, uint32_t from, uint32_t to)
 {
-	int64_t slot = (int64_t)m->step * SLOT_SYMS, d = (int64_t)(int32_t)(to - from) << 16;
+	int64_t slot = ((int64_t)rate_hz << 16) / TETRA_FM_SYM_RATE * SLOT_SYMS, d = (int64_t)(int32_t)(to - from) << 16;
 
 	return (int32_t)((d + (d < 0 ? -slot / 2 : slot / 2)) / slot);
 }

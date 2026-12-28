@@ -557,11 +557,8 @@ bool radio_tetra_begin(void)
 			   on_tune, NULL))
 		goto fail;
 	raw = bb->rx_wide_raw != NULL ? bb->rx_wide_raw(true) : NULL;
-	if (raw != NULL) {
-		keep.direct = false;		// no direct mode with it
-		if (!tetra_rx_raw(&m->rx, raw))
-			goto fail;
-	}
+	if (raw != NULL && !tetra_rx_raw(&m->rx, raw))
+		goto fail;
 	for (unsigned i = 0; i < keep.n; i++)
 		(void)tetra_rx_mark(&m->rx, keep.mark[i], true);
 	for (unsigned i = 0; i < keep.heard_n && keep.n + i < TETRA_HEARD_MAX; i++)
@@ -1023,23 +1020,10 @@ void ui_svc_tetra_roam(bool on)
 	}
 }
 
-// Direct mode's bursts are only read from a discriminator
-static bool direct_ok(void)
-{
-	const hal_baseband_t *bb = board.baseband;
-
-	return bb == NULL || bb->rx_wide_raw == NULL || mem == NULL || mem->rx.raw == NULL;
-}
-
 bool ui_svc_tetra_direct(bool on)
 {
 	tetra_rx_t *rx = take();
 
-	if (on && !direct_ok()) {
-		if (rx != NULL)
-			xSemaphoreGive(lock);
-		return false;
-	}
 	keep.direct = on;
 	unsaved = true;
 	if (rx != NULL) {
@@ -1202,7 +1186,7 @@ void ui_svc_tetra_recall(const tetra_mem_t *m)
 {
 	tetra_rx_t *rx = take();
 
-	keep.direct = m->direct && direct_ok();
+	keep.direct = m->direct;
 	keep.hz[m->direct] = m->hz;
 	keep.individual = m->private_calls;
 	keep.n = m->n;
