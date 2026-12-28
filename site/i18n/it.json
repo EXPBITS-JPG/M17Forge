@@ -19,6 +19,7 @@
  "nav.tools": "Strumenti",
  "nav.support": "Supporto",
  "footer.license": "RadioFoundry ha licenza MIT",
+ "footer.independent": "M17Forge è un progetto indipendente, non affiliato alla M17 Foundation né al M17 Project, né approvato da loro.",
  "footer.source": "Codice sorgente",
  "footer.firmware": "Firmware {version}",
  "footer.changelog": "Novità",

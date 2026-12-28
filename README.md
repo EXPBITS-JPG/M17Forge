@@ -23,7 +23,8 @@ One callsign serves M17, D-STAR and YSF (**Settings > M17 / D-STAR / YSF**). In 
 **> Mode** steps FM, DMR, P25, NXDN, dPMR, M17, D-STAR, YSF, and TETRA on the DM-32UV. Every image carries every mode
 its radio can run: nothing to choose when installing.
 
-It is not an official RadioFoundry release.
+M17Forge is an independent project. It is not affiliated with or endorsed by the M17 Foundation or the M17 Project, and
+it is not an official RadioFoundry release.
 
 ### 🌐 [Install it from your browser: pyopower.github.io/M17Forge](https://pyopower.github.io/M17Forge/)
 
