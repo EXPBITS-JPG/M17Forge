@@ -2687,6 +2687,11 @@ static void dmr_publish(radio_sm_t *sm, uint32_t now_ms)
 #endif
 	if (d->state != RDMR_IDLE) {
 		copy_call(sm, &cv->caller, &d->call, now_ms);
+		if (d->call.src != sm->info_id) {	// one read of the database per caller
+			sm->info_id = d->call.src;
+			if (sm->info_id == 0 || !dmr_iddb_lookup(sm->info_id, d->src_info, sizeof(d->src_info)))
+				d->src_info[0] = '\0';
+		}
 		d->late_entry = cv->caller.late_entry;
 #if CONFIG_DMR_TALKER_ALIAS
 		memcpy(d->alias, cv->caller.alias, sizeof(d->alias));
@@ -9724,6 +9729,7 @@ static void reload(radio_sm_t *sm, uint32_t now_ms)
 	// would otherwise stay a bare ID on the screens until it fell out of the cache
 	memset(sm->lookups, 0, sizeof(sm->lookups));
 	sm->lookup_next = 0;
+	sm->info_id = 0;
 #endif
 	uint16_t number = sm->have_channels && sm->view.zone_pos < sm->zone.count ? sm->zone.channels[sm->view.zone_pos] : 0;
 	bool vfo = sm->view.vfo;

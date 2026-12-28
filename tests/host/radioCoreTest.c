@@ -3889,7 +3889,9 @@ static void test_dmr_voice_features(void)
 	uint32_t finds = contact_finds, looks = iddb_lookups;
 	run(2000);
 	hear_call(true, 201, 9995555, 2, 1, true);
-	CHECK(contact_finds == finds && iddb_lookups == looks);
+	CHECK(contact_finds == finds && iddb_lookups == looks + 1);	// once more for a caller's whole text (src_info)
+	hear_call(true, 201, 9995555, 2, 1, true);
+	CHECK(contact_finds == finds && iddb_lookups == looks + 1);	// not again for the same caller
 	// Back to the channel's target
 	req(RREQ_DMR_TARGET_CLEAR, 0);
 	run(20);
@@ -3921,6 +3923,7 @@ static void test_dmr_voice_features(void)
 	}
 	CHECK(d->state == RDMR_RX && d->call.to_us && !d->call.group && d->call.emergency);
 	CHECK(strcmp(d->call.src_name, "QD9XYZ Robert Lo") == 0);
+	CHECK(strcmp(d->src_info, "QD9XYZ Robert Longname Springfield") == 0);	// whole, for the call screen
 	burst_lc(lc, 2, true);
 	run(100);
 	CHECK(d->reply_active && d->target_private && d->target_id == 9995555);	// the reply window

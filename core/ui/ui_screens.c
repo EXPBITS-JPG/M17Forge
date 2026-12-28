@@ -2368,14 +2368,64 @@ static int call_line(const font_t *f, int y, const char *text, color_t c)
 static int card_signal(int y, int dbm, bool bcast);
 static int card_time_left(const radio_view_t *v, int y);
 
-// Receiving and Transmitting as cards: who, large; a card with where to and the ID; the signal or our time left; chips
+// Who is calling, for the card look: the call sign large, the name below it, then what is left (the place) for the small
+// row, returned ("" if nothing). The text is the ID database's whole one, a contact's name with the database's below, or,
+// for an ID neither knows, the talker alias. Only a caller none of them names shows as an ID (*id_shown). one_row: the
+// small row is taken, so the name's line keeps all it can
+static const char *__attribute__((noinline)) card_caller(int *y, const radio_dmr_view_t *d, bool alias, bool one_row,
+	color_t c, bool *id_shown)
+{
+	const ui_layout_t *L = &ui_layout;
+	static char text[DMR_IDDB_TEXT_MAX + 1];	// static: the ui task's stack is tight
+	const char *name = d->call.src_name, *rest = "";
+	const size_t n = strlen(name);
+	sbuf_t b;
+
+	alias = alias && d->alias[0] != '\0';
+	*id_shown = false;
+	sb_init(&b, text, sizeof text);
+	if (d->src_info[0] != '\0' && strncmp(d->src_info, name, n) == 0) {
+		sb_str(&b, d->src_info);
+	} else if (n != 0) {
+		sb_str(&b, name);
+		rest = d->src_info;
+	} else if (alias) {
+		sb_str(&b, d->alias);
+		alias = false;
+	} else {
+		sb_caller(&b, &d->call);
+		*id_shown = true;
+	}
+	char *sp = strchr(text, ' ');
+	if (sp != NULL && !one_row && gfx_text_width(L->medium, sp + 1) > gfx_width() - 4) {
+		// Too long for the name's line: break it at the last word that fits, the rest goes to the small row
+		char *cut = NULL;
+		for (char *p = sp + 1; (p = strchr(p, ' ')) != NULL; p++) {
+			*p = '\0';
+			bool fits = gfx_text_width(L->medium, sp + 1) <= gfx_width() - 4;
+			*p = ' ';
+			if (!fits)
+				break;
+			cut = p;
+		}
+		if (cut != NULL && rest[0] == '\0') {
+			*cut = '\0';
+			rest = cut + 1;
+		}
+	}
+	*y = card_name(*y, text, c);
+	return rest[0] != '\0' ? rest : alias ? d->alias : "";
+}
+
+// Receiving and Transmitting as cards: who, large; a card with where to; the signal or our time left; chips
 static void __attribute__((noinline)) card_dmr_call(const radio_view_t *v, const ui_state_t *s)
 {
 	const ui_layout_t *L = &ui_layout;
 	const radio_dmr_view_t *d = &v->dmr;
 	const bool tx = v->state == RS_TX;
 	static char buf[64];		// static: the ui task's stack is tight
-	const char *why = NULL;
+	const char *why = NULL, *place = "", *tg_name = NULL;
+	bool id_shown = true;		// the ID is on the screen already, or it is ours
 	sbuf_t b;
 	color_t c = ui_col.fg;
 
@@ -2391,15 +2441,14 @@ static void __attribute__((noinline)) card_dmr_call(const radio_view_t *v, const
 		card_text(gfx_text_width(L->large, buf) <= gfx_width() ? L->large : L->medium, y + L->medium->h / 2, buf, c);
 		y += L->large->h + L->medium->h;
 	} else {
-		sb_caller(&b, &d->call);
 		if (d->call.emergency)
 			c = ui_col.warn;
 		else if (d->state != RDMR_RX)
 			c = ui_col.dim;
-		y = card_name(y, buf, c);
+		place = card_caller(&y, d, s->alias_show, d->call.emergency || d->call.gps_valid, c, &id_shown);
 	}
 	y += 2;
-	// One row: the emergency, how far the caller is, or the talker alias
+	// One row: the emergency, how far the caller is, or their place
 	sb_init(&b, buf, sizeof buf);
 	c = ui_col.dim;
 	if (tx) {
@@ -2420,14 +2469,13 @@ static void __attribute__((noinline)) card_dmr_call(const radio_view_t *v, const
 			sb_chr(&b, ' ');
 			sb_degrees(&b, d->call.gps_lon);
 		}
-	} else if (d->alias[0] != '\0' && s->alias_show) {
-		sb_chr(&b, '"');
-		sb_str(&b, d->alias);
-		sb_chr(&b, '"');
+	} else {
+		sb_str(&b, place);
 	}
 	y = card_text(gfx_text_width(L->small, buf) <= gfx_width() ? L->small : L->tiny, y, buf, c) + 10;
 
-	// The card: where the call goes, or why it isn't heard; the ID below
+	// The card: where the call goes, a talkgroup's number always whole; below, why it isn't heard, else the talkgroup's
+	// name when it has no room beside the number, else the ID
 	card_box(0, y, gfx_width(), L->medium->h + L->tiny->h + 14, card_bg());
 	sb_init(&b, buf, sizeof buf);
 	c = ui_col.fg;
@@ -2437,7 +2485,16 @@ static void __attribute__((noinline)) card_dmr_call(const radio_view_t *v, const
 		why = d->state == RDMR_RX_OTHER ? (d->call.encrypted ? TR(CALL_WHY_ENCRYPTED, "Encrypted: not played") :
 			TR(CALL_WHY_OTHER_TG, "Other TG: not played")) : !d->codec ?
 				TR(WHY_NO_CODEC, "No codec: voice off") : NULL;
-		sb_call_dst(&b, &d->call);
+		if (d->call.group) {
+			sb_target(&b, d->call.dst, false, d->call.dst_name);
+			if (gfx_text_width(L->medium, buf) > gfx_width() - 4) {
+				sb_init(&b, buf, sizeof buf);
+				sb_target(&b, d->call.dst, false, "");
+				tg_name = d->call.dst_name;
+			}
+		} else {
+			sb_call_dst(&b, &d->call);
+		}
 	}
 	y = card_text(L->medium, y + 5, buf, c) + 3;
 	sb_init(&b, buf, sizeof buf);
@@ -2445,9 +2502,12 @@ static void __attribute__((noinline)) card_dmr_call(const radio_view_t *v, const
 	if (why != NULL) {
 		sb_str(&b, why);
 		c = ui_col.warn;
-	} else if (!tx && d->call.src_name[0] != '\0') {
+	} else if (tg_name != NULL) {
+		sb_str(&b, tg_name);
+	} else if (!tx && !id_shown) {
 		sb_str(&b, "ID ");
 		sb_u32(&b, d->call.src, 1);
+		id_shown = true;
 	} else if (tx && d->target_private && d->target_id != 0xFFFFFFu) {
 		sb_str(&b, TR(CALL_BODY_PRIVATE_ID, "Private "));
 		sb_u32(&b, d->target_id, 1);
@@ -2480,6 +2540,12 @@ static void __attribute__((noinline)) card_dmr_call(const radio_view_t *v, const
 	}
 	if (tx)
 		chip(L->small, 0, 0, ui_power_name(v->power, v->ch.tx_hz), ui_col.fg);
+	if (!tx && !id_shown) {		// the last chip: the first to go when they don't all fit
+		sb_init(&b, buf, sizeof buf);
+		sb_str(&b, "ID ");
+		sb_u32(&b, d->call.src, 1);
+		chip(L->small, 0, 0, buf, ui_col.dim);
+	}
 	chips_show(L->hint_y - L->small->h - 10);
 	ui_draw_hint(tx ? (d->state == RDMR_TX_ENDING ? TR(CALL_HINT_FINISHING, "Finishing the call") :
 		TR(CALL_HINT_RELEASE_PTT, "Release PTT to stop")) : d->state == RDMR_RX_OTHER ?

@@ -9,6 +9,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include "codeplug/codeplug.h"
+#include "codeplug/dmr_iddb.h"
 #include "config.h"
 #if CONFIG_SATELLITE_TLE
 #include "satellite/path.h"
@@ -241,6 +242,7 @@ typedef struct {
 	bool one_shot;		// PTT went to the focused target: it stays the talk target for the reply window
 	// The current call (RX or TX); valid while state != RDMR_IDLE
 	radio_dmr_call_t call;
+	char src_info[DMR_IDDB_TEXT_MAX + 1];	// the caller's whole text in the DMR ID database ("Q1ABC Joe Boston MA"), "" if none
 	bool late_entry;
 	char alias[RADIO_ALIAS_MAX + 1];	// talker alias so far (CONFIG_DMR_TALKER_ALIAS), "" if none
 	int16_t rssi_dbm;	// last burst of the call, 0 = unknown

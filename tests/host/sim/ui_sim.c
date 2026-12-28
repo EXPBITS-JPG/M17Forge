@@ -2016,11 +2016,16 @@ static void ptt(bool down)
 }
 void radio_req_ptt(bool down) { ptt(down); }
 
+// What the next DMR calls bring besides their IDs (iddb:, tgname:, other:on): the caller's text in the ID database, the
+// talkgroup's name, a talkgroup we don't listen to
+static char rx_info[DMR_IDDB_TEXT_MAX + 1], rx_tg_name[CODEPLUG_NAME_LEN + 1];
+static bool rx_other;
+
 static void rx_start(uint32_t src, uint32_t dst, bool group, const char *alias)
 {
 	view.state = RS_RX;
 	view.rssi_dbm = -71;
-	view.dmr.state = RDMR_RX;
+	view.dmr.state = rx_other ? RDMR_RX_OTHER : RDMR_RX;
 	view.dmr.rssi_dbm = -71;
 	memset(&view.dmr.call, 0, sizeof view.dmr.call);
 	view.dmr.call.src = src;
@@ -2029,7 +2034,10 @@ static void rx_start(uint32_t src, uint32_t dst, bool group, const char *alias)
 	view.dmr.call.to_us = !group;
 	strcpy(view.dmr.call.src_name, contact_name(src, false));
 	if (group)
-		strcpy(view.dmr.call.dst_name, contact_name(dst, true));
+		strcpy(view.dmr.call.dst_name, rx_tg_name[0] ? rx_tg_name : contact_name(dst, true));
+	strcpy(view.dmr.src_info, rx_info);
+	if (view.dmr.call.src_name[0] == 0)
+		snprintf(view.dmr.call.src_name, sizeof view.dmr.call.src_name, "%.*s", CODEPLUG_NAME_LEN, rx_info);
 	strncpy(view.dmr.alias, alias != NULL ? alias : "", RADIO_ALIAS_MAX);
 	rx_on = true;
 	if (!group) {
@@ -3252,6 +3260,8 @@ void sim_reset(const sim_geom_t *g, sim_map_t map)
 	ui_svc_setting_set(UI_SET_HOME_HISTORY, 0);
 	emergency_on = false;
 	sim_foreign = sim_held = false;
+	rx_info[0] = rx_tg_name[0] = 0;
+	rx_other = false;
 	disp.width = g->w;
 	disp.height = g->h;
 	disp.bpp = g->bpp;
@@ -3921,6 +3931,18 @@ static bool run_token(char *t, char *err, size_t len)
 		ui_svc_setting_set(UI_SET_HOME_HISTORY, v);
 		ui_apply_setting(UI_SET_HOME_HISTORY, v);
 		advance(200);
+		return true;
+	}
+	if ((strcmp(t, "iddb") == 0 || strcmp(t, "tgname") == 0) && arg != NULL) {
+		char *to = t[0] == 'i' ? rx_info : rx_tg_name;
+		snprintf(to, t[0] == 'i' ? sizeof rx_info : sizeof rx_tg_name, "%s", arg);
+		for (char *p = to; *p; p++)
+			if (*p == '_')
+				*p = ' ';
+		return true;
+	}
+	if (strcmp(t, "other") == 0 && arg != NULL) {
+		rx_other = strcmp(arg, "on") == 0;
 		return true;
 	}
 	if (strcmp(t, "rx") == 0 || strcmp(t, "call") == 0) {

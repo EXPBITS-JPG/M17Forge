@@ -2956,6 +2956,17 @@ static void home_history_checks(void)
 	if (hs_run(cards, HOME_CALLS " rx:9995678,91,g,Q1XYZ_Jodi_Ruiz"))
 		hs_expect(hs_y("Recent", &h) < 0 && sim_text_drawn("dBm") && hs_y("Jodi", &h1) > hs_y("Q1XYZ", &h), cards,
 			  "cards: a call, its caller on two lines");
+	// The caller by call sign, name and place, the talkgroup's number whole, the ID small
+	if (hs_run(cards, "tgname:ZONE_3 other:on rx:2150444,16776415,g,QD9ABC"))
+		hs_expect(hs_y("QD9ABC", &h) >= 0 && h == ui_layout.large->h && sim_text_drawn("TG 16776415 ZONE 3") &&
+			  sim_text_drawn("ID 2150444"), cards, "cards: the alias names a caller nobody knows");
+	if (hs_run(cards, "tgname:Northern_Area_12 iddb:QD9XYZ_Robert_Longname_Springfield_IL rx:9995555,16776415,g"))
+		hs_expect(hs_y("QD9XYZ", &h) >= 0 && hs_y("Robert Longname", &h) >= 0 && hs_y("Springfield IL", &h) >= 0 &&
+			  hs_y("TG 16776415", &h) >= 0 && hs_y("Northern Area 12", &h) >= 0 && sim_text_drawn("ID 9995555"), cards,
+			  "cards: the place from the ID database, a long talkgroup's name below its number");
+	if (hs_run(cards, "rx:2150444,91,g"))
+		hs_expect(hs_y("2150444", &h) >= 0 && h == ui_layout.large->h && !sim_text_drawn("ID 2150444"), cards,
+			  "cards: only an ID, once");
 	if (hs_run(cards, ""))
 		hs_expect(sim_text_drawn("No calls heard yet") && !sim_text_drawn("IDLE"), cards, "cards: nobody heard yet");
 #endif
