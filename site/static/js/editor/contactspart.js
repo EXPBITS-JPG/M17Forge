@@ -128,6 +128,17 @@ function build(api) {
 		h("p", { class: "small muted" }, t("editor.rid.proxy_note")));
 
 	// 2. Regions
+	const scope = (key, title, onclick) => h("button", { type: "button", class: "choice", "aria-pressed": "false", "data-scope": key, onclick }, h("strong", {}, title),
+		h("span", { class: "small muted" }));
+	const setRegions = (picking, regions) => {
+		B.picking = picking;
+		B.prefs.regions = regions;
+		changed();
+	};
+	P.scopes = h("div", { class: "choice-grid three" },
+		scope("home", t("editor.rid.scope_home"), () => setRegions(false, [{ country: home() }])),
+		scope("pick", t("editor.rid.scope_pick"), () => setRegions(true, B.prefs.regions)),
+		scope("world", t("editor.rid.scope_world"), () => setRegions(false, [])));
 	P.country = h("select", { onchange: () => renderStates() });
 	P.states = h("div", { class: "rid-states" });
 	P.chosen = h("div", { class: "rid-chosen" });
@@ -183,8 +194,9 @@ function build(api) {
 		h("p", { class: "small muted" }, t("editor.rid.lead"), " ", h("a", { href: radioid.SITE, target: "_blank", rel: "noopener" }, "RadioID.net"), "."),
 		step(1, t("editor.rid.step_users"), P.modes, P.fileBox, P.apiBox),
 		step(2, t("editor.rid.step_regions"),
-			h("div", { class: "rid-row" }, field(t("editor.rid.country"), P.country), P.addRegion),
-			P.states, P.chosen, h("div", { class: "rid-row" }, P.fetch, P.fetchStatus)),
+			P.scopes,
+			P.pick = h("div", {}, h("div", { class: "rid-row" }, field(t("editor.rid.country"), P.country), P.addRegion), P.states),
+			P.chosen, h("div", { class: "rid-row" }, P.fetch, P.fetchStatus)),
 		step(3, t("editor.rid.step_filters"),
 			h("div", { class: "rid-grid" },
 				field(t("editor.rid.prefixes"), P.prefixes, t("editor.rid.prefixes_help")),
@@ -239,6 +251,7 @@ function update() {
 	P.fetch.disabled = !pr.regions.length;
 	P.loadStatus.textContent = B.users ? t("editor.rid.loaded", { n: B.users.length, name: B.source }) : "";
 	if (B.users && B.parts.counted !== B.users) renderCountries();
+	renderScopes();
 	renderChosen();
 	// radio for the room check
 	const conn = api.radio;
@@ -313,6 +326,26 @@ function renderOutput() {
 }
 
 // --- Regions ---
+
+const home = () => radioid.homeCountry(B.users, B.api.model.general.dmrId, navigator.languages || [navigator.language || ""]);
+
+// My country, countries picked from the list, or everybody (a file only: the API serves a few thousand users)
+function renderScopes() {
+	const { t } = B.api;
+	const P = B.parts;
+	const rs = B.prefs.regions, file = B.prefs.mode === "file", mine = home();
+	const on = B.picking ? "pick" : !rs.length ? (file ? "world" : "pick") :
+		rs.length === 1 && !rs[0].state && rs[0].country.toLowerCase() === mine.toLowerCase() ? "home" : "pick";
+	const count = (regions) => (B.users && file ? t("editor.rid.scope_users", { n: radioid.select(B.users, { regions }).length }) : "");
+	const say = { home: mine + (count([{ country: mine }]) && ` · ${count([{ country: mine }])}`), pick: t("editor.rid.scope_pick_help"), world: count([]) };
+	for (const b of P.scopes.children) {
+		const k = b.dataset.scope;
+		b.setAttribute("aria-pressed", String(k === on));
+		b.hidden = (k === "home" && !mine) || (k === "world" && !file);
+		b.lastChild.textContent = say[k];
+	}
+	P.pick.hidden = on !== "pick";
+}
 
 function renderCountries() {
 	const { t } = B.api;

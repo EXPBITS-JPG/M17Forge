@@ -250,6 +250,26 @@ export function select(users, { regions = [], prefixes = [], idMin = 0, idMax = 
 	});
 }
 
+// The user's own country as RadioID names it, or "": where their DMR ID is registered (or most IDs that share its first
+// three digits, the country code), else the region of the browser's languages ("es-ES")
+export function homeCountry(users, id, languages = []) {
+	if (users && id) {
+		const own = users.find((u) => u.id === id);
+		if (own?.country) return own.country;
+		const mcc = String(id).slice(0, 3);
+		if (String(id).length === 7) {
+			const top = regionsOf(users.filter((u) => u.id >= 1000000 && String(u.id).slice(0, 3) === mcc))[0];
+			if (top?.country) return top.country;
+		}
+	}
+	for (const l of languages) {
+		const cc = /^[a-z]{2,3}(?:-[a-z]{4})?-([a-z]{2})\b/i.exec(l)?.[1].toUpperCase();
+		const c = cc && COUNTRIES.find((x) => x.cc === cc);
+		if (c) return c.name;
+	}
+	return "";
+}
+
 // --- Text ---
 
 export const TOKENS = ["call", "name", "first", "last", "city", "state", "st", "country", "cc", "id"];

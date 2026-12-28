@@ -339,7 +339,8 @@ It takes the users from either:
 
 Then choose:
 
-- regions (countries, and states or provinces);
+- **My country** (your DMR ID's), **Choose countries** (one or more, or some of their states or provinces), or, from the
+  file, **The whole world**;
 - call sign prefixes and a DMR ID range;
 - the text each record shows, built from fields such as call sign, name, city and state;
 - the text length (16 to 48 characters).
