@@ -20,6 +20,7 @@ typedef struct {
 	bool individual;		// a private call, ssi the radio called: played only with private_calls
 	bool data;			// circuit mode data, as enc
 	bool live;			// its traffic was seen on the carrier tuned
+	uint16_t call_id;		// its D-SETUP's, 0 not known
 } tetra_call_t;
 
 typedef enum {
@@ -83,6 +84,7 @@ typedef struct {
 	uint32_t member[TETRA_MEMBERS_MAX];	// radios heard talking in the groups; a private call names no group
 	struct {
 		uint32_t ssi, party, ms;
+		uint16_t call_id;
 		uint8_t service;
 	} setup[TETRA_SETUPS_MAX];	// announced before they had a channel
 } tetra_follow_t;

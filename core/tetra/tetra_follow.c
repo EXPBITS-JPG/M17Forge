@@ -140,6 +140,20 @@ static void service(tetra_call_t *c, uint8_t s)
 	c->data = (s >> 5) != 0;
 }
 
+// Whose call a PDU is about. The network also answers the radio that started a group call, or that asks to talk in it,
+// at that radio's own address and with the call's marker: the call identifier tells it is still the group's
+static uint32_t ssi_of(const tetra_follow_t *f, const tetra_call_t *c, const tetra_res_t *r)
+{
+	if (!r->call_id || r->pdu == TETRA_D_SETUP)
+		return r->ssi;
+	if (c && c->call_id == r->call_id && !c->individual)
+		return c->ssi;
+	for (unsigned i = 0; i < TETRA_SETUPS_MAX; i++)
+		if (f->setup[i].call_id == r->call_id && (f->setup[i].service & 0x0Cu) && f->now - f->setup[i].ms < SETUP_MS)
+			return f->setup[i].ssi;
+	return r->ssi;
+}
+
 static tetra_call_t *call_of(tetra_follow_t *f, uint8_t um)
 {
 	for (unsigned i = 0; i < TETRA_CALLS_MAX; i++)
@@ -208,7 +222,7 @@ void tetra_follow_res(void *follow, const tetra_res_t *r)
 {
 	tetra_follow_t *f = follow;
 	tetra_call_t *c;
-	uint32_t hz;
+	uint32_t hz, ssi;
 	bool fresh, said = false;	// said: the PDU or the announcement tells whether it is encrypted
 
 	if (f->state != TETRA_CAMPED && f->state != TETRA_FOLLOWING)
@@ -232,38 +246,44 @@ void tetra_follow_res(void *follow, const tetra_res_t *r)
 			f->setup[i].ssi = r->ssi;
 			f->setup[i].party = r->party;
 			f->setup[i].service = r->service;
+			f->setup[i].call_id = r->call_id;
 			f->setup[i].ms = f->now;
 		}
 		return;
 	}
 	c = call_of(f, r->usage_marker);
-	fresh = !c || c->ssi != r->ssi;
+	ssi = ssi_of(f, c, r);
+	fresh = !c || c->ssi != ssi;
 	if (!c) {
 		c = &f->call[0];		// a free entry, else the one quiet for longest
 		for (unsigned i = 0; i < TETRA_CALLS_MAX && c->um; i++)
 			if (!f->call[i].um || (int32_t)(f->call[i].ms - c->ms) < 0)
 				c = &f->call[i];
 		memset(c, 0, sizeof *c);
-	} else if (c->ssi != r->ssi) {
+	} else if (c->ssi != ssi) {
 		memset(c, 0, sizeof *c);	// the marker is another call's now
 	}
 	c->um = r->usage_marker;
-	c->ssi = r->ssi;
+	c->ssi = ssi;
 	c->ms = f->now;
 	for (unsigned i = 0; fresh && i < TETRA_SETUPS_MAX; i++)
-		if (f->setup[i].ssi == r->ssi && f->now - f->setup[i].ms < SETUP_MS) {
+		if (f->setup[i].ssi == ssi && f->now - f->setup[i].ms < SETUP_MS) {
 			service(c, f->setup[i].service);	// what the announcement said of it
 			c->party = f->setup[i].party;
+			c->call_id = f->setup[i].call_id;
 			said = true;
 		}
 	if (r->party)
 		c->party = r->party;
+	else if (ssi != r->ssi && (r->pdu == TETRA_D_CONNECT || r->pdu == TETRA_D_TX_GRANTED))
+		c->party = r->ssi;
 	if (r->enc && !r->dec)
 		c->enc = true;		// not decrypted: its traffic can't be heard
 	if (r->pdu == TETRA_D_SETUP) {
 		service(c, r->service);
+		c->call_id = r->call_id;
 		said = true;
-	} else if (r->pdu == TETRA_D_CONNECT) {
+	} else if (r->pdu == TETRA_D_CONNECT && ssi == r->ssi) {
 		c->individual = true;		// only the caller of an individual call is sent one with a traffic channel
 	}
 	tetra_follow_learn(f, c);
