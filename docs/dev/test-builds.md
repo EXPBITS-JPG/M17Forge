@@ -16,9 +16,9 @@ The files are on the `pruebas` branch, apart from `gh-pages`: a release replaces
 Package the image as a release would (`--version` is what the installer shows), then add it to a checkout of `pruebas`:
 
 ```sh
-make BOARD=md9600 UI_LANG=es -j8
-python3 tools/release.py --board md9600 --lang es --version test-sfr-1 --out build/trial
-node tools/trial.mjs add ../pruebas --firmware build/trial --title "SFR user on the MD-9600" --en what.en.txt --es what.es.txt
+make BOARD=<board> UI_LANG=es -j8
+python3 tools/release.py --board <board> --lang es --version test-sfr-1 --out build/trial
+node tools/trial.mjs add ../pruebas --firmware build/trial --title "SFR user" --en what.en.txt --es what.es.txt
 ```
 
 It prints the code, which is kept nowhere: write down who has it. The text files say what to try, a paragraph a line. Several images in the directory are one test (a radio each, or a language each).
