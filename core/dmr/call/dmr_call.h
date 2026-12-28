@@ -246,6 +246,7 @@ typedef struct {
 	bool repeater_up;		// RMO: outbound heard recently
 	int16_t rssi_dbm;		// last burst of the current / last call, 0 = unknown
 	dmr_caller_t caller;		// RX: the current call; TX: us -> target
+	bool rx_echo;			// RX_BUSY: the call is our own over echoed by the repeater
 	uint32_t call_start_ms;
 	uint32_t call_ms;		// duration of the current call (RX or TX), 0 when idle
 	dmr_target_t tx_target;		// where PTT goes now (reply target during the reply window, else the talk target)

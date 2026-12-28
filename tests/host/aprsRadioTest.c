@@ -19,6 +19,7 @@
 #include "aprs/kiss.h"
 #include "aprs/afsk.h"
 #include "radio/tx_limit.h"
+#include "lora/lora_beacon.h"
 #include "codeplug/codeplug_kv.h"	// the settings area fakes
 #include "fuzz.h"
 #include "ui/ui_svc_aprs.h"
@@ -81,6 +82,14 @@ static bool r_rx(uint32_t hz, radio_bw_t bw, const subtone_t *t)
 	hw.rx_hz = hz;
 	return true;
 }
+static const radio_view_t *sm_view;	// lora_setup: the radio core's
+static bool red_led, green_led;
+// LoRa packets: kept for the next key-up, sent inside it (hal_radio_t.tx_lora)
+static struct {
+	char text[RADIO_LORA_MAX + 1];
+	int sent;
+	bool kept, cut, whole, woke, red, green;	// the screen and the LEDs while it was sent
+} lora_hw;
 static bool r_tx(uint32_t hz, radio_bw_t bw, uint8_t p, const subtone_t *t)
 {
 	(void)bw;
@@ -92,6 +101,14 @@ static bool r_tx(uint32_t hz, radio_bw_t bw, uint8_t p, const subtone_t *t)
 	hw.tx_hz = hz;
 	hw.tx_power = p;
 	hw.keyed = true;
+	if (lora_hw.kept) {
+		lora_hw.kept = false;
+		lora_hw.woke = radio_view_wakes(sm_view);
+		lora_hw.red = red_led;
+		lora_hw.green = green_led;
+		lora_hw.whole = !lora_hw.cut;
+		lora_hw.sent += lora_hw.whole;
+	}
 	return true;
 }
 static void r_tx_off(void)
@@ -123,12 +140,23 @@ static bool r_tone(uint16_t hz)
 	hw.tone_hz = hz;
 	return true;
 }
+static bool r_tx_lora(const uint8_t *p, uint8_t len)
+{
+	bool was = lora_hw.whole;
+	lora_hw.kept = lora_hw.whole = false;
+	if (len == 0u) {
+		return was;
+	}
+	memcpy(lora_hw.text, p, len);
+	lora_hw.text[len] = '\0';
+	return lora_hw.kept = true;
+}
 static hal_radio_t fake_radio = {	// not const: test_mute gives it speaker_mute
 	.init = r_init, .set_mode = r_set_mode, .rx = r_rx, .tx = r_tx, .tx_off = r_tx_off, .status = r_status,
-	.audio = r_audio, .tx_tone = r_tone,
+	.audio = r_audio, .tx_tone = r_tone, .tx_lora = r_tx_lora,
 };
 
-static void p_led(uint8_t which, bool on) { (void)which; (void)on; }
+static void p_led(uint8_t which, bool on) { *(which == LED_RED ? &red_led : &green_led) = on; }
 static uint16_t p_battery_mv(void) { return 7600; }
 static uint8_t p_battery_pct(void) { return 80; }
 static uint8_t p_mic(void) { return 0; }
@@ -2531,6 +2559,104 @@ static void test_lora_messages(void)
 }
 #endif
 
+#if CONFIG_LORA_TX
+char font_fold(char c) { return c; }	// core/ui/font.c, for the beacon's comment
+
+static void lora_setup(uint8_t flags)
+{
+	lora_beacon_cfg_t c = { .when = 1, .power = 1, .flags = flags, .comment = "Test" };	// every 2 minutes
+
+	reset();
+	chan.rx_hz = chan.tx_hz = APRS_HZ;	// the frequency whose noise reading a test sets
+	zone.count = 2;
+	zone.channels[1] = 2;
+	radio_sm_init(&sm, now);
+	aprs_set_test_call("N0TST");
+	configure(0, false);
+	memset(&lora_hw, 0, sizeof lora_hw);
+	c.flags = 0;
+	lora_beacon_use(&c);
+	sm_view = &sm.view;
+	lora_beacon_open(now);		// a new plan: none was going on
+	c.flags = flags;
+	lora_beacon_use(&c);
+	fixed_position(415000000, 15000000);
+}
+
+// The LoRa beacon with its tool closed: when due, from a quiet radio only, and back to where it was
+static void test_lora_background(void)
+{
+	lora_setup(0);
+	run(300u * 1000u);
+	CHECK(lora_hw.sent == 0);		// off unless asked for
+
+	lora_setup(LORA_BEACON_BACKGROUND);
+	run(110u * 1000u);
+	CHECK(lora_hw.sent == 0);
+	run(15u * 1000u);
+	CHECK(lora_hw.sent == 1 && hw.tx_hz == LORA_BEACON_HZ && hw.tx_power == 1);
+	CHECK(lora_hw.red && lora_hw.green && !red_led && !green_led && !lora_hw.woke);	// the LEDs alone: a dark screen stays dark
+	CHECK(strncmp(lora_hw.text, "<\xff\x01N0TST", 8) == 0 && strstr(lora_hw.text, ">" APRS_TOCALL ",WIDE1-1:=") != NULL &&
+	      strstr(lora_hw.text, "Test") != NULL);
+	CHECK(!hw.keyed && hw.rx_hz == APRS_HZ && sm.view.state == RS_IDLE && !sm.view.aprs_tx);
+
+	// due during a reception: after it and 5 s of quiet, once
+	hw.noise_on_aprs = 10;
+	run(400u * 1000u);
+	CHECK(sm.view.state == RS_RX && lora_hw.sent == 1);
+	hw.noise_on_aprs = 120;
+	run(4000);
+	CHECK(sm.view.state == RS_IDLE && lora_hw.sent == 1);
+	hw.noise_on_aprs = 10;			// the reply
+	run(2000);
+	hw.noise_on_aprs = 120;
+	run(4000);
+	CHECK(lora_hw.sent == 1);
+	run(3000);
+	CHECK(lora_hw.sent == 2);
+	run(60u * 1000u);
+	CHECK(lora_hw.sent == 2);
+
+	// PTT held over the time it is due, then PTT cutting it: sent again soon, not an interval later
+	req(RREQ_PTT, 1);
+	run(50u * 1000u);
+	req(RREQ_PTT, 0);
+	lora_hw.cut = true;
+	run(20u * 1000u);
+	int calls = hw.tx_calls;
+	run(12u * 1000u);
+	CHECK(lora_hw.sent == 2 && hw.tx_calls > calls && hw.tx_calls <= calls + 3);
+	lora_hw.cut = false;
+	run(7000);
+	CHECK(lora_hw.sent == 3 && hw.rx_hz == APRS_HZ);
+
+	// a transmit block: not sent, and not tried over and over
+	CHECK(tx_limit_set(true, NULL, 0));
+	calls = hw.tx_calls;
+	run(260u * 1000u);
+	CHECK(lora_hw.sent == 3 && hw.tx_calls == calls);
+	CHECK(tx_limit_set(false, NULL, 0));
+
+	// a scan goes on after it
+	lora_setup(LORA_BEACON_BACKGROUND);
+	req(RREQ_SCAN, RSCAN_ZONE);
+	CHECK(sm.scan.kind == SCAN_ZONE);
+	run(130u * 1000u);
+	CHECK(lora_hw.sent == 1 && sm.scan.kind == SCAN_ZONE);
+	uint32_t steps = sm.scan.steps;
+	run(3000);
+	CHECK(sm.scan.steps > steps && (hw.rx_hz == APRS_HZ || hw.rx_hz == CH2_HZ));
+	req(RREQ_SCAN, RSCAN_STOP);
+
+	// no position: nothing on air
+	lora_setup(LORA_BEACON_BACKGROUND);
+	fixed_position(0, 0);
+	run(300u * 1000u);
+	CHECK(lora_hw.sent == 0);
+	lora_beacon_reload();			// and the next test without it
+}
+#endif
+
 int main(void)
 {
 	test_defaults();
@@ -2564,6 +2690,9 @@ int main(void)
 #if CONFIG_APRS_RX
 	test_message_rejection();
 	test_msg_poll();
+#endif
+#if CONFIG_LORA_TX
+	test_lora_background();
 #endif
 	test_dmr_position();
 	test_gps_setting();

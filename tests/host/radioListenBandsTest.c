@@ -45,6 +45,9 @@ static struct {
 	uint8_t st_rssi[3];
 	uint8_t empty;		// what an empty frequency reads, 0 to 2 more by the frequency
 	bool shy;		// the receiver never says a station itself
+	bool pilot, sync;	// a shy station's stereo pilot, its RDS
+	bool flicker;		// noise: a pilot and a station every third reading
+	unsigned reads;
 	bool us50;
 	int rds;		// groups read: one name over and over
 } bc;
@@ -80,12 +83,17 @@ static bool b_status(bcast_status_t *st)
 	for (int i = 0; i < 3; i++) {
 		uint32_t off = bc.khz > bc.st_khz[i] ? bc.khz - bc.st_khz[i] : bc.st_khz[i] - bc.khz;
 		if (bc.st_khz[i] != 0 && off <= 100) {
-			st->station = st->stereo = !bc.shy;
+			st->station = !bc.shy;
+			st->stereo = !bc.shy || bc.pilot;
+			st->rds = bc.sync;
 			uint8_t level = (uint8_t)(bc.st_rssi[i] - off / 10u);
 			if (level > st->rssi) {		// never below the noise
 				st->rssi = level;
 			}
 		}
+	}
+	if (bc.flicker && ++bc.reads % 3u == 0) {
+		st->station = st->stereo = true;
 	}
 	return true;
 }
@@ -762,6 +770,10 @@ static void test_fmr(void)
 	CHECK(!f.seeking && bc.khz == 101300);
 	// Weak stations in a noisy place: 28 over an empty band of 22 to 24, and one the receiver doesn't call a station
 	bc.empty = 22;
+	req(RREQ_FMR_SEEK, 1);				// the weak one, in the noise by its level: its pilot stays
+	run(60000);
+	CHECK(bc.khz == 104000);
+	bc.st_khz[2] = 0;
 	bc.st_khz[0] = 98000; bc.st_rssi[0] = 28;
 	req(RREQ_FMR_SEEK, 1);
 	run(60000);
@@ -770,7 +782,26 @@ static void test_fmr(void)
 	req(RREQ_FMR_SEEK, 1);
 	run(60000);
 	CHECK(bc.khz == 98000);				// none: once round
+	bc.pilot = true;				// ... until its stereo pilot, or its RDS, stays
+	req(RREQ_FMR, 95000000);
+	req(RREQ_FMR_SEEK, 1);
+	run(60000);
+	CHECK(bc.khz == 98000);
+	bc.pilot = false;
+	bc.sync = true;
+	req(RREQ_FMR, 95000000);
+	req(RREQ_FMR_SEEK, -1);
+	run(60000);
+	CHECK(bc.khz == 98000);
+	bc.sync = false;
+	bc.flicker = true;				// a pilot that comes and goes is noise
+	req(RREQ_FMR, 95000000);
+	req(RREQ_FMR_SEEK, 1);
+	run(90000);
+	CHECK(bc.khz == 95000);
+	bc.flicker = false;
 	bc.st_khz[0] = 95000; bc.st_rssi[0] = 34;
+	req(RREQ_FMR, 98000000);
 	req(RREQ_FMR_SEEK, 1);
 	run(60000);
 	CHECK(bc.khz == 95000);

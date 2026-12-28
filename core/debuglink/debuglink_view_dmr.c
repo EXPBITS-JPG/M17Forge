@@ -143,6 +143,7 @@ void debuglink_view_dmr(uint8_t part, const radio_view_t *v, dl_text_t *t)
 		break;
 	case 1:
 		call(t, "call", &d->call);
+		dl_text_kv_str(t, "call.src_info", d->src_info);
 		dl_text(t, "call.late_entry=%u\n", d->late_entry);
 		dl_text(t, "call.alias_complete=%u\n", cv->caller.alias_complete);
 		dl_text(t, "call.fid=%u\ncall.svc=%u\ncall.pi_alg=%u\ncall.pi_key=%u\n", cv->caller.fid, cv->caller.svc,

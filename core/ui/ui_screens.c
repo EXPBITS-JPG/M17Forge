@@ -2368,14 +2368,64 @@ static int call_line(const font_t *f, int y, const char *text, color_t c)
 static int card_signal(int y, int dbm, bool bcast);
 static int card_time_left(const radio_view_t *v, int y);
 
-// Receiving and Transmitting as cards: who, large; a card with where to and the ID; the signal or our time left; chips
+// Who is calling, for the card look: the call sign large, the name below it, then what is left (the place) for the small
+// row, returned ("" if nothing). The text is the ID database's whole one, a contact's name with the database's below, or,
+// for an ID neither knows, the talker alias. Only a caller none of them names shows as an ID (*id_shown). one_row: the
+// small row is taken, so the name's line keeps all it can
+static const char *__attribute__((noinline)) card_caller(int *y, const radio_dmr_view_t *d, bool alias, bool one_row,
+	color_t c, bool *id_shown)
+{
+	const ui_layout_t *L = &ui_layout;
+	static char text[DMR_IDDB_TEXT_MAX + 1];	// static: the ui task's stack is tight
+	const char *name = d->call.src_name, *rest = "";
+	const size_t n = strlen(name);
+	sbuf_t b;
+
+	alias = alias && d->alias[0] != '\0';
+	*id_shown = false;
+	sb_init(&b, text, sizeof text);
+	if (d->src_info[0] != '\0' && strncmp(d->src_info, name, n) == 0) {
+		sb_str(&b, d->src_info);
+	} else if (n != 0) {
+		sb_str(&b, name);
+		rest = d->src_info;
+	} else if (alias) {
+		sb_str(&b, d->alias);
+		alias = false;
+	} else {
+		sb_caller(&b, &d->call);
+		*id_shown = true;
+	}
+	char *sp = strchr(text, ' ');
+	if (sp != NULL && !one_row && gfx_text_width(L->medium, sp + 1) > gfx_width() - 4) {
+		// Too long for the name's line: break it at the last word that fits, the rest goes to the small row
+		char *cut = NULL;
+		for (char *p = sp + 1; (p = strchr(p, ' ')) != NULL; p++) {
+			*p = '\0';
+			bool fits = gfx_text_width(L->medium, sp + 1) <= gfx_width() - 4;
+			*p = ' ';
+			if (!fits)
+				break;
+			cut = p;
+		}
+		if (cut != NULL && rest[0] == '\0') {
+			*cut = '\0';
+			rest = cut + 1;
+		}
+	}
+	*y = card_name(*y, text, c);
+	return rest[0] != '\0' ? rest : alias ? d->alias : "";
+}
+
+// Receiving and Transmitting as cards: who, large; a card with where to; the signal or our time left; chips
 static void __attribute__((noinline)) card_dmr_call(const radio_view_t *v, const ui_state_t *s)
 {
 	const ui_layout_t *L = &ui_layout;
 	const radio_dmr_view_t *d = &v->dmr;
 	const bool tx = v->state == RS_TX;
 	static char buf[64];		// static: the ui task's stack is tight
-	const char *why = NULL;
+	const char *why = NULL, *place = "", *tg_name = NULL;
+	bool id_shown = true;		// the ID is on the screen already, or it is ours
 	sbuf_t b;
 	color_t c = ui_col.fg;
 
@@ -2391,15 +2441,14 @@ static void __attribute__((noinline)) card_dmr_call(const radio_view_t *v, const
 		card_text(gfx_text_width(L->large, buf) <= gfx_width() ? L->large : L->medium, y + L->medium->h / 2, buf, c);
 		y += L->large->h + L->medium->h;
 	} else {
-		sb_caller(&b, &d->call);
 		if (d->call.emergency)
 			c = ui_col.warn;
 		else if (d->state != RDMR_RX)
 			c = ui_col.dim;
-		y = card_name(y, buf, c);
+		place = card_caller(&y, d, s->alias_show, d->call.emergency || d->call.gps_valid, c, &id_shown);
 	}
 	y += 2;
-	// One row: the emergency, how far the caller is, or the talker alias
+	// One row: the emergency, how far the caller is, or their place
 	sb_init(&b, buf, sizeof buf);
 	c = ui_col.dim;
 	if (tx) {
@@ -2420,14 +2469,13 @@ static void __attribute__((noinline)) card_dmr_call(const radio_view_t *v, const
 			sb_chr(&b, ' ');
 			sb_degrees(&b, d->call.gps_lon);
 		}
-	} else if (d->alias[0] != '\0' && s->alias_show) {
-		sb_chr(&b, '"');
-		sb_str(&b, d->alias);
-		sb_chr(&b, '"');
+	} else {
+		sb_str(&b, place);
 	}
 	y = card_text(gfx_text_width(L->small, buf) <= gfx_width() ? L->small : L->tiny, y, buf, c) + 10;
 
-	// The card: where the call goes, or why it isn't heard; the ID below
+	// The card: where the call goes, a talkgroup's number always whole; below, why it isn't heard, else the talkgroup's
+	// name when it has no room beside the number, else the ID
 	card_box(0, y, gfx_width(), L->medium->h + L->tiny->h + 14, card_bg());
 	sb_init(&b, buf, sizeof buf);
 	c = ui_col.fg;
@@ -2437,7 +2485,16 @@ static void __attribute__((noinline)) card_dmr_call(const radio_view_t *v, const
 		why = d->state == RDMR_RX_OTHER ? (d->call.encrypted ? TR(CALL_WHY_ENCRYPTED, "Encrypted: not played") :
 			TR(CALL_WHY_OTHER_TG, "Other TG: not played")) : !d->codec ?
 				TR(WHY_NO_CODEC, "No codec: voice off") : NULL;
-		sb_call_dst(&b, &d->call);
+		if (d->call.group) {
+			sb_target(&b, d->call.dst, false, d->call.dst_name);
+			if (gfx_text_width(L->medium, buf) > gfx_width() - 4) {
+				sb_init(&b, buf, sizeof buf);
+				sb_target(&b, d->call.dst, false, "");
+				tg_name = d->call.dst_name;
+			}
+		} else {
+			sb_call_dst(&b, &d->call);
+		}
 	}
 	y = card_text(L->medium, y + 5, buf, c) + 3;
 	sb_init(&b, buf, sizeof buf);
@@ -2445,9 +2502,12 @@ static void __attribute__((noinline)) card_dmr_call(const radio_view_t *v, const
 	if (why != NULL) {
 		sb_str(&b, why);
 		c = ui_col.warn;
-	} else if (!tx && d->call.src_name[0] != '\0') {
+	} else if (tg_name != NULL) {
+		sb_str(&b, tg_name);
+	} else if (!tx && !id_shown) {
 		sb_str(&b, "ID ");
 		sb_u32(&b, d->call.src, 1);
+		id_shown = true;
 	} else if (tx && d->target_private && d->target_id != 0xFFFFFFu) {
 		sb_str(&b, TR(CALL_BODY_PRIVATE_ID, "Private "));
 		sb_u32(&b, d->target_id, 1);
@@ -2480,6 +2540,12 @@ static void __attribute__((noinline)) card_dmr_call(const radio_view_t *v, const
 	}
 	if (tx)
 		chip(L->small, 0, 0, ui_power_name(v->power, v->ch.tx_hz), ui_col.fg);
+	if (!tx && !id_shown) {		// the last chip: the first to go when they don't all fit
+		sb_init(&b, buf, sizeof buf);
+		sb_str(&b, "ID ");
+		sb_u32(&b, d->call.src, 1);
+		chip(L->small, 0, 0, buf, ui_col.dim);
+	}
 	chips_show(L->hint_y - L->small->h - 10);
 	ui_draw_hint(tx ? (d->state == RDMR_TX_ENDING ? TR(CALL_HINT_FINISHING, "Finishing the call") :
 		TR(CALL_HINT_RELEASE_PTT, "Release PTT to stop")) : d->state == RDMR_RX_OTHER ?
@@ -2757,6 +2823,48 @@ static void air_call_line(const air_call_t *c, const font_t *f, int y)
 }
 #endif
 
+#if CONFIG_HOME_HISTORY || UI_CARDS
+// Entry i of Recent if Home lists it: a call in this mode, heard or ours, by somebody not in an entry before it (heard on
+// another talkgroup: Recent has both, Home says who talked, in the order of a net)
+static const ui_recent_t *home_recent(uint8_t i, uint8_t mode)
+{
+	const ui_recent_t *r = ui_recent_get(i), *q;
+	const bool by_id = mode == RADIO_MODE_DMR || mode == RADIO_MODE_P25 || mode == RADIO_MODE_NXDN;
+
+	if (r->mode != mode)
+		return NULL;
+	for (uint8_t k = 0; k < i; k++) {
+		q = ui_recent_get(k);
+		if (q->mode != mode)
+			continue;
+		if ((q->out && r->out) || (by_id && q->src == r->src) ||
+		    (!by_id && !q->out && !r->out && strcmp(q->name, r->name) == 0))
+			return NULL;
+	}
+	return r;
+}
+
+// Who talked: a call of ours has our name (its entry's is where it went) or our ID, "TX" and how long the over was, as
+// many repeaters and rooms cut one at 3 minutes
+static void sb_recent(sbuf_t *b, const ui_recent_t *r)
+{
+	uint32_t over_ms = 0;
+	const char *name = r->out ? ui_recent_own(&over_ms) : r->name;
+	const bool by_id = r->mode == RADIO_MODE_DMR || r->mode == RADIO_MODE_P25 || r->mode == RADIO_MODE_NXDN;
+
+	if (name[0] != '\0')
+		sb_str(b, name);
+	else if (by_id && r->src != 0)
+		sb_u32(b, r->src, 1);
+	if (r->out)
+		sb_str(b, " TX");
+	if (over_ms != 0) {
+		sb_chr(b, ' ');
+		sb_mmss(b, over_ms / 1000u);
+	}
+}
+#endif
+
 #if CONFIG_HOME_HISTORY
 // Activity on Home, nothing on the air, with Settings > Display > Call history: the last callers in the channel's mode
 // (Recent, ui_nav.h), newest first, a line each with how long ago at the right. False when the usual lines say more:
@@ -2769,16 +2877,16 @@ static bool draw_history(const radio_view_t *v, const ui_state_t *s, int y)
 
 	if (!s->home_history || rows < 2)
 		return false;
-	for (uint8_t i = 0; (r = ui_recent_get(i)) != NULL; i++)
-		n += !r->out && r->mode == v->ch.mode;
+	for (uint8_t i = 0; i < ui_recent_count(); i++)
+		n += home_recent(i, v->ch.mode) != NULL;
 	if (n < (v->ch.mode == RADIO_MODE_DMR ? 2 : 1))
 		return false;
-	for (uint8_t i = 0; (r = ui_recent_get(i)) != NULL && rows > 0; i++) {
+	for (uint8_t i = 0; i < ui_recent_count() && rows > 0; i++) {
 		char who[CODEPLUG_NAME_LEN + 12], age[16], fit[48];
 		sbuf_t b;
 		int room = gfx_width();
 
-		if (r->out || r->mode != v->ch.mode)
+		if ((r = home_recent(i, v->ch.mode)) == NULL)
 			continue;
 		if (r->ms != 0) {	// 0: from before this power on, no age
 			sb_init(&b, age, sizeof age);
@@ -2789,10 +2897,7 @@ static bool draw_history(const radio_view_t *v, const ui_state_t *s, int y)
 			room -= sm->w;
 		}
 		sb_init(&b, who, sizeof who);
-		if (r->name[0] != '\0')
-			sb_str(&b, r->name);
-		else
-			sb_u32(&b, r->src, 1);
+		sb_recent(&b, r);
 		gfx_text_fit(sm, who, room, fit, sizeof fit);
 		gfx_text(sm, 0, y, fit, rows == ui_layout.activity_h / sm->h ? ui_col.fg : ui_col.dim);
 		y += sm->h;
@@ -2971,15 +3076,18 @@ static void sb_s_units(sbuf_t *b, int dbm)
 	}
 }
 
-// A bar the width of the screen in sixteen blocks, and a text at each end of the row below. Returns the y after
+// A bar the width of the screen in sixteen blocks, those from hot on in red, and a text at each end of the row below.
+// Returns the y after
 #define CARD_BLOCKS	16
-static int __attribute__((noinline)) card_bar(int y, int lit, color_t c, const char *left, const char *right)
+#define CARD_HOT	12	// the signal bar's last four: over S9+20
+static int __attribute__((noinline)) card_bar(int y, int lit, int hot, color_t c, const char *left, const char *right)
 {
 	const font_t *f = ui_layout.small;
 	int w = gfx_width(), pitch = (w + 3) / CARD_BLOCKS;
 
 	for (int i = 0; i < CARD_BLOCKS; i++)
-		gfx_fill((w + 3 - pitch * CARD_BLOCKS) / 2 + i * pitch, y, pitch - 3, 16, i < lit ? c : ui_col.line);
+		gfx_fill((w + 3 - pitch * CARD_BLOCKS) / 2 + i * pitch, y, pitch - 3, 16,
+			i >= lit ? ui_col.line : i >= hot ? ui_col.tx : c);
 	y += 18;
 	gfx_text(f, 0, y, left, ui_col.fg);
 	gfx_text(f, w - gfx_text_width(f, right), y, right, ui_col.dim);
@@ -2998,7 +3106,7 @@ static int __attribute__((noinline)) card_signal(int y, int dbm, bool bcast)
 	sb_init(&b, t, sizeof t);
 	sb_i32(&b, dbm);
 	sb_str(&b, " dBm");
-	return card_bar(y, dbm > -120 && on < 1 ? 1 : on, ui_col.rx, s, t);
+	return card_bar(y, dbm > -120 && on < 1 ? 1 : on, bcast ? CARD_BLOCKS : CARD_HOT, ui_col.rx, s, t);
 }
 
 // The time left before the time-out, as a bar that empties; without one, how long isn't limited
@@ -3015,7 +3123,7 @@ static int __attribute__((noinline)) card_time_left(const radio_view_t *v, int y
 	sb_mmss(&b, left);
 	sb_init(&b, r, sizeof r);
 	sb_mmss(&b, v->tot_s);
-	return card_bar(y, (int)((left * CARD_BLOCKS + v->tot_s - 1u) / v->tot_s), ui_col.tx, l, r);
+	return card_bar(y, (int)((left * CARD_BLOCKS + v->tot_s - 1u) / v->tot_s), CARD_BLOCKS, ui_col.tx, l, r);
 }
 
 // The last callers in the channel's mode (Recent), newest first, a card each: call sign, name, how long ago. Returns
@@ -3029,18 +3137,18 @@ static int __attribute__((noinline)) card_history(const radio_view_t *v, const u
 	static char t[24], fit[24];
 	int n = 0;
 
-	for (uint8_t i = 0; (r = ui_recent_get(i)) != NULL && y + h <= y_end; i++) {
+	for (uint8_t i = 0; i < ui_recent_count() && y + h <= y_end; i++) {
 		sbuf_t b;
 		int room = w - 8;
 
-		if (r->out || r->mode != v->ch.mode)
+		if ((r = home_recent(i, v->ch.mode)) == NULL)
 			continue;
 		if (n == 0) {
 			gfx_text(sm, 0, y, TR(TITLE_RECENT, "Recent"), ui_col.dim);
 			y += sm->h + 4;
 		}
 		card_box(0, y, w, h, card_bg());
-		gfx_fill(0, y + 4, 4, h - 8, bar);
+		gfx_fill(0, y + 4, 4, h - 8, r->out ? ui_col.tx : bar);
 		if (r->ms != 0) {	// 0: from before this power on, no age
 			sb_init(&b, t, sizeof t);
 			sb_age(&b, s->now_ms - r->ms);
@@ -3050,10 +3158,7 @@ static int __attribute__((noinline)) card_history(const radio_view_t *v, const u
 			room -= sm->w;
 		}
 		sb_init(&b, t, sizeof t);
-		if (r->name[0] != '\0')
-			sb_str(&b, r->name);
-		else
-			sb_u32(&b, r->src, 1);
+		sb_recent(&b, r);
 		char *sp = strchr(t, ' ');
 		if (sp != NULL)
 			*sp++ = 0;

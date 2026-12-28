@@ -54,6 +54,9 @@ static const struct { const char *name, *script; } gallery[] = {
 	{ "home_usb_ip", "usbnet:on" },
 	{ "home_usb_ip_up", "usbnet:up" },
 	{ "rx_group", "rx:9991234,91,g,Q1ABC_Joe_-_Boston,_MA" },
+	// the caller's place from the ID database, and a caller known only by the alias on a talkgroup with a long number
+	{ "rx_place", "iddb:QD9XYZ_Robert_Springfield_IL rx:9995555,91,g" },
+	{ "rx_other", "tgname:ZONE_3 other:on rx:9991999,8002149,g,QD9ABC" },
 	{ "rx_private", "rx:9995678,0,p" },
 	{ "tx", "pttdown" },
 	{ "tx_aprs", "aprstx" },

@@ -125,6 +125,9 @@ static void cw_cancel(radio_sm_t *sm);
 #else
 #define TOOL_RX			0
 #endif
+#if CONFIG_LORA_TX
+#include "lora/lora_beacon.h"
+#endif
 #include "radio/radio_bands.h"	// the listen bands, never DMR
 #if CONFIG_M17 && CONFIG_CRASH_LOG
 #include "crash/crash.h"	// M17 at start-up (m17_restore_ok)
@@ -1068,6 +1071,11 @@ static void outputs(radio_sm_t *sm)
 		green = false;	// a broadcast station playing isn't a call: the LED stays dark (after dual watch's use above)
 	}
 	led_signals(sm, &red, &green);
+#if CONFIG_LORA_TX
+	if (tx && sm->lora_timed) {
+		green = true;	// both LEDs: the background LoRa beacon, not the user's transmission
+	}
+#endif
 	if (sm->green_out != (int8_t)green) {
 		sm->green_out = (int8_t)green;
 		board.power->led(LED_GREEN, green);
@@ -2679,7 +2687,13 @@ static void dmr_publish(radio_sm_t *sm, uint32_t now_ms)
 #endif
 	if (d->state != RDMR_IDLE) {
 		copy_call(sm, &cv->caller, &d->call, now_ms);
+		if (d->call.src != sm->info_id) {	// one read of the database per caller
+			sm->info_id = d->call.src;
+			if (sm->info_id == 0 || !dmr_iddb_lookup(sm->info_id, d->src_info, sizeof(d->src_info)))
+				d->src_info[0] = '\0';
+		}
 		d->late_entry = cv->caller.late_entry;
+		d->echo = cv->rx_echo;
 #if CONFIG_DMR_TALKER_ALIAS
 		memcpy(d->alias, cv->caller.alias, sizeof(d->alias));
 		d->alias[RADIO_ALIAS_MAX] = '\0';
@@ -6368,7 +6382,7 @@ void radio_sm_shown_view(const radio_sm_t *sm, radio_view_t *v) { (void)sm; (voi
 
 #if CONFIG_APRS_AFSK || (CONFIG_OOK && CONFIG_CLOCK) || CONFIG_LORA_TX
 // Nothing under way that a transmission of the radio's own would cut or miss
-static bool at_rest(const radio_sm_t *sm)
+static bool at_rest_but_scan(const radio_sm_t *sm)
 {
 	if (sm->ptt || sm->hotspot || (sm->view.state != RS_IDLE && !(sm->view.state == RS_RX && bcast_listening(sm))) ||
 	    sm->view.monitor || sm->power_off_req || sm->set.tx_inhibit || sm->batt.level == BATT_CRITICAL) {
@@ -6385,9 +6399,6 @@ static bool at_rest(const radio_sm_t *sm)
 	}
 #endif
 #if CONFIG_SCAN
-	if (scan_on(&sm->scan) && !dual_running(sm)) {
-		return false;
-	}
 #if CONFIG_DUAL_WATCH
 	if (dual_peeking(sm)) {
 		return false;
@@ -6437,6 +6448,16 @@ static bool at_rest(const radio_sm_t *sm)
 	}
 #endif
 	return true;
+}
+
+static bool at_rest(const radio_sm_t *sm)
+{
+#if CONFIG_SCAN
+	if (scan_on(&sm->scan) && !dual_running(sm)) {
+		return false;
+	}
+#endif
+	return at_rest_but_scan(sm);
 }
 #endif
 
@@ -6804,48 +6825,140 @@ static void ook_request(radio_sm_t *sm, const radio_req_t *req)
 }
 #endif
 
-#if CONFIG_LORA_TX && CONFIG_APPS
-
-// An app's LoRa packet (hal_radio_t.tx_lora), from a radio at rest only. The board sends it inside tx(), so this
-// returns with it on the air and gone. The caller's receiver starts again by itself on the frequency it asks for
-static void lora_send(radio_sm_t *sm, uint8_t id, uint8_t power, uint32_t now_ms)
+#if CONFIG_LORA_TX
+// One LoRa packet (hal_radio_t.tx_lora) from a radio at rest. The board sends it inside tx(), so this returns with it on
+// the air and gone, and the receiver back where it was. timed: not the user's, the screen stays as it is (tx_auto)
+static uint8_t lora_key(radio_sm_t *sm, uint32_t hz, uint8_t power, bool timed, uint32_t now_ms)
 {
 	static const subtone_t none = { TONE_NONE, 0 };
-	uint32_t hz = sm->lora_hz;
 
-	if (id == sm->view.lora_sent)
-		return;
-	sm->view.lora_sent = id;
-	sm->view.lora_ok = false;
-	changed(sm);
-	if (board.radio->tx_lora == NULL || !at_rest(sm) || !tx_limit_allows(hz) || !board_in_band(hz, true) ||
-	    power >= board.power_count) {
-		return;
+	if (sm->batt.level == BATT_CRITICAL) {
+		return RADIO_LORA_BATTERY;
+	}
+	if (sm->set.tx_inhibit || !tx_limit_allows(hz)) {
+		return RADIO_LORA_BLOCKED;
+	}
+	if (sm->view.monitor) {
+		return RADIO_LORA_MONITOR;
+	}
+	if (!at_rest_but_scan(sm)) {
+		return RADIO_LORA_BUSY;
+	}
+	if (board.radio->tx_lora == NULL || !board_in_band(hz, true) || power >= board.power_count) {
+		return RADIO_LORA_FAILED;
 	}
 	end_reception(sm, now_ms);
 #if CONFIG_APPS
 	radio_app_release();		// its samples stop with the receiver
 #endif
+#if CONFIG_SCAN && CONFIG_DUAL_WATCH
+	if (dual_running(sm)) {
+		rx2_release(sm);
+	}
+#endif
 	if (sm->board_mode != RADIO_MODE_FM) {
-		dmr_end(sm);
+		dmr_end(sm);		// DMR's call stack or the air engine lets go of the modem first
 		sm->board_mode = RADIO_MODE_FM;
 		board.radio->set_mode(RADIO_MODE_FM);
 	}
-	if (!board.radio->tx_lora(sm->lora_p, sm->lora_len)) {
-		tune(sm, now_ms);
-		return;
+	uint8_t why = RADIO_LORA_FAILED;
+	if (board.radio->tx_lora(sm->lora_p, sm->lora_len)) {
+		sm->view.state = RS_TX;
+		sm->view.aprs_tx = true;
+		sm->view.tx_auto = sm->lora_timed = timed;
+		outputs(sm);
+		changed(sm);
+		bool keyed = key_tx(sm, hz, RADIO_BW_12K5, power, &none);
+		bool whole = board.radio->tx_lora(NULL, 0);	// refused: not for the next key-up
+		board.radio->tx_off();
+		why = !keyed ? RADIO_LORA_FAILED : whole ? RADIO_LORA_SENT : RADIO_LORA_CUT;
+		sm->tx_end_ms = now_ms;		// the poll's own time: it went on without us
+		sm->view.last_tx_ms = now_ms != 0u ? now_ms : 1u;
+		sm->view.aprs_tx = sm->view.tx_auto = sm->lora_timed = false;
+		sm->view.state = RS_IDLE;
 	}
-	sm->view.state = RS_TX;
-	outputs(sm);
-	bool keyed = key_tx(sm, hz, RADIO_BW_12K5, power, &none);
-	sm->view.lora_ok = board.radio->tx_lora(NULL, 0) && keyed;	// refused: not for the next key-up
-	board.radio->tx_off();
-	sm->tx_end_ms = now_ms;		// the poll's own time: it went on without us
-	sm->view.last_tx_ms = now_ms != 0u ? now_ms : 1u;
-	sm->view.state = RS_IDLE;
 	tune(sm, now_ms);
+#if CONFIG_SCAN
+	if (scan_on(&sm->scan)) {
+		scan_tuned(&sm->scan, now_ms);
+		scan_publish(sm);
+#if CONFIG_DUAL_WATCH
+		if (dual_running(sm) && board.rx2 != NULL) {
+			rx2_engage(sm, now_ms);
+		}
+#endif
+	}
+#endif
 	outputs(sm);
 	changed(sm);
+	return why;
+}
+
+#if CONFIG_APPS
+// The open app's packet. Its receiver starts again by itself on the frequency it asks for
+static void lora_send(radio_sm_t *sm, uint8_t id, uint8_t power, uint32_t now_ms)
+{
+	if (id == sm->view.lora_sent) {
+		return;
+	}
+	sm->view.lora_why = lora_key(sm, sm->lora_hz, power, false, now_ms);
+	sm->view.lora_sent = id;
+	changed(sm);
+}
+#endif
+
+// The beacon with its tool closed (LORA_BEACON_BACKGROUND): one due waits until the radio has had nothing on for a
+// while, so no call is cut and no reply between two overs is missed. The position is the one of that moment
+#define LORA_QUIET_MS		5000u
+#define LORA_LOOK_MS		1000u
+
+static bool lora_may(const radio_sm_t *sm)
+{
+	if (!at_rest_but_scan(sm) || BENCH_HELD(sm)) {
+		return false;
+	}
+#if CONFIG_POCSAG
+	if (sm->view.pager) {
+		return false;		// a tool that listens: a page isn't repeated
+	}
+#endif
+#if TOOL_RX
+	if (radio_tool_wanted()) {
+		return false;		// so does an app; the LoRa tool sends its own
+	}
+#endif
+#if CONFIG_SCAN
+	// A scan that moves on is at rest, one that stays for a signal or its reply isn't
+	if (scan_on(&sm->scan) && sm->scan.phase != SCAN_PH_LISTEN) {
+		return false;
+	}
+#endif
+	return true;
+}
+
+static void lora_background(radio_sm_t *sm, uint32_t now_ms)
+{
+	const lora_beacon_cfg_t *c = lora_beacon_cfg();
+
+	if (!(c->flags & LORA_BEACON_BACKGROUND) || !lora_may(sm)) {
+		sm->lora_quiet = false;
+		return;
+	}
+	if (!sm->lora_quiet) {
+		sm->lora_quiet = true;
+		sm->lora_quiet_ms = now_ms;
+	}
+	if (now_ms - sm->lora_quiet_ms < LORA_QUIET_MS || now_ms - sm->lora_look_ms < LORA_LOOK_MS) {
+		return;
+	}
+	sm->lora_look_ms = now_ms;
+	if (lora_beacon_next(c, false, sm->lora_p, sizeof sm->lora_p, &sm->lora_len, now_ms) != LORA_BEACON_READY) {
+		return;
+	}
+	sm->lora_quiet = false;
+	if (lora_key(sm, lora_beacon_hz(c), c->power, true, now_ms) == RADIO_LORA_CUT) {
+		lora_beacon_again();
+	}
 }
 #endif
 
@@ -6893,6 +7006,9 @@ static void aprs_poll(radio_sm_t *sm, uint32_t now_ms)
 	if (r.can_rf && aprs_rf_pending()) {
 		aprs_rf_start(sm, now_ms);
 	}
+#endif
+#if CONFIG_LORA_TX
+	lora_background(sm, now_ms);
 #endif
 }
 #endif
@@ -9614,6 +9730,7 @@ static void reload(radio_sm_t *sm, uint32_t now_ms)
 	// would otherwise stay a bare ID on the screens until it fell out of the cache
 	memset(sm->lookups, 0, sizeof(sm->lookups));
 	sm->lookup_next = 0;
+	sm->info_id = 0;
 #endif
 	uint16_t number = sm->have_channels && sm->view.zone_pos < sm->zone.count ? sm->zone.channels[sm->view.zone_pos] : 0;
 	bool vfo = sm->view.vfo;
@@ -10892,6 +11009,9 @@ static void reload_request(radio_sm_t *sm, bool busy, uint32_t now_ms)
 #endif
 #if CONFIG_APRS
 	aprs_reload();
+#endif
+#if CONFIG_LORA_TX
+	lora_beacon_reload();
 #endif
 	if (busy || sm->ptt || ZONE_WRITE_BUSY()) {
 		sm->reload_pending = true;	// after the transmission or the hotspot (radio_sm_poll)

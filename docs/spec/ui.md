@@ -453,8 +453,9 @@ With Settings > Display > Call history on (`UI_SET_HOME_HISTORY`, `net_flags` bi
 of the single-channel Home lists the last callers while nothing is on the air (`draw_history`): a small line each,
 newest first, the name, callsign or ID at the left and how long ago at the right, as many as fit above the hint row.
 
-- The callers come from Recent (`ui_recent_get`): the calls heard, not the ones made, in the channel's mode, on any
-  channel. One kept from before the radio was turned on has no age.
+- The rows come from Recent (`ui_recent_get`): the calls heard and ours, in the order they were made, in the channel's
+  mode, on any channel. Ours has the radio name and "TX" and the length of the over (a red bar in the card look), its age from the end of the over. One kept from before the radio was turned on has no age. A caller heard on two talkgroups has one row here
+  and two entries in Recent.
 - The card look (1.1) always lists them, so its image leaves the setting out (`CONFIG_HOME_HISTORY=n`).
 - The usual lines stay where one row fits, and in DMR until there are two callers, as they also name the talkgroup.
 

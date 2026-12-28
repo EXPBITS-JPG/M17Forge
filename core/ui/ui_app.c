@@ -178,6 +178,12 @@ static void left(uint8_t from)
 #else
 #define ON_BL_TEST()	false
 #endif
+#if CONFIG_FM_RADIO
+#define ON_FMR()	(stack[sp].scr == SCR_FMR)
+#else
+#define ON_FMR()	false
+#define ui_fmr_typing()	false
+#endif
 
 #if CONFIG_TETRA
 static bool tetra_open;
@@ -389,9 +395,16 @@ static uint32_t recent_saved_ms;	// when it was last saved (or the UI started)
 static uint32_t recent_seen_ms;
 #endif
 static bool recent_tx;
+static char own_name[CODEPLUG_NAME_LEN + 1];	// ours for Home's list, read when it changes: drawing reads no flash
 
 uint8_t ui_recent_count(void) { return recent_n; }
 bool ui_recent_unsaved(void) { return recent_dirty; }
+static uint32_t own_tx_start, own_tx_ms;	// our latest over (0: none since power on)
+const char *ui_recent_own(uint32_t *over_ms)
+{
+	*over_ms = own_tx_ms;
+	return own_name;
+}
 const ui_recent_t *ui_recent_get(uint8_t i) { return i < recent_n ? &recent[i] : NULL; }
 
 static bool recent_same(const ui_recent_t *a, const ui_recent_t *b)
@@ -435,6 +448,22 @@ void ui_recent_target(const ui_recent_t *r, ui_target_t *t)
 	t->saved = t->name[0] != 0;
 }
 
+// A name cut to len - 1 characters, at a word when it has more than one: "QD9XYZ Robert", not "QD9XYZ Robert Lo"
+static void name_cut(char *out, size_t len, const char *name)
+{
+	size_t n = strlen(name);
+	if (n >= len) {
+		n = len - 1;
+		size_t k = n;
+		while (k > 0 && name[k] != ' ')
+			k--;
+		if (k > 0)
+			n = k;
+	}
+	memcpy(out, name, n);
+	out[n] = 0;
+}
+
 // Saved form (UI_RECENT_BLOB_LEN bytes): version 1, count, then per entry the mode (bits 0-3) with group, out and
 // to_us (bits 4-6), src and dst (little endian; M17, D-STAR, YSF: dst_call's first 8 bytes there instead) and the
 // name's first 9 bytes. Positions and ages aren't kept
@@ -465,7 +494,9 @@ void ui_recent_pack(uint8_t *p, uint16_t n)
 				e[5 + k] = (uint8_t)(r->dst >> (8 * k));
 			}
 		}
-		memcpy(&e[9], r->name, RECENT_NAME_KEPT);
+		char kept[RECENT_NAME_KEPT + 1];
+		name_cut(kept, sizeof kept, r->name);
+		memcpy(&e[9], kept, strlen(kept));
 	}
 	ui_svc_recent_unlock();
 }
@@ -523,6 +554,41 @@ static void recent_gps(ui_recent_t *r, const radio_dmr_call_t *c)
 	r->gps_range = true;
 	r->gps_dist_m = c->gps_dist_m;
 	r->gps_bearing = c->gps_bearing;
+}
+
+// A DMR call heard, now or at its end. alias: its talker alias so far, the name of a caller that neither the contacts
+// nor the ID database know
+static void recent_dmr(const radio_dmr_call_t *c, const char *alias, uint32_t ms)
+{
+	ui_recent_t r;
+
+	if (c->src == 0)
+		return;
+	memset(&r, 0, sizeof r);
+	r.mode = RADIO_MODE_DMR;
+	r.src = c->src;
+	r.dst = c->dst;
+	r.group = c->group;
+	r.to_us = c->to_us;
+	r.ms = ms;
+	strcpy(r.name, c->src_name);
+	if (recent_n == 0 || !recent_same(&recent[0], &r)) {
+		for (uint8_t i = 0; r.name[0] == 0 && i < recent_n; i++)	// the name an earlier alias gave them
+			if (recent[i].mode == RADIO_MODE_DMR && !recent[i].out && recent[i].src == r.src)
+				strcpy(r.name, recent[i].name);
+		recent_add(&r);
+	}
+	recent[0].ms = ms;
+	recent_gps(&recent[0], c);
+	// Not while the alias is still arriving, less than the name it gave last time
+	if (c->src_name[0] == 0 && alias[0] != 0 && strncmp(recent[0].name, alias, strlen(alias)) != 0) {
+		char name[sizeof r.name];
+		name_cut(name, sizeof name, alias);
+		if (strcmp(name, recent[0].name) != 0) {
+			strcpy(recent[0].name, name);
+			recent_dirty = true;
+		}
+	}
 }
 #endif
 
@@ -582,35 +648,33 @@ static void recent_made(uint8_t mode, uint32_t dst, bool group, const char *to)
 
 static void recent_update(const radio_view_t *v)
 {
-	bool tx = v->state == RS_TX;
+	bool tx = v->state == RS_TX && !v->aprs_tx;	// a beacon is no call
+#if CONFIG_DMR
+	if (v->ch.mode == RADIO_MODE_DMR)	// nor is a message, or a PTT that never got the channel
+		tx = tx && v->dmr.state == RDMR_TX;
+#endif
 	bool tx_start = tx && !recent_tx;
+	if (tx_start) {
+		ui_svc_name_get(UI_NAME_RADIO, own_name);
+		own_tx_start = now;
+	} else if ((tx || recent_tx) && recent_n > 0 && recent[0].out) {
+		recent[0].ms = now != 0 ? now : 1u;	// how long ago counts from the end, as for a call heard
+		own_tx_ms = now - own_tx_start;
+	}
 	recent_tx = tx;
 	uint8_t mode = v->ch.mode;
 	(void)tx_start;
 	(void)mode;
 #if CONFIG_DMR
 	const radio_dmr_view_t *d = &v->dmr;
-	if (d->last_ms != 0 && d->last_ms != recent_seen_ms && d->last.src != 0 && d->last.src != d->own_id) {
-		bool fresh = recent_n == 0 || recent[0].mode != RADIO_MODE_DMR || recent[0].src != d->last.src ||
-			     recent[0].dst != d->last.dst || recent[0].out;
+	if (d->last_ms != 0 && d->last_ms != recent_seen_ms) {	// a call's end, before the next one: the newest stays first
 		recent_seen_ms = d->last_ms;
-		if (fresh) {
-			ui_recent_t r;
-			memset(&r, 0, sizeof r);
-			r.mode = RADIO_MODE_DMR;
-			r.src = d->last.src;
-			r.dst = d->last.dst;
-			r.group = d->last.group;
-			r.to_us = d->last.to_us;
-			r.ms = d->last_ms;
-			strcpy(r.name, d->last.src_name);
-			recent_gps(&r, &d->last);
-			recent_add(&r);
-		} else {
-			recent[0].ms = d->last_ms;
-			recent_gps(&recent[0], &d->last);
-		}
+		recent_dmr(&d->last, "", d->last_ms);
 	}
+	// A call as it comes in, one we don't play too (another talkgroup): the screen shows it, so the list has it. An echo
+	// of our own over is nobody's call; our ID from another radio is a caller like any other
+	if (v->state == RS_RX && d->active && (d->state == RDMR_RX || (d->state == RDMR_RX_OTHER && !d->echo)))
+		recent_dmr(&d->call, ui_st.alias_show ? d->alias : "", now != 0 ? now : 1u);
 	if (tx_start && d->active && d->target_id != 0) {
 		ui_recent_t r;
 		memset(&r, 0, sizeof r);
@@ -2368,10 +2432,12 @@ void ui_app_init(void)
 	recent_n = 0;
 	recent_dirty = false;
 	recent_tx = false;
+	own_tx_ms = 0;
 #if CONFIG_DMR
 	recent_seen_ms = 0;
 #endif
 	recent_saved_ms = 0;
+	ui_svc_name_get(UI_NAME_RADIO, own_name);
 	ui_svc_recent_load();	// the list from before power off (no ages)
 #if CONFIG_TETRA
 	tetra_open = false;
@@ -2787,7 +2853,8 @@ void ui_app_key(const input_event_t *ev)
 	const ui_scr_def_t *d = ui_scr[stack[sp].scr];
 	if (ev->action == ACT_QUICK && ev->gesture == GESTURE_PRESS && stack[sp].scr != SCR_QUICK &&
 			stack[sp].scr != SCR_DIAG && stack[sp].scr != SCR_HOME && !typing &&
-			!ON_BL_TEST()) {	// * steps the rate in the backlight tests
+			!ON_BL_TEST() &&	// * steps the rate in the backlight tests
+			!(ON_FMR() && ui_fmr_typing())) {
 		ui_push(SCR_QUICK, 0);
 		return;
 	}

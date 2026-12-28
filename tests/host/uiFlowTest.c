@@ -12,6 +12,7 @@
 #include <string.h>
 #include "sim/ui_sim.h"
 #include "ui/ui_app.h"
+#include "ui/ui_nav.h"
 #include "ui/ui_screens.h"
 #include "ui/ui_svc.h"
 #include "ui/gfx.h"
@@ -250,6 +251,10 @@ static const flow_t flows[] = {
 	{ "FM radio: dual watch goes on after", "bcast quick 7 " FMR_OPEN " wait:3000", "long:back wait:2000", "dual=1 screen=home sel=A hides=FM_radio",
 	  1, false },
 	{ "FM radio: a frequency typed", "bcast " FMR_OPEN, "9 6 3 ok", "screen=fmradio shows=96.3", 4, false },
+	{ "FM radio: the point comes by itself", "bcast " FMR_OPEN, "1 0 3", "screen=fmradio shows=103.", 3, false },
+	{ "FM radio: * while typing is the point", "bcast " FMR_OPEN, "1 0 3 quick 3", "screen=fmradio shows=103.3 hides=1033", 5, false },
+	{ "FM radio: 103.3 typed", "bcast " FMR_OPEN, "1 0 3 3 7 ok", "screen=fmradio shows=103.3", 6, false },
+	{ "FM radio: 98.1 has three digits", "bcast " FMR_OPEN, "9 8 1", "screen=fmradio shows=98.1", 3, false },
 	{ "FM radio: not a broadcast frequency", "bcast " FMR_OPEN, "1 4 6 ok",
 	  "screen=fmradio toast=Not_an_FM_broadcast_frequency", 4, false },
 	{ "FM radio: Back clears the digits, then leaves", "bcast " FMR_OPEN, "9 back back", "screen=tools", 3, false },
@@ -2958,6 +2963,49 @@ static void home_history_checks(void)
 	if (hs_run(cards, HOME_CALLS " rx:9995678,91,g,Q1XYZ_Jodi_Ruiz"))
 		hs_expect(hs_y("Recent", &h) < 0 && sim_text_drawn("dBm") && hs_y("Jodi", &h1) > hs_y("Q1XYZ", &h), cards,
 			  "cards: a call, its caller on two lines");
+	// Recent: named by the talker alias, a call not played too, our own ID from another radio, a caller once
+	if (hs_run(cards, "other:on rx:2150444,8002149,g,EA3IGD wait:500 call:2150444,91,g other:off wait:2000"))
+		hs_expect(hs_y("EA3IGD", &h) >= 0 && !sim_text_drawn("2150444"), cards, "cards: a call not played, by its alias");
+	if (hs_run(cards, "call:9996543,91,g,Q1OWN wait:2000"))
+		hs_expect(hs_y("Q1OWN", &h) >= 0, cards, "cards: our own ID heard from another radio");
+	if (hs_run(cards, "call:2150444,91,g,EA3IGD_Jordi_Barcelona_CT wait:1000 call:2150444,92,g wait:2000"))
+		hs_expect(hs_y("EA3IGD", &h) >= 0 && hs_y("Jordi", &h) >= 0 && ui_recent_count() == 2 &&
+			  !sim_text_drawn("2150444"), cards, "cards: one row a caller");
+	// The signal bar: green, its last four blocks red (the simulator's -71 dBm lights thirteen)
+	if (hs_run(cards, "rx:9991234,91,g")) {
+		int y = hs_y("S9+20", &h) - 10, green = 0, red = 0;
+		for (int x = 1; x < gfx_width(); x++) {
+			green += gfx_get_pixel(x, y) == ui_col.rx && gfx_get_pixel(x - 1, y) != ui_col.rx;
+			red += gfx_get_pixel(x, y) == ui_col.tx && gfx_get_pixel(x - 1, y) != ui_col.tx;
+		}
+		hs_expect(green == 12 && red == 1, cards, "cards: a strong signal ends in red");
+	}
+	// A net: the latest to talk is always the first row, whoever talked before; the one on the air at once
+	if (hs_run(cards, "call:9990001,91,g,Q1AAA wait:900 call:9990002,91,g,Q1BBB wait:900 call:9990003,91,g,Q1CCC wait:900 "
+			  "call:9990001,91,g,Q1AAA wait:900")) {
+		int a = hs_y("Q1AAA", &h), b = hs_y("Q1BBB", &h), c = hs_y("Q1CCC", &h);
+		hs_expect(a >= 0 && a < c && c < b, cards, "cards: a net in the order they talked");
+	}
+	if (hs_run(cards, "call:9990001,91,g,Q1AAA wait:900 pttdown wait:9000 pttup wait:12000 call:9990002,91,g,Q1BBB "
+			  "wait:12000")) {
+		int a = hs_y("Q1AAA", &h), o = hs_y("TX 0:10", &h), b = hs_y("Q1BBB", &h);
+		hs_expect(b >= 0 && b < o && o < a && ui_recent_get(1)->out, cards, "cards: our own over in its place");
+		hs_expect(ui_st.now_ms - ui_recent_get(1)->ms < 30000u, cards, "cards: our over's age from its end");
+	}
+	if (hs_run(cards, "call:9990001,91,g,Q1AAA wait:900 call:9990002,91,g,Q1BBB wait:900 rx:9990001,91,g,Q1AAA"))
+		hs_expect(ui_recent_get(0)->src == 9990001 && ui_recent_get(1)->src == 9990002 && ui_recent_count() == 2, cards,
+			  "cards: the one talking goes first at once");
+	// The caller by call sign, name and place, the talkgroup's number whole, the ID small
+	if (hs_run(cards, "tgname:ZONE_3 other:on rx:2150444,16776415,g,QD9ABC"))
+		hs_expect(hs_y("QD9ABC", &h) >= 0 && h == ui_layout.large->h && sim_text_drawn("TG 16776415 ZONE 3") &&
+			  sim_text_drawn("ID 2150444"), cards, "cards: the alias names a caller nobody knows");
+	if (hs_run(cards, "tgname:Northern_Area_12 iddb:QD9XYZ_Robert_Longname_Springfield_IL rx:9995555,16776415,g"))
+		hs_expect(hs_y("QD9XYZ", &h) >= 0 && hs_y("Robert Longname", &h) >= 0 && hs_y("Springfield IL", &h) >= 0 &&
+			  hs_y("TG 16776415", &h) >= 0 && hs_y("Northern Area 12", &h) >= 0 && sim_text_drawn("ID 9995555"), cards,
+			  "cards: the place from the ID database, a long talkgroup's name below its number");
+	if (hs_run(cards, "rx:2150444,91,g"))
+		hs_expect(hs_y("2150444", &h) >= 0 && h == ui_layout.large->h && !sim_text_drawn("ID 2150444"), cards,
+			  "cards: only an ID, once");
 	if (hs_run(cards, ""))
 		hs_expect(sim_text_drawn("No calls heard yet") && !sim_text_drawn("IDLE"), cards, "cards: nobody heard yet");
 #endif

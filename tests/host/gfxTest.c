@@ -16,6 +16,8 @@
 #include "ui/ui_nav.h"
 
 // ui_app.c isn't linked here: nobody was heard
+uint8_t ui_recent_count(void) { return 0; }
+const char *ui_recent_own(uint32_t *over_ms) { *over_ms = 0; return ""; }
 const ui_recent_t *ui_recent_get(uint8_t i) { (void)i; return NULL; }
 
 static int fails;

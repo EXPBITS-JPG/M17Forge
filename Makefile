@@ -626,7 +626,8 @@ app_lora_SRC := apps/lora.c core/lora/lora_rx.c
 app_lora_ID := 8
 app_lora_NAME := LoRa
 ifeq ($(CONFIG_LORA_TX),y)
-APPS_KEEP += radio_req_lora radio_lora_answer aprs_lora_rx aprs_lora_take
+APPS_KEEP += radio_req_lora radio_lora_answer aprs_lora_rx aprs_lora_take lora_beacon_load lora_beacon_use lora_beacon_open \
+	     lora_beacon_next lora_beacon_hz lora_beacon_path lora_beacon_minutes lora_beacon_each
 endif
 app_lora_DEFS += -O2
 APPS += beacon406

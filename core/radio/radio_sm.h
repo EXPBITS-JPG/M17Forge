@@ -540,6 +540,7 @@ typedef struct {
 	uint8_t name_count;
 	radio_name_t lookups[RADIO_LOOKUPS];	// cache of codeplug_contact_find / dmr_iddb_lookup answers ("" = none)
 	uint8_t lookup_next;
+	uint32_t info_id;	// whose view.dmr.src_info is, 0 = nobody's
 	// A talk target chosen for now (RREQ_DMR_TARGET / _CONTACT / _CALL_BACK), on channel manual_ch
 	bool manual;
 	uint32_t manual_id;
@@ -672,7 +673,10 @@ typedef struct {
 	uint8_t ook_auto_s;		// sent without PTT, for this long; 0 by PTT
 #endif
 #endif
-#if CONFIG_LORA_TX && CONFIG_APPS
+#if CONFIG_LORA_TX
+	bool lora_timed;		// the background beacon is on the air
+	bool lora_quiet;		// nothing on since lora_quiet_ms: the background beacon waits for some of it
+	uint32_t lora_quiet_ms, lora_look_ms;
 	uint32_t lora_hz;		// RREQ_LORA's packet
 	uint8_t lora_len;
 	uint8_t lora_p[RADIO_LORA_MAX];

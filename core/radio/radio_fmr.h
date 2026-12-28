@@ -14,12 +14,14 @@
 #define FMR_LO_KHZ	87500u		// where the steps and the search wrap (a typed 65-87.5 MHz still plays)
 #define FMR_HI_KHZ	108000u
 #define FMR_STEP_KHZ	100u
-// A station for the search: FMR_SEEK_RSSI at least, and over the empty frequencies around it by FMR_SEEK_RISE where the
-// receiver itself says a station, by FMR_SEEK_CLEAR where it doesn't. The empty level moves with the place and what is
-// near (22 to 37 read), so no fixed level tells a weak station from it
+// A station for the search: FMR_SEEK_RSSI at least, and over the empty frequencies around it by FMR_SEEK_CLEAR. The
+// empty level moves with the place and what is near (22 to 37 read), so no level tells a weak station from it: a point
+// over it by FMR_SEEK_RISE, or by 1 where the receiver sees a station or a stereo pilot, is listened to for up to
+// FMR_CHECK_POLLS polls, and is one if the pilot, the RDS or the receiver's own word stays. Noise shows each now and then
 #define FMR_SEEK_RSSI	24u
 #define FMR_SEEK_RISE	3u
 #define FMR_SEEK_CLEAR	8u
+#define FMR_CHECK_POLLS	20u		// 25 ms each
 
 typedef struct {
 	bool stereo;

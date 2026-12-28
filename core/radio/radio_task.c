@@ -892,9 +892,9 @@ void radio_req_lora(uint32_t hz, const uint8_t *p, uint8_t len, uint8_t power, u
 	post(RREQ_LORA, id | power << 8, 0);
 }
 
-uint8_t radio_lora_answer(bool *ok)
+uint8_t radio_lora_answer(uint8_t *why)
 {
-	*ok = sm.view.lora_ok;
+	*why = sm.view.lora_why;
 	return sm.view.lora_sent;
 }
 #endif

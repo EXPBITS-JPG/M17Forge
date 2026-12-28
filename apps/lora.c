@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (c) 2026 M17Forge contributors
 // Tools > LoRa APRS (docs/spec/lora.md): the stations of the 70 cm LoRa APRS channel. Their list, and with
-// CONFIG_LORA_TX our own position (by a key, at an interval or as we move) and messages, while the app is open. An app
-// only (docs/spec/apps.md)
+// CONFIG_LORA_TX our own position (by a key, at an interval or as we move) and messages; the beacon is core/lora/lora_beacon.c,
+// which goes on with the app closed if told to. An app only (docs/spec/apps.md)
 #pragma GCC optimize("Os")	// the receiver is core/lora
 #include <string.h>
 #include "FreeRTOS.h"
@@ -12,9 +12,9 @@
 #include "hal_time.h"
 #include "apps/apps.h"
 #include "aprs/aprs.h"
-#include "aprs/aprs_beacon.h"
 #include "aprs/aprs_fmt.h"
 #include "codeplug/codeplug_kv.h"
+#include "lora/lora_beacon.h"
 #include "lora/lora_rx.h"
 #include "position/position.h"
 #include "radio/on_stack.h"
@@ -28,8 +28,6 @@
 #include "ui/gfx.h"
 #include "ui/i18n.h"
 
-#define CHANNEL_HZ	433775000u
-#define CHANNEL_UK_HZ	439912500u
 #define UNDER_HZ	2000		// tuned under it: one branch can't tell the two sides of its own frequency
 #define ASK_MS		2000u
 #define KEEP		16u
@@ -64,49 +62,40 @@ static bool detail;
 
 #if CONFIG_LORA_TX
 #define ANSWER_MS	9000u
-#define STANDING_S	900u		// SmartBeaconing: standing still, or with no speed to go by
-#define TURN_S		30u
 enum { B_NONE, B_ASKED, B_SENT, B_FAILED, B_NO_CALL, B_NO_POSITION };
-enum { R_SEND, R_MESSAGES, R_WHEN, R_COMMENT, R_EACH, R_ALTITUDE, R_SYMBOL, R_SSID, R_PATH, R_POWER, R_CHANNEL, ROWS };
-enum { S_NO_ALTITUDE = 1, S_DIRECT = 2, S_UK = 4 };
-
-static const uint8_t minutes[] = { 0, 2, 5, 10, 15, 20, 30 };
-#define FIXED	((uint8_t)sizeof minutes)
-#define WHENS	((uint8_t)(FIXED + 3u))		// then on foot, by bicycle, by car
-static const aprs_beacon_cfg_t moving[3] = {
-#define MOVING(fast, slow, deg, slope)	{ .auto_on = true, .interval_s = STANDING_S, .smart = true, .fast_kmh = (fast), \
-	.slow_kmh = (slow), .fast_s = 60, .slow_s = STANDING_S, .turn_deg = (deg), .turn_slope = (slope), .turn_s = TURN_S, \
-	.min_s = TURN_S }
-	MOVING(15, 2, 25, 60), MOVING(40, 5, 20, 120), MOVING(100, 8, 15, 300),
-};
-static const uint8_t eachs[] = { 1, 2, 5, 10 };
-
-// What is kept (CODEPLUG_KEY_LORA)
-typedef struct {
-	uint8_t when;			// into minutes, or FIXED and up
-	uint8_t power, flags, each;	// flags: S_*; the comment goes in one of eachs[each] beacons
-	char comment[CODEPLUG_NAME_LEN + 1];
-} settings_kept_t;
-
-static settings_kept_t set = { .comment = "M17Forge" }, saved;
+enum { R_SEND, R_MESSAGES, R_WHEN, R_BACKGROUND, R_COMMENT, R_EACH, R_ALTITUDE, R_SYMBOL, R_SSID, R_PATH, R_POWER, R_CHANNEL, ROWS };
+static lora_beacon_cfg_t set, saved;
 static bool page;			// the beacon's is shown, on this row
 static uint8_t row;
+static char fdig[UI_ENTRY_MAX + 1];	// typing a custom frequency on the Frequency row
+static uint8_t flen;
+static bool ftyping;
 static volatile bool send_now, ready;	// ready: the settings are read
 static volatile uint8_t came;		// B_*, the last beacon's
 static uint8_t asked_id;
 static bool asking, asked_beacon;
-static uint32_t ask_ms, looked_ms, count;
+static uint32_t ask_ms, looked_ms;
+static volatile uint8_t refused;	// RADIO_LORA_*, why the last beacon failed
 static volatile uint32_t beacon_ms, sent;
-static aprs_beacon_t plan;
 #endif
 
 static uint32_t channel_hz(void)
 {
 #if CONFIG_LORA_TX
-	return set.flags & S_UK ? CHANNEL_UK_HZ : CHANNEL_HZ;
+	return lora_beacon_hz(&set);
 #else
-	return CHANNEL_HZ;
+	return LORA_BEACON_HZ;
 #endif
+}
+
+// MHz with dec decimals (3: kHz; 4: 10 Hz), e.g. 433.775 or 439.9125
+static void put_mhz(sbuf_t *b, uint32_t hz, uint8_t dec)
+{
+	uint32_t scale = dec == 4u ? 100u : 1000u;
+
+	sb_u32(b, hz / 1000000u, 1);
+	sb_chr(b, '.');
+	sb_u32(b, hz / scale % (dec == 4u ? 10000u : 1000u), dec);
 }
 
 static void barrier(void) { __sync_synchronize(); }
@@ -232,115 +221,62 @@ static void release(void)
 }
 
 #if CONFIG_LORA_TX
-static const char *path(void) { return set.flags & S_DIRECT ? "" : "WIDE1-1"; }
-
-// pkt holds len characters after room for the three in front
-static void ask(uint8_t *pkt, size_t len, uint32_t now)
+// The packet at pkt, len bytes with the three in front
+static void ask(const uint8_t *pkt, uint8_t len, uint32_t now)
 {
-	bool ok;
+	uint8_t why;
 
-	pkt[0] = '<';
-	pkt[1] = 0xFF;
-	pkt[2] = 0x01;
-	asked_id = (uint8_t)(radio_lora_answer(&ok) + 1u);
+	asked_id = (uint8_t)(radio_lora_answer(&why) + 1u);
 	if (asked_id == 0)
 		asked_id = 1;
 	asking = true;
 	ask_ms = now;
-	radio_req_lora(channel_hz(), pkt, (uint8_t)(3u + len), set.power, asked_id);
-}
-
-static uint8_t beacon(uint8_t *pkt, size_t max, const position_fix_t *f, uint32_t now)
-{
-	static aprs_view_t v;
-	static char info[64], say[sizeof set.comment];
-	aprs_cfg_t c;
-	aprs_report_t r = { .compressed = true, .messaging = true, .comment = say };
-	sbuf_t b;
-
-	aprs_get_view(&v);
-	aprs_get_cfg(&c);
-	if (v.call[0] == '\0')
-		return B_NO_CALL;
-	if (f == NULL)
-		return B_NO_POSITION;
-	memset(say, 0, sizeof say);
-	if (count++ % eachs[set.each] == 0)
-		for (unsigned i = 0; i < sizeof say - 1u && set.comment[i]; i++) {
-			say[i] = font_fold(set.comment[i]);
-			if (say[i] < 32 || say[i] > 126)
-				say[i] = '?';
-		}
-	r.pos = (aprs_pos_t){ .lat = f->lat, .lon = f->lon, .alt_m = APRS_ALT_NONE, .course = APRS_COURSE_NONE,
-			      .speed_kn = APRS_SPEED_NONE, .sym_table = c.sym_table, .sym_code = c.sym_code };
-	if (f->speed_kmh != 0xFFFFu && f->course != 0xFFFFu) {
-		r.pos.course = f->course != 0 ? f->course : 360u;
-		r.pos.speed_kn = (uint16_t)(f->speed_kmh * 54u / 100u);
-	}
-	if (!(set.flags & S_NO_ALTITUDE) && f->alt_m != POSITION_ALT_NONE)
-		r.pos.alt_m = f->alt_m;
-	info[aprs_build_position(&r, info, sizeof info - 1u)] = '\0';
-	if (info[0] == '\0')
-		return B_FAILED;
-	sb_init(&b, (char *)pkt + 3, max - 3u);
-	sb_str(&b, v.call);
-	sb_str(&b, ">" APRS_TOCALL);
-	sb_str(&b, set.flags & S_DIRECT ? ":" : ",WIDE1-1:");
-	sb_str(&b, info);
-	ask(pkt, strlen((char *)pkt + 3), now);
-	return B_ASKED;
+	radio_req_lora(channel_hz(), pkt, len, set.power, asked_id);
 }
 
 static void send_service(uint32_t now)
 {
 	static uint8_t pkt[RADIO_LORA_MAX + 1u];
-	static aprs_beacon_cfg_t fixed;
-	aprs_beacon_pos_t at_pos = { .valid = false };
-	const aprs_beacon_cfg_t *cfg = &fixed;
-	position_fix_t f;
-	uint8_t why;
+	uint8_t why, len;
 	size_t n;
-	bool ok, have;
 
 	if (asking) {
-		bool answered = radio_lora_answer(&ok) == asked_id;
+		bool answered = radio_lora_answer(&why) == asked_id;
 
 		if (!answered && now - ask_ms <= ANSWER_MS)
 			return;
 		asking = false;
 		if (asked_beacon) {
-			came = answered && ok ? B_SENT : B_FAILED;
-			sent += answered && ok;
+			refused = answered ? why : RADIO_LORA_FAILED;
+			came = refused == RADIO_LORA_SENT ? B_SENT : B_FAILED;
+			sent += refused == RADIO_LORA_SENT;
 		}
 	}
 	if (!ready || rx.state != 0)		// a packet is coming in: not over it
 		return;
-	n = aprs_lora_take(path(), (char *)pkt + 3, sizeof pkt - 3u);
+	n = aprs_lora_take(lora_beacon_path(&set), (char *)pkt + LORA_BEACON_HEAD, sizeof pkt - LORA_BEACON_HEAD);
 	if (n != 0) {
+		pkt[0] = '<';
+		pkt[1] = 0xFF;
+		pkt[2] = 0x01;
 		asked_beacon = false;
-		ask(pkt, n, now);
+		ask(pkt, (uint8_t)(LORA_BEACON_HEAD + n), now);
 		return;
 	}
 	if (!send_now && now - looked_ms < 1000u)
 		return;
 	looked_ms = now;
-	have = position_fix(&f, now) != POSITION_SRC_NONE;
-	if (have)
-		at_pos = (aprs_beacon_pos_t){ true, f.lat, f.lon, f.speed_kmh, f.course };
-	if (set.when >= FIXED) {
-		cfg = &moving[set.when - FIXED];
-	} else {
-		fixed.auto_on = minutes[set.when] != 0;
-		fixed.interval_s = (uint16_t)(minutes[set.when] * 60u);
-	}
-	why = send_now ? APRS_WHY_MANUAL : aprs_beacon_due(&plan, cfg, &at_pos, now);
-	if (why == APRS_WHY_NONE)
-		return;
+	why = lora_beacon_next(&set, send_now, pkt, sizeof pkt, &len, now);
 	send_now = false;
+	if (why == LORA_BEACON_NOT_DUE)
+		return;
 	asked_beacon = true;
 	beacon_ms = now;
-	aprs_beacon_sent(&plan, why, &at_pos, now);
-	came = beacon(pkt, sizeof pkt, have ? &f : NULL, now);
+	refused = RADIO_LORA_FAILED;
+	came = why == LORA_BEACON_READY ? B_ASKED : why == LORA_BEACON_NO_CALL ? B_NO_CALL :
+	       why == LORA_BEACON_NO_POSITION ? B_NO_POSITION : B_FAILED;
+	if (why == LORA_BEACON_READY)
+		ask(pkt, len, now);
 }
 #endif
 
@@ -447,18 +383,19 @@ static void put_row(sbuf_t *b, uint8_t i, const aprs_cfg_t *c, const aprs_view_t
 		sb_u32(b, v->messages, 1);
 		break;
 	case R_WHEN:
-		if (set.when >= FIXED) {
-			sb_str(b, tr(symbols[set.when - FIXED].name));
-		} else if (minutes[set.when] == 0) {
+		if (set.when >= LORA_BEACON_FIXED) {
+			sb_str(b, tr(symbols[set.when - LORA_BEACON_FIXED].name));
+		} else if (lora_beacon_minutes(set.when) == 0) {
 			sb_str(b, on_off(false));
 		} else {
-			sb_u32(b, minutes[set.when], 1);
+			sb_u32(b, lora_beacon_minutes(set.when), 1);
 			sb_str(b, " min");
 		}
 		break;
+	case R_BACKGROUND: sb_str(b, on_off(set.flags & LORA_BEACON_BACKGROUND)); break;
 	case R_COMMENT: sb_str(b, set.comment); break;
-	case R_EACH: sb_u32(b, eachs[set.each], 1); break;
-	case R_ALTITUDE: sb_str(b, on_off(!(set.flags & S_NO_ALTITUDE))); break;
+	case R_EACH: sb_u32(b, lora_beacon_each(set.each), 1); break;
+	case R_ALTITUDE: sb_str(b, on_off(!(set.flags & LORA_BEACON_NO_ALTITUDE))); break;
 	case R_SYMBOL:
 		k = symbol_at(c);
 		if (k < SYMBOLS) {
@@ -469,17 +406,41 @@ static void put_row(sbuf_t *b, uint8_t i, const aprs_cfg_t *c, const aprs_view_t
 		}
 		break;
 	case R_SSID: sb_u32(b, c->ssid, 1); break;
-	case R_PATH: sb_str(b, set.flags & S_DIRECT ? on_off(false) : path()); break;
+	case R_PATH: sb_str(b, set.flags & LORA_BEACON_DIRECT ? on_off(false) : lora_beacon_path(&set)); break;
 	case R_POWER: sb_str(b, ui_power_name(set.power, channel_hz())); break;
-	case R_CHANNEL: sb_str(b, set.flags & S_UK ? "439.9125" : "433.775"); break;
+	case R_CHANNEL:
+		if (ftyping) {
+			for (uint8_t d = 0; d < flen; d++)
+				sb_chr(b, fdig[d]);
+			sb_chr(b, '_');
+		} else if (set.flags & LORA_BEACON_CUSTOM) {
+			put_mhz(b, channel_hz(), 4);
+		} else {
+			sb_str(b, set.flags & LORA_BEACON_UK ? "439.9125" : "433.775");
+		}
+		break;
 	default: break;
+	}
+}
+
+// Why the last beacon didn't go out
+static const char *refusal(void)
+{
+	switch (refused) {
+	case RADIO_LORA_BLOCKED: return TR(LORA_BODY_BLOCKED, "Transmit is blocked");
+	case RADIO_LORA_MONITOR: return TR(LORA_BODY_MONITOR, "Monitor is on");
+	case RADIO_LORA_BATTERY: return TR(LORA_BODY_BATTERY, "Battery too low");
+	case RADIO_LORA_BUSY: return TR(LORA_BODY_BUSY, "Radio busy");
+	case RADIO_LORA_CUT: return TR(LORA_BODY_CUT, "Stopped by PTT");
+	default: return TR(APRS_TOAST_CANT_SEND_NOW, "Can't send now");
 	}
 }
 
 static void draw_page(const font_t *f, int y, int end)
 {
 	static const tr_id_t names[ROWS] = { TRN(APRS_ROW_SEND_NOW, "Send position now"), TRN(TITLE_MESSAGES, "Messages"),
-		TRN(APRS_LABEL_INTERVAL, "Interval"), TRN(LORA_LABEL_COMMENT, "Comment"),
+		TRN(APRS_LABEL_INTERVAL, "Interval"), TRN(LORA_LABEL_BACKGROUND, "In background"),
+		TRN(LORA_LABEL_COMMENT, "Comment"),
 		TRN(LORA_LABEL_COMMENT_EACH, "Comment every"), TRN(LORA_LABEL_ALTITUDE, "Altitude"),
 		TRN(APRS_LABEL_SYMBOL, "Symbol"), TRX(APRS_LABEL_SSID, "SSID"), TRN(APRS_LABEL_PATH, "Path"),
 		TRN(LABEL_POWER, "Power"), TRN(APRS_LABEL_FREQUENCY, "Frequency") };
@@ -505,14 +466,17 @@ static void draw_page(const font_t *f, int y, int end)
 		gfx_text_fit(f, buf, gfx_width() - w - f->w, fit, sizeof fit);
 		gfx_text(f, gfx_width() - gfx_text_width(f, fit), y, fit, col);
 	}
+	if (came == B_FAILED && !send_now && v.call[0]) {	// the reason needs the whole line
+		gfx_text_fit(f, refusal(), gfx_width(), fit, sizeof fit);
+		gfx_text(f, 0, foot, fit, ui_col.warn);
+		return;
+	}
 	gfx_text(f, 0, foot, v.call[0] ? v.call : TR(APRS_BODY_NO_CALLSIGN, "No callsign"), v.call[0] ? ui_col.dim : ui_col.warn);
 	sb_init(&b, buf, sizeof buf);
 	if (!v.pos_valid || came == B_NO_POSITION) {
 		sb_str(&b, TR(APRS_BODY_NO_POSITION, "No position"));
 	} else if (came == B_ASKED || send_now) {
 		sb_str(&b, TR(SHARE_TOAST_SENDING, "Sending"));
-	} else if (came == B_FAILED) {
-		sb_str(&b, TR(APRS_TOAST_CANT_SEND_NOW, "Can't send now"));
 	} else if (came == B_SENT) {
 		sb_str(&b, "TX ");
 		sb_u32(&b, sent, 1);
@@ -523,7 +487,7 @@ static void draw_page(const font_t *f, int y, int end)
 	if (w < gfx_width()) {
 		gfx_text_fit(f, buf, gfx_width() - w, fit, sizeof fit);
 		gfx_text(f, gfx_width() - gfx_text_width(f, fit), foot, fit,
-			 !v.pos_valid || came == B_FAILED || came == B_NO_POSITION ? ui_col.warn : ui_col.rx);
+			 !v.pos_valid || came == B_NO_POSITION ? ui_col.warn : ui_col.rx);
 	}
 }
 
@@ -531,16 +495,9 @@ static void draw_page(const font_t *f, int y, int end)
 
 static void load(void)
 {
-	settings_kept_t k;
-	uint32_t now = hal_millis();
-
-	aprs_beacon_init(&plan, &moving[0], now);	// opened: the first goes an interval later
-	if (codeplug_kv_get(CODEPLUG_KEY_LORA, &k, sizeof k) == (int)sizeof k && k.when < WHENS && k.each < sizeof eachs) {
-		k.comment[sizeof k.comment - 1u] = '\0';
-		if (k.power >= board.power_count)
-			k.power = 0;
-		set = k;
-	}
+	lora_beacon_load(&set);
+	lora_beacon_use(&set);
+	lora_beacon_open(hal_millis());
 	saved = set;
 	aprs_lora_link(true);		// off again as the tool is left (ui_apptool.c)
 	barrier();
@@ -563,12 +520,37 @@ static void store(void)
 	for (unsigned i = 0; i < 300u && storage_job_busy(); i++)
 		vTaskDelay(pdMS_TO_TICKS(10));
 	saved = set;
+	lora_beacon_use(&set);
 	if (!codeplug_foreign())
 		ok = storage_job_post(store_job, NULL);
 	while (ok && storage_job_busy())
 		vTaskDelay(pdMS_TO_TICKS(10));
 	if (!ok)
 		ui_toast(TR(FMR_TOAST_NOT_SAVED, "Not saved"));
+}
+
+// OK while typing a custom frequency: take it if it parses and sits in 430-440 MHz, else keep typing (a toast says why)
+static void freq_done(void)
+{
+	uint32_t hz;
+
+	if (flen == 0) {
+		if (set.custom_hz >= LORA_BEACON_LO_HZ && set.custom_hz <= LORA_BEACON_HI_HZ)
+			ftyping = false;	// no new digits: keep the one already set
+		else
+			ui_toast(TR(LORA_TOAST_FREQ_RANGE, "Type a frequency, 430-440 MHz"));
+		return;
+	}
+	hz = ui_freq_entry_hz(fdig, flen);
+	if (hz == 0)
+		return;			// not a whole frequency yet; the helper's toast says so
+	if (hz < LORA_BEACON_LO_HZ || hz > LORA_BEACON_HI_HZ) {
+		ui_toast(TR(LORA_TOAST_FREQ_RANGE, "Type a frequency, 430-440 MHz"));
+		return;
+	}
+	set.custom_hz = hz;
+	set.flags |= LORA_BEACON_CUSTOM;
+	ftyping = false;
 }
 
 static void change(void)
@@ -579,13 +561,27 @@ static void change(void)
 	switch (row) {
 	case R_SEND: send_now = true; return;
 	case R_MESSAGES: ui_push(SCR_MESSAGES, 0); return;
-	case R_WHEN: set.when = (uint8_t)((set.when + 1u) % WHENS); return;
+	case R_WHEN: set.when = (uint8_t)((set.when + 1u) % LORA_BEACON_WHENS); return;
+	case R_BACKGROUND: set.flags ^= LORA_BEACON_BACKGROUND; return;
 	case R_COMMENT: ui_menus_name_text(set.comment, sizeof set.comment - 1u, NULL); return;
-	case R_EACH: set.each = (uint8_t)((set.each + 1u) % sizeof eachs); return;
-	case R_ALTITUDE: set.flags ^= S_NO_ALTITUDE; return;
-	case R_PATH: set.flags ^= S_DIRECT; return;
+	case R_EACH: set.each = (uint8_t)((set.each + 1u) % LORA_BEACON_EACHS); return;
+	case R_ALTITUDE: set.flags ^= LORA_BEACON_NO_ALTITUDE; return;
+	case R_PATH: set.flags ^= LORA_BEACON_DIRECT; return;
 	case R_POWER: set.power = (uint8_t)((set.power + 1u) % board.power_count); return;
-	case R_CHANNEL: set.flags ^= S_UK; return;
+	case R_CHANNEL:				// Europe -> UK -> a typed custom frequency
+		if (set.flags & LORA_BEACON_CUSTOM) {
+			flen = 0;		// on the custom row again: retype it
+			fdig[0] = '\0';
+			ftyping = true;
+		} else if (set.flags & LORA_BEACON_UK) {
+			set.flags = (uint8_t)((set.flags & ~LORA_BEACON_UK) | LORA_BEACON_CUSTOM);
+			flen = 0;
+			fdig[0] = '\0';
+			ftyping = true;
+		} else {
+			set.flags |= LORA_BEACON_UK;
+		}
+		return;
 	default: break;
 	}
 	aprs_get_cfg(&c);			// these two are the APRS settings' own
@@ -602,6 +598,24 @@ static void change(void)
 
 static bool key_page(const input_event_t *ev, int dir)
 {
+	if (ftyping) {			// typing a custom frequency takes over the keypad
+		bool press = ev->gesture == GESTURE_PRESS;
+
+		if (ev->action >= ACT_DIGIT_0 && ev->action <= ACT_DIGIT_9) {
+			if (press)
+				(void)ui_freq_entry_digit(fdig, &flen, (char)('0' + (ev->action - ACT_DIGIT_0)));
+		} else if (ev->action == ACT_SELECT && press) {
+			freq_done();
+		} else if (ev->action == ACT_BACK && press) {
+			if (flen > 0)
+				fdig[--flen] = '\0';
+			else {			// nothing typed: leave the custom channel, back to the Europe preset
+				ftyping = false;
+				set.flags &= (uint8_t)~LORA_BEACON_CUSTOM;
+			}
+		}
+		return true;
+	}
 	if (dir != 0) {
 		row = (uint8_t)((row + (dir > 0 ? 1u : ROWS - 1u)) % ROWS);
 		return true;
@@ -653,7 +667,8 @@ static void draw(void)
 	gfx_clear(ui_col.bg);
 	y = ui_draw_top(ui_view(), &ui_st, "LoRa APRS", "") + 1;
 	sb_init(&b, buf, sizeof buf);
-	sb_str(&b, channel_hz() == CHANNEL_HZ ? "433.775 " : "439.912 ");
+	put_mhz(&b, channel_hz(), 3);
+	sb_chr(&b, ' ');
 	if (radio_app_hz() == 0) {
 		sb_str(&b, TR(FMR_BODY_PAUSED, "Paused"));
 	} else {
