@@ -97,7 +97,8 @@ In a table, double-click a cell or type on it to edit it in place. The RX Tone a
 and DCS codes. Typing narrows the list, and the arrow keys and Enter pick a tone. A tone missing from the list, such as
 69.4, is taken as typed, and a short DCS code such as D23 becomes D023N. Click a column heading to sort, and type in the
 filter to narrow the rows. Check rows and choose **Bulk Edit** to set one field on all of them (not on Zones or RX Lists, whose members are
-edited in their own dialog). **Undo** and **Redo**
+edited in their own dialog). Its **Encryption (DMR)** field gives the checked DMR channels one of the AES-256 or ARC4 keys you added under
+**Systems**, or removes it with **None**. **Undo** and **Redo**
 cover every change, including an import.
 
 **ARS server** is the DMR ID of the presence server the radio registers with

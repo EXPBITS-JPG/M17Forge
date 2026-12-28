@@ -12,6 +12,7 @@ import { keyValid } from "../codeplug/kv.js";
 import { parseGroups, TETRA_LIMITS } from "../codeplug/tetra.js";
 import { kindRow, kindName, offeredKinds } from "../codeplug/modes.js";
 import { setKind } from "../codeplug/channelmodes.js";
+import { AES_KIND, keyName, keyRef } from "../codeplug/mode_aes.js";
 import { specField } from "./modefields.js";
 import { combo, comboText } from "./combo.js";
 
@@ -167,7 +168,40 @@ const refLabel = (v, t) => (v == null ? "" : typeof v === "number" ? t("editor.m
 
 // The columns Bulk Edit can set: every editable one but the name and number, which must differ per record. None on a
 // table whose members are edited in its own dialog (zones, RX lists): Bulk Edit isn't offered there
-export const bulkColumns = (table, m, t, opts) => columns(table, m, t, opts).filter((c) => c.readOnly !== true && c.key !== "name" && c.key !== "number");
+export const bulkColumns = (table, m, t, opts) => [
+	...columns(table, m, t, opts).filter((c) => c.readOnly !== true && c.key !== "name" && c.key !== "number"),
+	...(table === "channels" ? encryptionColumn(m, t, opts?.features ?? null) : []),
+];
+
+// DMR channels' AES-256 or ARC4 key, a system and one of its keys in one choice, for Bulk Edit only: the key makes a
+// plain DMR channel one of that kind, None makes it plain DMR again. Values are "<system's index>:<key>". Not there
+// without a key to choose or a channel to clear, or on a radio without the mode
+function encryptionColumn(m, t, features) {
+	const systems = m.systems ?? [];
+	const keys = systems.flatMap((s, i) => (s.type !== AES_KIND ? [] : [...(s.trafficKeys ?? [])].map(keyRef).sort((a, b) => a - b)
+		.map((ref) => [`${i}:${ref}`, `${s.name}: ${keyName(ref)}`])));
+	if (!offeredKinds(m, features).some((k) => k.id === AES_KIND) || (!keys.length && !m.channels.some((c) => c.kind === AES_KIND))) return [];
+	return [{
+		key: "encryption", label: t("editor.col.encryption"), type: "select", options: () => [["", t("editor.none")], ...keys],
+		get: (r) => (r.kind === AES_KIND ? `${systems.indexOf(r.system)}:${r.params?.id}` : r.kind || r.mode !== "dmr" ? null : ""),
+		set: (r, v) => {
+			if (r.kind ? r.kind !== AES_KIND : r.mode !== "dmr") return t("editor.err.encryption_dmr", { name: r.name });
+			if (!v) return void (r.kind && setKind(m, r, 0, "dmr"));
+			const [i, ref] = v.split(":").map(Number);
+			setKind(m, r, AES_KIND);
+			r.system = systems[i];
+			r.params = { ...r.params, id: ref };
+		},
+	}];
+}
+
+// What Bulk Edit's list for a column starts on: the value the rows share, else a first entry (undefined) that changes
+// nothing, so that Apply never sets a value nobody chose
+export function bulkOptions(c, rows, t) {
+	const opts = c.options(rows[0]), v = c.get(rows[0]);
+	const at = rows.every((r) => c.get(r) === v) ? opts.findIndex(([o]) => o === v) : -1;
+	return at < 0 ? { opts: [[undefined, t("editor.bulk_keep")], ...opts], at: 0 } : { opts, at };
+}
 
 export function columns(table, m, t, { features = null } = {}) {
 	const col = (key, label, type, parse, extra = {}) => ({

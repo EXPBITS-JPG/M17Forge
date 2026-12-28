@@ -19,7 +19,7 @@ import { convertIddb, fitIddb, eraseIddb, iddbEnd } from "../codeplug/sources/ou
 import { FakeCpsRadio } from "../codeplug/fakecps.js";
 import { Grid } from "./grid.js";
 import { History } from "./undo.js";
-import { bulkColumns, columns, channelForm, formDialog, membersDialog, groupsDialog, refLabel, parseAreaKey } from "./views.js";
+import { bulkColumns, bulkOptions, columns, channelForm, formDialog, membersDialog, groupsDialog, refLabel, parseAreaKey } from "./views.js";
 import { tetraShown, TETRA_LIMITS } from "../codeplug/tetra.js";
 import { systemsTab, systemsShown, modeSettingsPart } from "./modesview.js";
 import { syncModes, countSecrets, withoutSecrets } from "../codeplug/channelmodes.js";
@@ -79,7 +79,7 @@ function change(label, fn) {
 	S.history.record(S.model, label);
 	const r = fn();
 	if (r === false) {
-		S.history.cancel();
+		S.history.cancel(S.model);
 		return false;
 	}
 	for (const c of S.model.channels) followListen(c);
@@ -352,9 +352,10 @@ function bulkSet(tab, g) {
 	const fill = () => {
 		const c = cols[pickCol.selectedIndex];
 		if (c.type === "select") {
-			const opts = c.options(rows[0]);
+			const { opts, at } = bulkOptions(c, rows, t);
 			input = h("select", {}, ...opts.map(([, label], i) => h("option", { value: String(i) }, label)));
 			input._opts = opts;
+			input.selectedIndex = at;
 		} else if (c.type === "bool") {
 			input = h("select", {}, h("option", { value: "1" }, t("editor.yes")), h("option", { value: "0" }, t("editor.no")));
 		} else input = h("input", { type: "text" });
@@ -365,6 +366,7 @@ function bulkSet(tab, g) {
 	dialog(t("editor.bulk_edit_n", { n: rows.length }), [h("label", {}, t("editor.field"), pickCol), slot, errs], t("editor.apply"), (close) => {
 		const c = cols[pickCol.selectedIndex];
 		const v = c.type === "select" ? input._opts[input.selectedIndex][0] : c.type === "bool" ? input.value === "1" : input.value;
+		if (v === undefined) return close();
 		let err = null;
 		change(t("editor.undo.edit"), () => {
 			for (const r of rows) {

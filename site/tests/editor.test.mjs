@@ -6,9 +6,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { bulkColumns, channelForm, columns, parseAreaKey } from "../static/js/editor/views.js";
+import { bulkColumns, bulkOptions, channelForm, columns, parseAreaKey } from "../static/js/editor/views.js";
 import { empty } from "../static/js/codeplug/model.js";
+import { newSystem } from "../static/js/codeplug/channelmodes.js";
 import { KEYS } from "../static/js/codeplug/kv.js";
+import { History } from "../static/js/editor/undo.js";
 import { Grid } from "../static/js/editor/grid.js";
 import { comboText } from "../static/js/editor/combo.js";
 
@@ -175,6 +177,48 @@ test("Bulk Edit sets no names or numbers, and has nothing to set on zones and RX
 	assert.ok(keys("channels").includes("power"));
 	assert.ok(!keys("channels").includes("name") && !keys("contacts").includes("number"));
 	assert.ok(keys("contacts").includes("type"));
+});
+
+test("Bulk Edit gives DMR channels a system's key, takes it away, and refuses other modes", () => {
+	const m = empty();
+	const col = () => bulkColumns("channels", m, t).find((c) => c.key === "encryption");
+	assert.equal(col(), undefined);		// no key to choose
+	const sys = (name, keys) => Object.assign(newSystem(m, 5, name), { trafficKeys: keys });
+	m.systems.push(sys("One", [{ id: 7, key: "11" }, { id: 7, algorithm: 0x21, key: "22" }]), sys("Two", [{ id: 7, key: "33" }]));
+	const ch = (name, extra) => ({ name, mode: "dmr", kind: 0, rxOnly: false, colorCode: 3, ...extra });
+	const a = ch("A"), b = ch("B", { rxOnly: true }), fm = ch("F", { mode: "fm" });
+	m.channels.push(a, b, fm);
+	const c = col();
+	assert.deepEqual(c.options().map(([v, l]) => [v, l]), [["", "editor.none"], ["0:7", "One: AES-256 7"], ["0:263", "One: ARC4 7"], ["1:7", "Two: AES-256 7"]]);
+	assert.ok(!JSON.stringify(c.options()).includes("33"));		// never the key itself
+	assert.deepEqual([bulkOptions(c, [a, b], t).at, bulkOptions(c, [a, b], t).opts.length], [0, 4]);
+	for (const r of [a, b]) assert.equal(c.set(r, "1:7"), undefined);
+	assert.deepEqual([a.kind, a.system.name, a.params.id, a.tagTx, a.colorCode], [5, "Two", 7, true, 3]);
+	assert.equal(b.tagTx, false);		// a receive-only channel stays so
+	assert.equal(bulkOptions(c, [a, b], t).at, 3);
+	c.set(a, "0:263");
+	assert.deepEqual([c.get(a), a.system.name, a.params.id], ["0:263", "One", 263]);
+	// different values: the list starts on an entry that changes nothing
+	const mixed = bulkOptions(c, [a, b], t);
+	assert.deepEqual([mixed.at, mixed.opts[0][0], mixed.opts.length], [0, undefined, 5]);
+	assert.equal(c.set(fm, "1:7"), "editor.err.encryption_dmr");
+	assert.deepEqual([fm.kind, fm.mode], [0, "fm"]);
+	for (const r of [a, b]) c.set(r, "");
+	assert.deepEqual([a.kind, a.mode, a.rxOnly, b.rxOnly, a.system], [0, "dmr", false, true, null]);
+	// a radio without the mode: not offered
+	assert.equal(bulkColumns("channels", m, t, { features: ["FM", "DMR"] }).find((x) => x.key === "encryption"), undefined);
+});
+
+test("a Bulk Edit refused on one channel leaves the ones before it as they were", () => {
+	const m = empty(), h = new History();
+	m.systems.push(Object.assign(newSystem(m, 5, "One"), { trafficKeys: [{ id: 7, key: "11" }] }));
+	m.channels.push({ name: "A", mode: "dmr", kind: 0, rxOnly: false }, { name: "F", mode: "fm", kind: 0, rxOnly: false });
+	const [a] = m.channels, c = bulkColumns("channels", m, t).find((x) => x.key === "encryption");
+	h.record(m);
+	assert.equal(c.set(a, "0:7"), undefined);
+	assert.ok(c.set(m.channels[1], "0:7"));
+	h.cancel(m);
+	assert.deepEqual([m.channels[0] === a, a.kind, a.rxOnly, "params" in a, h.canUndo], [true, 0, false, false, false]);
 });
 
 test("the table filter and sort take every column's text, numbers too", () => {

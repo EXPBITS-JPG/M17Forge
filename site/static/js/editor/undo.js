@@ -56,9 +56,11 @@ export class History {
 		this.future = [];
 	}
 
-	// Drop the last record() when the change it guarded didn't happen
-	cancel() {
-		this.past.pop();
+	// The change the last record() guarded was refused: drop it, and undo what it had already done (a Bulk Edit
+	// refused on its third row)
+	cancel(m) {
+		const last = this.past.pop();
+		if (last) restore(m, last.s);
 	}
 
 	get canUndo() {

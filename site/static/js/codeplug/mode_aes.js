@@ -9,8 +9,9 @@ export const ARC4_ALG = 0x21, ARC4_KEY_BYTES = 5;
 const ALGORITHMS = [[AES_ALG, "editor.nxdn.aes256"], [ARC4_ALG, "ARC4"]];
 const keyBytes = (alg) => (alg === ARC4_ALG ? ARC4_KEY_BYTES : AES_KEY_BYTES);
 // A key as the channel names it (params.id): its key ID, an ARC4 one's 256 up (each algorithm has its own IDs)
-const keyRef = (k) => (k.algorithm === ARC4_ALG ? 256 : 0) + k.id;
+export const keyRef = (k) => (k.algorithm === ARC4_ALG ? 256 : 0) + k.id;
 const refLabel = (ref) => (ref >= 256 ? `ARC4 ${ref - 256}` : String(ref));
+export const keyName = (ref) => (ref >= 256 ? refLabel(ref) : `AES-256 ${ref}`);
 
 // A fresh key from the browser's CSPRNG: typed keys tend to be weak
 export function randomAesKey(rng = globalThis.crypto, bytes = AES_KEY_BYTES) {
