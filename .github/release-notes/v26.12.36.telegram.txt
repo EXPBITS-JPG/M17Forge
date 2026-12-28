@@ -1,0 +1,5 @@
+TETRA directo (DMO) también en las DM-32 que decían «No en esta radio» (set-up B). Solo recibe. Probado en simulador, no en una radio de ese tipo: contadnos
+LoRa APRS en segundo plano (DM-32): tu posición sale con la herramienta cerrada, en cualquier canal y modo, y espera si hay tráfico. Probado en el aire. También frecuencia a elegir, 430-440 MHz
+Pantalla de llamada DMR: primero indicativo, nombre y lugar. En Inicio, el orden real de la rueda, con tu propia transmisión y su duración
+APRS 1200 en la DM-32: oye señales unos 3 dB más débiles. Balizas de socorro 406 MHz, solo recepción. Gracias a EA7JRS
+Radio FM: la búsqueda comprueba mejor las emisoras débiles y el punto sale solo al teclear. En el editor web, base de ID de tu país, varios o el mundo entero
