@@ -1,0 +1,6 @@
+LoRa APRS en la DM-32UV (Herramientas > LoRa APRS, 433.775): estaciones, tu posición y mensajes con acuse. Probado en el aire a 500 mW con un iGate. Hace falta licencia e indicativo
+Monitor DMR en Herramientas: quién llama a quién, tipo de cifrado, slot, código de color y nivel de la señal. No descifra nada
+Escaneo más rápido: «Tiempo de escaneo» en Ajustes, 75, 100 o 150 ms
+Arreglado: las listas de grupos RX en P25 y NXDN, también con trunking. Antes solo se oía el grupo del contacto TX
+Clave básica propia para cada canal DMR (el editor web aún no la pone), y en el editor, claves en muchos canales a la vez y codeplug con claves protegido por contraseña
+Más arreglos, comprobados en pruebas pero aún no en una radio: grupos TETRA que salían como privadas y el chasquido en banda aérea. Contadnos
