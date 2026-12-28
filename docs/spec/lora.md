@@ -61,7 +61,8 @@ Gateways have received its packets at 500 mW; the higher levels are not measured
 | Altitude | `/A=` in the beacon, when the position has one |
 | Symbol, SSID | The APRS settings' own, changed there too |
 | Path | `WIDE1-1` or none; for messages too |
-| Power, Frequency | The power levels are the board's |
+| Power | The power levels are the board's |
+| Frequency | 433.775 MHz (Europe), 439.9125 MHz (UK), or a typed custom one in 430-440 MHz |
 
   The callsign is the APRS settings'; the position is the GPS's, or the fixed one. It sends only while the app is open,
   the first time an interval after it is opened, and never while a packet is coming in. What isn't the APRS settings'

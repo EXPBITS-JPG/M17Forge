@@ -333,6 +333,11 @@ msgid "Not saved"
 msgstr "Non enregistré"
 
 #: apps/lora.c
+msgctxt "LORA_TOAST_FREQ_RANGE"
+msgid "Type a frequency, 430-440 MHz"
+msgstr "Entrez une fréquence, 430-440 MHz"
+
+#: apps/lora.c
 msgctxt "LORA_HINT_BEACON"
 msgid "OK change"
 msgstr "OK changer"

@@ -68,7 +68,7 @@ static bool detail;
 #define TURN_S		30u
 enum { B_NONE, B_ASKED, B_SENT, B_FAILED, B_NO_CALL, B_NO_POSITION };
 enum { R_SEND, R_MESSAGES, R_WHEN, R_COMMENT, R_EACH, R_ALTITUDE, R_SYMBOL, R_SSID, R_PATH, R_POWER, R_CHANNEL, ROWS };
-enum { S_NO_ALTITUDE = 1, S_DIRECT = 2, S_UK = 4 };
+enum { S_NO_ALTITUDE = 1, S_DIRECT = 2, S_UK = 4, S_CUSTOM = 8 };
 
 static const uint8_t minutes[] = { 0, 2, 5, 10, 15, 20, 30 };
 #define FIXED	((uint8_t)sizeof minutes)
@@ -81,16 +81,24 @@ static const aprs_beacon_cfg_t moving[3] = {
 };
 static const uint8_t eachs[] = { 1, 2, 5, 10 };
 
-// What is kept (CODEPLUG_KEY_LORA)
+// What is kept (CODEPLUG_KEY_LORA). custom_hz was appended later; a shorter stored blob (settings_v0_t) is still read
 typedef struct {
 	uint8_t when;			// into minutes, or FIXED and up
 	uint8_t power, flags, each;	// flags: S_*; the comment goes in one of eachs[each] beacons
 	char comment[CODEPLUG_NAME_LEN + 1];
+	uint32_t custom_hz;		// the channel when flags has S_CUSTOM, 430-440 MHz
 } settings_kept_t;
+typedef struct {			// the layout before custom_hz: when a stored blob is this long, it had no custom freq
+	uint8_t when, power, flags, each;
+	char comment[CODEPLUG_NAME_LEN + 1];
+} settings_v0_t;
 
 static settings_kept_t set = { .comment = "M17Forge" }, saved;
 static bool page;			// the beacon's is shown, on this row
 static uint8_t row;
+static char fdig[UI_ENTRY_MAX + 1];	// typing a custom frequency on the Frequency row
+static uint8_t flen;
+static bool ftyping;
 static volatile bool send_now, ready;	// ready: the settings are read
 static volatile uint8_t came;		// B_*, the last beacon's
 static uint8_t asked_id;
@@ -103,10 +111,22 @@ static aprs_beacon_t plan;
 static uint32_t channel_hz(void)
 {
 #if CONFIG_LORA_TX
+	if (set.flags & S_CUSTOM)
+		return set.custom_hz >= 430000000u && set.custom_hz <= 440000000u ? set.custom_hz : CHANNEL_HZ;
 	return set.flags & S_UK ? CHANNEL_UK_HZ : CHANNEL_HZ;
 #else
 	return CHANNEL_HZ;
 #endif
+}
+
+// MHz with dec decimals (3: kHz; 4: 10 Hz), e.g. 433.775 or 439.9125
+static void put_mhz(sbuf_t *b, uint32_t hz, uint8_t dec)
+{
+	uint32_t scale = dec == 4u ? 100u : 1000u;
+
+	sb_u32(b, hz / 1000000u, 1);
+	sb_chr(b, '.');
+	sb_u32(b, hz / scale % (dec == 4u ? 10000u : 1000u), dec);
 }
 
 static void barrier(void) { __sync_synchronize(); }
@@ -471,7 +491,17 @@ static void put_row(sbuf_t *b, uint8_t i, const aprs_cfg_t *c, const aprs_view_t
 	case R_SSID: sb_u32(b, c->ssid, 1); break;
 	case R_PATH: sb_str(b, set.flags & S_DIRECT ? on_off(false) : path()); break;
 	case R_POWER: sb_str(b, ui_power_name(set.power, channel_hz())); break;
-	case R_CHANNEL: sb_str(b, set.flags & S_UK ? "439.9125" : "433.775"); break;
+	case R_CHANNEL:
+		if (ftyping) {
+			for (uint8_t i = 0; i < flen; i++)
+				sb_chr(b, fdig[i]);
+			sb_chr(b, '_');
+		} else if (set.flags & S_CUSTOM) {
+			put_mhz(b, channel_hz(), 4);
+		} else {
+			sb_str(b, set.flags & S_UK ? "439.9125" : "433.775");
+		}
+		break;
 	default: break;
 	}
 }
@@ -533,9 +563,12 @@ static void load(void)
 {
 	settings_kept_t k;
 	uint32_t now = hal_millis();
+	int n;
 
 	aprs_beacon_init(&plan, &moving[0], now);	// opened: the first goes an interval later
-	if (codeplug_kv_get(CODEPLUG_KEY_LORA, &k, sizeof k) == (int)sizeof k && k.when < WHENS && k.each < sizeof eachs) {
+	memset(&k, 0, sizeof k);			// custom_hz stays 0 when an older, shorter blob is read
+	n = codeplug_kv_get(CODEPLUG_KEY_LORA, &k, sizeof k);
+	if ((n == (int)sizeof k || n == (int)sizeof(settings_v0_t)) && k.when < WHENS && k.each < sizeof eachs) {
 		k.comment[sizeof k.comment - 1u] = '\0';
 		if (k.power >= board.power_count)
 			k.power = 0;
@@ -571,6 +604,30 @@ static void store(void)
 		ui_toast(TR(FMR_TOAST_NOT_SAVED, "Not saved"));
 }
 
+// OK while typing a custom frequency: take it if it parses and sits in 430-440 MHz, else keep typing (a toast says why)
+static void freq_done(void)
+{
+	uint32_t hz;
+
+	if (flen == 0) {
+		if (set.custom_hz >= 430000000u && set.custom_hz <= 440000000u)
+			ftyping = false;	// no new digits: keep the one already set
+		else
+			ui_toast(TR(LORA_TOAST_FREQ_RANGE, "Type a frequency, 430-440 MHz"));
+		return;
+	}
+	hz = ui_freq_entry_hz(fdig, flen);
+	if (hz == 0)
+		return;			// not a whole frequency yet; the helper's toast says so
+	if (hz < 430000000u || hz > 440000000u) {
+		ui_toast(TR(LORA_TOAST_FREQ_RANGE, "Type a frequency, 430-440 MHz"));
+		return;
+	}
+	set.custom_hz = hz;
+	set.flags |= S_CUSTOM;
+	ftyping = false;
+}
+
 static void change(void)
 {
 	aprs_cfg_t c;
@@ -585,7 +642,20 @@ static void change(void)
 	case R_ALTITUDE: set.flags ^= S_NO_ALTITUDE; return;
 	case R_PATH: set.flags ^= S_DIRECT; return;
 	case R_POWER: set.power = (uint8_t)((set.power + 1u) % board.power_count); return;
-	case R_CHANNEL: set.flags ^= S_UK; return;
+	case R_CHANNEL:				// Europe -> UK -> a typed custom frequency
+		if (set.flags & S_CUSTOM) {
+			flen = 0;		// on the custom row again: retype it
+			fdig[0] = '\0';
+			ftyping = true;
+		} else if (set.flags & S_UK) {
+			set.flags = (uint8_t)((set.flags & ~S_UK) | S_CUSTOM);
+			flen = 0;
+			fdig[0] = '\0';
+			ftyping = true;
+		} else {
+			set.flags |= S_UK;
+		}
+		return;
 	default: break;
 	}
 	aprs_get_cfg(&c);			// these two are the APRS settings' own
@@ -602,6 +672,24 @@ static void change(void)
 
 static bool key_page(const input_event_t *ev, int dir)
 {
+	if (ftyping) {			// typing a custom frequency takes over the keypad
+		bool press = ev->gesture == GESTURE_PRESS;
+
+		if (ev->action >= ACT_DIGIT_0 && ev->action <= ACT_DIGIT_9) {
+			if (press)
+				(void)ui_freq_entry_digit(fdig, &flen, (char)('0' + (ev->action - ACT_DIGIT_0)));
+		} else if (ev->action == ACT_SELECT && press) {
+			freq_done();
+		} else if (ev->action == ACT_BACK && press) {
+			if (flen > 0)
+				fdig[--flen] = '\0';
+			else {			// nothing typed: leave the custom channel, back to the Europe preset
+				ftyping = false;
+				set.flags &= (uint8_t)~S_CUSTOM;
+			}
+		}
+		return true;
+	}
 	if (dir != 0) {
 		row = (uint8_t)((row + (dir > 0 ? 1u : ROWS - 1u)) % ROWS);
 		return true;
@@ -653,7 +741,8 @@ static void draw(void)
 	gfx_clear(ui_col.bg);
 	y = ui_draw_top(ui_view(), &ui_st, "LoRa APRS", "") + 1;
 	sb_init(&b, buf, sizeof buf);
-	sb_str(&b, channel_hz() == CHANNEL_HZ ? "433.775 " : "439.912 ");
+	put_mhz(&b, channel_hz(), 3);
+	sb_chr(&b, ' ');
 	if (radio_app_hz() == 0) {
 		sb_str(&b, TR(FMR_BODY_PAUSED, "Paused"));
 	} else {

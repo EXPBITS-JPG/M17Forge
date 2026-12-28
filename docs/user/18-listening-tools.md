@@ -88,7 +88,9 @@ only while the tool is open.
   channel free for others.
 - **Messages** has those received; **#** on one answers it. The line on top follows yours: `1/3` is the first of three
   tries, `OK` means it was received. Leaving the tool gives up one still under way.
-- **Path** `WIDE1-1` lets one gateway or digipeater repeat you. **Frequency** has 439.9125 MHz for the United Kingdom.
+- **Path** `WIDE1-1` lets one gateway or digipeater repeat you. **Frequency** steps through 433.775 MHz (Europe),
+  439.9125 MHz (United Kingdom) and **Custom**: on Custom, type a frequency between 430 and 440 MHz and press **OK**
+  (**Back** with nothing typed returns to 433.775).
 
 The radio has no LoRa chip and sees a part of the signal only, so **it hears less far than a LoRa tracker**; its
 transmissions are normal ones. While it sends, 2 to 5 seconds, it does nothing else. Tested with a LoRa APRS gateway at
