@@ -302,6 +302,12 @@ name. A file can hold only some columns; the others keep their values. Records m
 Values the editor can't take are listed by row and column after the import. A channel's TX timeout rounds up to the
 next 15 s step, as the radio stores it (100 s becomes 105 s).
 
+To give many DMR channels their encryption key at once, add the keys on the **Systems** tab, then on the **Channels** tab
+choose **Save > DMR Channels' Key IDs as CSV**. Each row has a channel's number and name, `Encryption Enabled`,
+`Encryption Algorithm` (`AES-256`, `ARC4` or `Off`), `Key ID` and `System`, the system's name; the file never holds a key.
+Fill it in and open it: only the channels it lists change. `System` can stay empty when a single system has that key. A
+row whose channel, system or key isn't in the codeplug is listed and changes nothing.
+
 A qdmr file replaces the channels, zones, contacts, DTMF contacts, RX group lists, APRS configurations and the Radio
 tab's settings other than the ARS server and IP gateway in one change, so one **Undo** reverses it. The VFOs and the DMR ID database stay as they were.
 Afterwards the editor lists what it changed or left out, such as scan lists, encryption keys and names that were

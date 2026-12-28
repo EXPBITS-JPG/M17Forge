@@ -11,7 +11,9 @@ import { join } from "node:path";
 import { CodeplugImage, CODEPLUG_SPAN } from "../static/js/codeplug/image.js";
 import { decode, encode, empty, newChannel, newContact } from "../static/js/codeplug/model.js";
 import { channelAddr } from "../static/js/codeplug/records.js";
-import { parse, stringify, detect, exportTable, importTable, exportAll, importAll, ORDER } from "../static/js/codeplug/csv.js";
+import { parse, stringify, detect, exportTable, importTable, exportAll, importAll, exportKeys, KEYS_TABLE, ORDER } from "../static/js/codeplug/csv.js";
+import { newSystem } from "../static/js/codeplug/channelmodes.js";
+import { AES_KIND, ARC4_ALG } from "../static/js/codeplug/mode_aes.js";
 
 const DIR = process.env.RFOUNDRY_SITE_FIXTURES || "build/site-tests";
 const sim = () => decode(CodeplugImage.from(new Uint8Array(readFileSync(join(DIR, "codeplug_sim.bin"))).slice(0, CODEPLUG_SPAN)));
@@ -178,4 +180,67 @@ test("a CSV TX timeout rounds up to the 15 s steps the record stores (#924)", ()
 	const img = encode(m);
 	assert.equal(img.bytes[channelAddr(1) + 0x1B], 7);
 	assert.deepEqual(decode(img).channels.map((c) => c.tot), [105, 3825, 15, 0]);
+});
+
+// ---- which key each DMR channel uses
+
+function keyed() {
+	const m = empty();
+	const sys = (name, ...keys) => ({ ...newSystem(m, AES_KIND, name), number: m.systems.length + 1, trafficKeys: keys });
+	const aes = (id) => ({ id, key: "5A".repeat(32) }), arc4 = (id) => ({ id, algorithm: ARC4_ALG, key: "0102030405" });
+	m.systems.push(sys("North", aes(1), arc4(1), aes(7)));
+	m.systems.push(sys("South", aes(1), aes(9)));
+	for (const [i, name] of ["One", "Two", "Three", "Analog"].entries()) {
+		m.channels.push(Object.assign(newChannel(), { number: i + 1, name, mode: name === "Analog" ? "fm" : "dmr", rxHz: 438000000, txHz: 438000000 }));
+	}
+	return m;
+}
+const HEAD = "Number,Name,Encryption Enabled,Encryption Algorithm,Key ID,System\n";
+const keyOf = (c) => (c.kind ? [c.kind, c.system?.name, c.params.id] : [0]);
+
+test("DMR keys: a file gives channels their system and key, and round trips", () => {
+	const m = keyed();
+	const text = HEAD + "1,One,Yes,AES-256,1,South\n2,,,arc4,1,\n,Three,Yes,AES-256,9,\n";
+	assert.equal(detect(text), KEYS_TABLE);
+	const r = importTable(m, text);
+	assert.deepEqual(r.problems, []);
+	assert.deepEqual([r.added, r.updated, r.removed], [0, 3, 0]);
+	assert.deepEqual(m.channels.map(keyOf), [[AES_KIND, "South", 1], [AES_KIND, "North", 257], [AES_KIND, "South", 9], [0]]);
+	assert.ok(m.channels[0].tagTx);
+	const saved = exportKeys(m);
+	assert.ok(!saved.includes("5A5A") && !saved.includes("0102030405") && !saved.includes("Analog"));
+	const other = keyed();
+	assert.deepEqual(importTable(other, saved).problems, []);
+	assert.deepEqual(other.channels.map(keyOf), m.channels.map(keyOf));
+	// the same as set in the form, down to the bytes
+	assert.deepEqual(encode(other).bytes, encode(m).bytes);
+	// Off takes it away, a channel not listed keeps its own; no System: the channel's own first
+	assert.deepEqual(importTable(m, HEAD + "2,Two,No,Off,,\n1,One,,AES-256,1,\n").problems, []);
+	assert.deepEqual(m.channels.map(keyOf), [[AES_KIND, "South", 1], [0], [AES_KIND, "South", 9], [0]]);
+	assert.equal(m.channels[1].mode, "dmr");
+	assert.equal(m.channels[1].rxOnly, false);
+});
+
+test("DMR keys: the file of lyra's editor, without System", () => {
+	const m = keyed();
+	const r = importTable(m, "Number,Name,Encryption Enabled,Encryption Algorithm,Key ID\n1,One,Yes,AES-256,7\n2,Two,,Default,\n3,Three,Yes,BP,2\n");
+	assert.deepEqual(r.problems.map((p) => [p.row, p.column, p.code]), [[4, "Encryption Algorithm", "bad_value"]]);
+	assert.deepEqual(m.channels.map(keyOf), [[AES_KIND, "North", 7], [0], [0], [0]]);
+});
+
+test("DMR keys: a row that can't be used is listed and changes nothing", () => {
+	const m = keyed();
+	const before = encode(m).bytes;
+	const rows = [["9,,,AES-256,1,North", "Number", "unknown_ref"], ["1,Two,,AES-256,7,", "Number", "key_other"], [",,,AES-256,1,North", "Name", "no_name"],
+		["4,,,AES-256,1,North", "Number", "key_not_dmr"], ["1,,,,1,North", "Encryption Algorithm", "bad_value"], ["1,,No,AES-256,1,North", "Encryption Enabled", "key_state"],
+		["1,,,AES-256,,North", "Key ID", "range"], ["1,,,AES-256,256,North", "Key ID", "range"], ["1,,,AES-256,9,North", "System", "key_missing"],
+		["1,,,AES-256,1,West", "System", "unknown_ref"], ["1,,,AES-256,1,", "Key ID", "key_many"], ["1,,,ARC4,9,", "Key ID", "key_missing"]];
+	const r = importTable(m, HEAD + rows.map(([x]) => x).join("\n"));
+	assert.deepEqual(r.problems.map((p) => [p.column, p.code]), rows.map(([, ...x]) => x));
+	assert.equal(r.updated, 0);
+	assert.deepEqual(encode(m).bytes, before);
+	assert.equal(importTable(m, HEAD + "1,,,AES-256,7,\n1,,,Off,,").problems[0].code, "key_twice");
+	assert.equal(m.channels[0].params.id, 7);
+	const strings = JSON.parse(readFileSync(new URL("../i18n/en.json", import.meta.url), "utf8"));
+	for (const [, , code] of [...rows, [0, 0, "key_twice"]]) assert.ok(strings[`editor.csv.err.${code}`], code);
 });

@@ -9,6 +9,8 @@
 import { parseFreq, parseTone, mhz } from "./fields.js";
 import { LIMITS, POWER_NAMES, CALL_TYPES, validDtmf } from "./records.js";
 import { newChannel, newContact, remove, assignNumbers } from "./model.js";
+import { setKind } from "./channelmodes.js";
+import { AES_KIND, keyRef } from "./mode_aes.js";
 
 // --- RFC 4180 ---
 
@@ -379,6 +381,83 @@ export function exportTable(m, table) {
 	return stringify([spec.columns.map((x) => x.header), ...m[table].map((r) => spec.columns.map((x) => x.get(r, m)))]);
 }
 
+// --- DMR channels' keys ---
+
+// Which system and key each DMR channel uses, never a key: lyra XE1POC's DMR privacy CSV with a System column added. It
+// only changes the channels it lists
+export const KEYS_TABLE = "channelKeys", KEYS_FILE = "dmr-keys.csv";
+const KEY_COLUMNS = { number: "Number", name: "Name", on: "Encryption Enabled", algorithm: "Encryption Algorithm", id: "Key ID", system: "System" };
+// Default: the radio-wide setting of the firmware that file comes from, which there is none of here
+const KEY_ALGORITHMS = { off: "Off", aes: "AES-256", arc4: "ARC4" }, KEY_WORDS = { ...KEY_ALGORITHMS, dflt: "Default" };
+const takesKey = (r) => (r.kind ? r.kind === AES_KIND : r.mode === "dmr");
+const keySystems = (m) => (m.systems ?? []).filter((s) => s.type === AES_KIND);
+
+export const hasKeysTable = (m) => m.channels.some(takesKey) && (keySystems(m).length > 0 || m.channels.some((r) => r.kind === AES_KIND));
+
+export function exportKeys(m) {
+	return stringify([Object.values(KEY_COLUMNS), ...m.channels.filter(takesKey).map((r) => {
+		const ref = r.kind === AES_KIND ? r.params?.id ?? null : null;
+		return [r.number, r.name, yesNo(ref !== null), ref === null ? "Off" : ref >= 256 ? "ARC4" : "AES-256", ref === null ? "" : ref & 0xFF,
+			ref !== null && r.system && typeof r.system === "object" ? r.system.name : ""];
+	})]);
+}
+
+// The system a row means: the one named, else the only one with that key, the channel's own first
+function keySystem(m, r, name, ref, params) {
+	const has = (s) => (s.trafficKeys ?? []).some((k) => keyRef(k) === ref);
+	const pool = keySystems(m);
+	if (name) {
+		const s = findRef(name, pool);
+		if (!has(s)) throw new Bad("key_missing", params);
+		return s;
+	}
+	const hits = pool.filter(has);
+	if (!hits.length) throw new Bad("key_missing", params);
+	if (hits.length > 1 && !hits.includes(r.system)) throw new Bad("key_many", params);
+	return hits.includes(r.system) ? r.system : hits[0];
+}
+
+function importKeys(m, text) {
+	const rows = parse(text), head = rows[0].map(norm), problems = [], done = new Set();
+	const known = Object.values(KEY_COLUMNS).map(norm);
+	for (let i = 1; i < rows.length; i++) {
+		if (rows[i].every((v) => !v.trim())) continue;
+		const cell = (key) => (rows[i][head.indexOf(norm(KEY_COLUMNS[key]))] ?? "").trim();
+		let at = "name";
+		try {
+			// a number and a name must be the same channel's: a file from before the channels were renumbered changes none
+			const number = cell("number"), name = cell("name");
+			if (number) at = "number";
+			else if (!name) throw new Bad("no_name");
+			const r = findRef(number ? `#${number}` : name, m.channels);
+			if (number && name && r.name !== name) throw new Bad("key_other", { number, name: r.name });
+			if (!takesKey(r)) throw new Bad("key_not_dmr", { name: r.name });
+			if (done.has(r)) throw new Bad("key_twice", { name: r.name });
+			at = "algorithm";
+			if (!cell("algorithm")) throw new Bad("bad_value", { value: "", allowed: Object.values(KEY_ALGORITHMS).join(", ") });
+			const alg = asWord(KEY_WORDS, null)(cell("algorithm"));
+			const on = alg === "aes" || alg === "arc4";
+			at = "on";
+			if (cell("on") && asBool(cell("on")) !== on) throw new Bad("key_state");
+			if (on) {
+				at = "id";
+				const id = asInt(0, 255)(cell("id") || "?");
+				const ref = (alg === "arc4" ? 256 : 0) + id;
+				at = cell("system") ? "system" : "id";
+				const system = keySystem(m, r, cell("system"), ref, { key: `${KEY_ALGORITHMS[alg]} ${id}` });
+				setKind(m, r, AES_KIND);
+				r.system = system;
+				r.params = { ...r.params, id: ref };
+			} else if (r.kind) setKind(m, r, 0, "dmr");
+			done.add(r);
+		} catch (e) {
+			if (!(e instanceof Bad)) throw e;
+			problems.push({ row: i + 1, column: KEY_COLUMNS[at], code: e.code, params: e.params, skipped: true });
+		}
+	}
+	return { table: "channels", added: 0, updated: done.size, removed: 0, problems, unknown: rows[0].filter((x) => norm(x) && !known.includes(norm(x))) };
+}
+
 // --- Import ---
 
 const norm = (s) => String(s).toLowerCase().replace(/\(.*?\)/g, "").replace(/[^a-z0-9#]/g, "");
@@ -411,6 +490,9 @@ export function detect(text) {
 			score = found.length;
 		}
 	}
+	const names = head.map(norm);
+	// a channel table with that column stays one
+	if (best !== "channels" && names.includes(norm(KEY_COLUMNS.algorithm)) && (names.includes("number") || names.includes("name"))) return KEYS_TABLE;
 	return best;
 }
 
@@ -418,6 +500,7 @@ export function detect(text) {
 // or throws Bad("not_a_table") when no table's columns match.
 export function importTable(m, text, table = detect(text)) {
 	if (!table) throw new Bad("not_a_table");
+	if (table === KEYS_TABLE) return importKeys(m, text);
 	const spec = TABLES[table];
 	const rows = parse(text);
 	const { found, unknown } = mapHeader(spec, rows[0] || []);
@@ -480,7 +563,7 @@ export function importTable(m, text, table = detect(text)) {
 export function importAll(m, files) {
 	const results = [], skipped = [];
 	const tagged = files.map((f) => ({ ...f, table: detect(f.text) }));
-	for (const table of ORDER) for (const f of tagged.filter((x) => x.table === table)) results.push({ name: f.name, ...importTable(m, f.text, table) });
+	for (const table of [...ORDER, KEYS_TABLE]) for (const f of tagged.filter((x) => x.table === table)) results.push({ name: f.name, ...importTable(m, f.text, table) });
 	for (const f of tagged) if (!f.table) skipped.push(f.name);
 	return { results, skipped };
 }

@@ -4,7 +4,7 @@
 // File takes either back. An import is one undoable change, and its problems are listed by row and column.
 
 import { register } from "./extensions.js";
-import { exportTable, exportAll, importTable, importAll, TABLES, CsvError } from "../codeplug/csv.js";
+import { exportTable, exportAll, importTable, importAll, hasKeysTable, exportKeys, KEYS_FILE, TABLES, CsvError } from "../codeplug/csv.js";
 import { zip } from "../flasher/zip.js";
 import { datedName } from "./files.js";
 
@@ -16,6 +16,9 @@ register({
 		const out = [];
 		if (TABLE_TABS.includes(api.tab)) {
 			out.push([t("editor.csv.save_table", { table: t(`editor.tab.${api.tab}`) }), () => saveTable(api, api.tab)]);
+		}
+		if (api.tab === "channels" && hasKeysTable(api.model)) {
+			out.push([t("editor.csv.save_keys"), () => save(api, KEYS_FILE, exportKeys(api.model))]);
 		}
 		out.push([t("editor.csv.save_all"), () => saveAll(api)]);
 		return out;
@@ -40,10 +43,11 @@ register({
 
 const base = (api) => datedName(api.fileName);
 
-function saveTable(api, table) {
+function save(api, file, text) {
 	// a byte order mark, so spreadsheet programs read the names as UTF-8
-	api.download(`${base(api)}-${TABLES[table].file}`, new TextEncoder().encode("﻿" + exportTable(api.model, table)));
+	api.download(`${base(api)}-${file}`, new TextEncoder().encode("\ufeff" + text));
 }
+const saveTable = (api, table) => save(api, TABLES[table].file, exportTable(api.model, table));
 
 async function saveAll(api) {
 	api.download(`${base(api)}-csv.zip`, await zip(exportAll(api.model)));
