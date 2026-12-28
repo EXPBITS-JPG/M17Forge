@@ -3076,15 +3076,18 @@ static void sb_s_units(sbuf_t *b, int dbm)
 	}
 }
 
-// A bar the width of the screen in sixteen blocks, and a text at each end of the row below. Returns the y after
+// A bar the width of the screen in sixteen blocks, those from hot on in red, and a text at each end of the row below.
+// Returns the y after
 #define CARD_BLOCKS	16
-static int __attribute__((noinline)) card_bar(int y, int lit, color_t c, const char *left, const char *right)
+#define CARD_HOT	12	// the signal bar's last four: over S9+20
+static int __attribute__((noinline)) card_bar(int y, int lit, int hot, color_t c, const char *left, const char *right)
 {
 	const font_t *f = ui_layout.small;
 	int w = gfx_width(), pitch = (w + 3) / CARD_BLOCKS;
 
 	for (int i = 0; i < CARD_BLOCKS; i++)
-		gfx_fill((w + 3 - pitch * CARD_BLOCKS) / 2 + i * pitch, y, pitch - 3, 16, i < lit ? c : ui_col.line);
+		gfx_fill((w + 3 - pitch * CARD_BLOCKS) / 2 + i * pitch, y, pitch - 3, 16,
+			i >= lit ? ui_col.line : i >= hot ? ui_col.tx : c);
 	y += 18;
 	gfx_text(f, 0, y, left, ui_col.fg);
 	gfx_text(f, w - gfx_text_width(f, right), y, right, ui_col.dim);
@@ -3103,7 +3106,7 @@ static int __attribute__((noinline)) card_signal(int y, int dbm, bool bcast)
 	sb_init(&b, t, sizeof t);
 	sb_i32(&b, dbm);
 	sb_str(&b, " dBm");
-	return card_bar(y, dbm > -120 && on < 1 ? 1 : on, ui_col.rx, s, t);
+	return card_bar(y, dbm > -120 && on < 1 ? 1 : on, bcast ? CARD_BLOCKS : CARD_HOT, ui_col.rx, s, t);
 }
 
 // The time left before the time-out, as a bar that empties; without one, how long isn't limited
@@ -3120,7 +3123,7 @@ static int __attribute__((noinline)) card_time_left(const radio_view_t *v, int y
 	sb_mmss(&b, left);
 	sb_init(&b, r, sizeof r);
 	sb_mmss(&b, v->tot_s);
-	return card_bar(y, (int)((left * CARD_BLOCKS + v->tot_s - 1u) / v->tot_s), ui_col.tx, l, r);
+	return card_bar(y, (int)((left * CARD_BLOCKS + v->tot_s - 1u) / v->tot_s), CARD_BLOCKS, ui_col.tx, l, r);
 }
 
 // The last callers in the channel's mode (Recent), newest first, a card each: call sign, name, how long ago. Returns

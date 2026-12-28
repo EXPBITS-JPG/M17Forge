@@ -2965,6 +2965,15 @@ static void home_history_checks(void)
 	if (hs_run(cards, "call:2150444,91,g,EA3IGD_Jordi_Barcelona_CT wait:1000 call:2150444,92,g wait:2000"))
 		hs_expect(hs_y("EA3IGD", &h) >= 0 && hs_y("Jordi", &h) >= 0 && ui_recent_count() == 2 &&
 			  !sim_text_drawn("2150444"), cards, "cards: one row a caller");
+	// The signal bar: green, its last four blocks red (the simulator's -71 dBm lights thirteen)
+	if (hs_run(cards, "rx:9991234,91,g")) {
+		int y = hs_y("S9+20", &h) - 10, green = 0, red = 0;
+		for (int x = 1; x < gfx_width(); x++) {
+			green += gfx_get_pixel(x, y) == ui_col.rx && gfx_get_pixel(x - 1, y) != ui_col.rx;
+			red += gfx_get_pixel(x, y) == ui_col.tx && gfx_get_pixel(x - 1, y) != ui_col.tx;
+		}
+		hs_expect(green == 12 && red == 1, cards, "cards: a strong signal ends in red");
+	}
 	// A net: the latest to talk is always the first row, whoever talked before; the one on the air at once
 	if (hs_run(cards, "call:9990001,91,g,Q1AAA wait:900 call:9990002,91,g,Q1BBB wait:900 call:9990003,91,g,Q1CCC wait:900 "
 			  "call:9990001,91,g,Q1AAA wait:900")) {
