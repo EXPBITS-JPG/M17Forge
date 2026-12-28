@@ -493,8 +493,8 @@ static void put_row(sbuf_t *b, uint8_t i, const aprs_cfg_t *c, const aprs_view_t
 	case R_POWER: sb_str(b, ui_power_name(set.power, channel_hz())); break;
 	case R_CHANNEL:
 		if (ftyping) {
-			for (uint8_t i = 0; i < flen; i++)
-				sb_chr(b, fdig[i]);
+			for (uint8_t d = 0; d < flen; d++)
+				sb_chr(b, fdig[d]);
 			sb_chr(b, '_');
 		} else if (set.flags & S_CUSTOM) {
 			put_mhz(b, channel_hz(), 4);
