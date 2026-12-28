@@ -1,0 +1,13 @@
+<section class="wrap section page-head">
+	<h1>{{t trial.title}}</h1>
+	<p class="lead">{{t trial.lead}}</p>
+</section>
+<section class="wrap section">
+	<noscript><p class="notice">{{t flash.noscript}}</p></noscript>
+	<p class="notice info">{{t trial.not_here}} <a href="{{home}}flash/index.html">{{t trial.to_flash}}</a></p>
+	<form id="trial-form" class="flasher">
+		<p><label for="trial-code"><b>{{t trial.code}}</b></label></p>
+		<p><input type="text" id="trial-code" size="22" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX"> <button class="btn" type="submit">{{t trial.open}}</button></p>
+	</form>
+	<div id="trial-result" class="flasher" aria-live="polite"></div>
+</section>

@@ -58,6 +58,7 @@ import * as adapter from "./adapter.js";
 import * as crumbs from "./trail.js";
 import { missingApi, kitPanel, kitLine, supportNotices } from "./manual.js";
 import { showBetaNotice } from "./beta.js";
+import { openTrial, trialCode, keepTrial, trialText, fromBase64 } from "../trial.js";
 import { DROP_OK, START_KEEP, currentBuild, planUpdate } from "./update.js";
 import { readDfuInfo, choiceFor, hwoptAction, pendingHwopt, majorsFor, runsOriginal, BOOTLOADER } from "./origversion.js";
 import { readOriginal, deviceKind, spiSeconds, Guard } from "./origbackup.js";
@@ -392,14 +393,40 @@ const backend = () => backendOf(S.radio);
 // A radio without a display: what the page tells the user to look at can't be its screen
 const noScreen = () => hasNoScreen(S.radio);
 
+// A test build opened with a code on the test page (trialpage.js): this tab installs that instead of the release, says so
+// on every step, and goes back with one click. {title, text, expires, releases}, or {why} when it can't be opened
+let TRIAL = null;
+async function loadTrial() {
+	const code = trialCode();
+	if (!code) return null;
+	try {
+		return await openTrial(code);
+	} catch (e) {
+		return { why: e.why || "net" };
+	}
+}
+const offered = () => TRIAL?.releases || S.data.releases;	// the images to install
+
+function trialBanner() {
+	const leave = h("a", { href: "#", onclick: (e) => {
+		e.preventDefault();
+		keepTrial(null);
+		location.reload();
+	} }, t("trial.leave"));
+	if (TRIAL.why) return h("div", { class: "notice bad version-banner" }, h("p", {}, t(`trial.err.${TRIAL.why}`)), h("p", {}, leave));
+	return h("div", { class: "notice warn version-banner" }, h("p", {}, h("b", {}, t("trial.banner", { title: TRIAL.title })), " ", t("trial.warn")),
+		h("p", {}, leave));
+}
+
 async function loadData() {
+	TRIAL = await loadTrial();
 	const get = async (name) => (await fetch(`${ROOT}data/${name}`)).json();
 	const [radios, features, variants, fb, releases, site] = await Promise.all(
 		["radios.json", "features.json", "variants.json", "flash-boards.json", "releases.json", "site.json"].map(get));
 	// repository texts in the page's language where the catalog overrides them (feature.<SWITCH>.*, variant.<id>.*)
 	const feats = features.features.map((f) => ({ ...f, title: tOr(`feature.${f.name}.title`, f.title), help: tOr(`feature.${f.name}.help`, f.help) }));
 	// M17Forge: no build service, so a radio without one of this site's release images has nothing to install
-	if (!API) radios.radios = radios.radios.filter((r) => releases.releases.some((x) => x.board === r.id));
+	if (!API) radios.radios = radios.radios.filter((r) => (TRIAL?.why ? [] : TRIAL?.releases || releases.releases).some((x) => x.board === r.id));
 	const vars = variants.variants.map((v) => ({ ...v, title: tOr(`variant.${v.id}.title`, v.title), summary: tOr(`variant.${v.id}.summary`, v.summary) }));
 	return { radios: radios.radios, features: feats, groups: features.groups, reported: features.reported || [],
 		variants: vars, fb, releases: releases.releases, site };
@@ -803,7 +830,8 @@ function render() {
 	trail.sync(S.task ? `${S.task}/${S.step}` : "");
 	app.replaceChildren();
 	document.querySelector(".page-head")?.classList.toggle("compact", !!S.task);
-	if (!S.task) return app.append(...[versionBanner() || betaNotice(), startView()].filter(Boolean));
+	if (TRIAL?.why) return app.append(trialBanner());	// not the release in its place without saying so
+	if (!S.task) return app.append(...[TRIAL ? trialBanner() : versionBanner() || betaNotice(), startView()].filter(Boolean));
 	const steps = stepsFor();
 	const label = (s) => (S.radio && backend().stepLabel?.(s, S.task)) || s;
 	const stepper = () => h("ol", { class: "stepper" }, stepsFor().map((s, i) =>
@@ -812,7 +840,8 @@ function render() {
 	app.append(shown);
 	render.stepper = () => { const n = stepper(); shown.replaceWith(n); shown = n; };
 	if (S.sim) app.append(h("p", { class: "small muted sim-line" }, t("flash.sim.banner")));
-	if (VERSION_REF && S.task === "install") app.append(versionBanner());
+	if (TRIAL) app.append(trialBanner());
+	else if (VERSION_REF && S.task === "install") app.append(versionBanner());
 	else if (S.task === "install" && S.step === 0) app.append(...[betaNotice()].filter(Boolean));
 	if (S.radio && S.radio.status !== "supported" && S.step > 0) app.append(prereleaseNotice());
 	// a hardware variant in development, once the page read it or the user picked it (board.toml [hardware] variants)
@@ -920,7 +949,7 @@ function simLinks() {
 
 // The newest release of the radio (or the version link's): what the update installs
 const updateVersion = () => VERSION_REF ? versionShort()
-	: S.data.releases.filter((x) => x.board === S.radio.id).at(-1)?.version || defaultRef(S.data.site.branch);
+	: offered().filter((x) => x.board === S.radio.id).at(-1)?.version || defaultRef(S.data.site.branch);
 
 // One port chooser for every radio: RadioFoundry's USB port or a programming cable. Whatever answers names the radio, and
 // the radio's backend takes the connection from there (c7000ui.js adoptCable: no second chooser)
@@ -1194,7 +1223,7 @@ function releaseOptions(r) {
 function releaseView() {
 	const wrap = h("div", { class: "flasher" });
 	// the newest release only (5 W and 10 W are two images of it): older ones are on GitHub, not a choice to make here
-	const all = S.data.releases.filter((x) => x.board === S.radio.id);
+	const all = offered().filter((x) => x.board === S.radio.id);
 	const newest = all.reduce((a, x) => (!a || x.git_time > a.git_time ? x : a), null)?.version;
 	const latest = all.filter((x) => x.version === newest);
 	// images of one language each (LANG_ONLY builds): the language is asked first and the images listed are that one's
@@ -1241,7 +1270,7 @@ function releaseView() {
 		const help = buildOptions().map((o) => o.help).filter(Boolean);
 		S.forward(button(t(`flash.nav.to_${stepsFor()[S.step + 1]}`), go, { primary: true, disabled: !S.release || !!S.loading }), null);
 		wrap.replaceChildren(panel(t("flash.release.title"),
-			rels.length ? h("p", {}, t("flash.release.intro")) : notice(t("flash.build.no_image"), "bad"),
+			rels.length ? TRIAL ? trialText(TRIAL, LANG).split("\n").filter(Boolean).map((x) => h("p", {}, x)) : h("p", {}, t("flash.release.intro")) : notice(t("flash.build.no_image"), "bad"),
 			languages.length ? h("div", { class: "start-lang" },
 				h("label", {}, h("b", {}, t("flash.build.start_lang")), " ",
 					h("select", { disabled: !!S.loading, onchange: (e) => pickLanguage(e.target.value) },
@@ -1262,11 +1291,11 @@ function releaseView() {
 			S.loadError = null;
 			draw();
 			try {
-				const [m, img] = await Promise.all([fetch(ROOT + r.manifest).then((x) => x.json()),
+				const [m, img] = TRIAL ? [r.manifest, fromBase64(r.image)] : await Promise.all([fetch(ROOT + r.manifest).then((x) => x.json()),
 					fetch(ROOT + r.image).then((x) => x.arrayBuffer()).then((x) => new Uint8Array(x))]);
 				await verify(m, img, fb(), S.board.id);
 				S.buildOptions = { ...S.buildOptions, ...releaseOptions(r) };
-				S.firmware = await withTables({ manifest: m, image: img, source: `${r.version} (${r.image.split("/").pop()})`, origin: "release",
+				S.firmware = await withTables({ manifest: m, image: img, source: `${r.version} (${m.image.file})`, origin: "release",
 					variant: r.variant, release: r });
 			} catch (e) {
 				S.loadError = t("flash.release.failed", { error: errorText(e) });

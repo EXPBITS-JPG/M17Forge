@@ -381,6 +381,7 @@ class Site:
 			self.screenshots_page(lang)
 			self.features_page(lang)
 			self.flash_page(lang)
+			self.trial_page(lang)
 			self.tools_page(lang)
 			self.satellite_tle_page(lang)
 			self.gps_start_page(lang)
@@ -761,7 +762,7 @@ class Site:
 		for b in self.boards:
 			self.drawn(b, b["frame_geometry"], shots.css_px(".rt-pic", "max-width"))
 		# the beta notice's text is in the page itself (beta_notice.html), not needed by the scripts
-		subset = {k: v for k, v in self.i18n.subset(lang, ("flash.", "state.", "status.", "variant.", "group.", "feature.", "report.", "editor.qdmr.note.")).items()
+		subset = {k: v for k, v in self.i18n.subset(lang, ("flash.", "trial.", "state.", "status.", "variant.", "group.", "feature.", "report.", "editor.qdmr.note.")).items()
 			  if not k.startswith("flash.beta.")}
 		strings = json.dumps(subset, ensure_ascii=False).replace("</", "<\\/")
 		scripts = ('<script type="application/json" id="i18n">%s</script>'
@@ -770,6 +771,14 @@ class Site:
 		beta = self.tpl.partial("beta_notice", {"repo": self.repo_url, "community": COMMUNITY_URL, "home": "{{home}}"}, lang)	# page() fills in home
 		self.page(lang, "flash/index.html", self.t(lang, "flash.title"), self.tpl.render("flash", {"beta": beta}, lang),
 			  "flash", scripts=scripts, nav="flash", footer=self.tpl.partial("flash_log", {"errors": self.errors_paragraph(lang)}, lang))
+
+	def trial_page(self, lang):
+		"""Test builds opened with a code (docs/dev/test-builds.md): in no menu, and search engines are told to skip it."""
+		strings = json.dumps(self.i18n.subset(lang, ("trial.", "flash.part.incomplete", "flash.progress.", "flash.stay_on_page")), ensure_ascii=False).replace("</", "<\\/")
+		scripts = ('<script type="application/json" id="i18n">%s</script>'
+			   '<script type="module" src="{{root}}static/js/trialpage.js?v=%s"></script>' % (strings, self.asset_version))
+		self.page(lang, "trial/index.html", self.t(lang, "trial.title"), self.tpl.render("trial", {}, lang),
+			  "flash", scripts=scripts, styles='<meta name="robots" content="noindex">')
 
 	def tools_page(self, lang):
 		strings = json.dumps(self.i18n.subset(lang, ("tools.", "flash.convert.")),

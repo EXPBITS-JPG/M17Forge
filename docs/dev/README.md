@@ -49,6 +49,7 @@ tooling and link the specs for behavior; they don't repeat them. Users read [doc
 | Add a radio | [Adding a radio](adding-a-radio.md) |
 | Move a radio from stock firmware | The migration tools and specs are listed in the [spec index](../spec/README.md#migrating-from-stock) |
 | Cut a release | [Releases, "Checklist"](release.md#checklist) |
+| Give one person a test build | [Test builds](test-builds.md) |
 | Preview the web site | `python3 site/build.py --serve` ([The web site](website.md)) |
 | Install RadioFoundry or edit a codeplug (as a user) | [Installing](../user/02-installing.md) |
 

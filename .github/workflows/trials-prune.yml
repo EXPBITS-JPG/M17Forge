@@ -1,0 +1,47 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (c) 2026 M17Forge contributors
+#
+# Deletes the test builds that are over from the "pruebas" branch (docs/dev/test-builds.md). The branch is always one
+# commit, so a deleted test isn't left in its history. A test added while this runs wins: the push here is refused.
+name: Test builds that are over
+
+on:
+  schedule:
+    - cron: "20 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write   # the pruebas branch
+
+concurrency:
+  group: trials
+  cancel-in-progress: false
+
+jobs:
+  prune:
+    if: github.repository == 'pyopower/M17Forge'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+          sparse-checkout: |
+            site/static/js
+            tools
+      - name: Prune
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          url="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if ! git ls-remote --exit-code "$url" refs/heads/pruebas > /dev/null; then echo "no tests"; exit 0; fi
+          git clone -q --depth 1 -b pruebas "$url" "$RUNNER_TEMP/pruebas"
+          node tools/trial.mjs prune "$RUNNER_TEMP/pruebas"
+          cd "$RUNNER_TEMP/pruebas"
+          git add -A
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q --amend --reset-author -m "Test builds"
+          git push -q --force-with-lease origin pruebas
