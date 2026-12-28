@@ -2035,7 +2035,9 @@ static void rx_start(uint32_t src, uint32_t dst, bool group, const char *alias)
 	strcpy(view.dmr.call.src_name, contact_name(src, false));
 	if (group)
 		strcpy(view.dmr.call.dst_name, rx_tg_name[0] ? rx_tg_name : contact_name(dst, true));
+#if RADIO_SRC_INFO
 	strcpy(view.dmr.src_info, rx_info);
+#endif
 	if (view.dmr.call.src_name[0] == 0)
 		snprintf(view.dmr.call.src_name, sizeof view.dmr.call.src_name, "%.*s", CODEPLUG_NAME_LEN, rx_info);
 	strncpy(view.dmr.alias, alias != NULL ? alias : "", RADIO_ALIAS_MAX);
