@@ -19,7 +19,7 @@ msgctxt "ACARS_TITLE"
 msgid "Aircraft ACARS"
 msgstr "飞机 ACARS"
 
-#: apps/acars.c apps/ais.c apps/dsc.c apps/ft8.c apps/lora.c apps/ssb.c apps/weather.c core/ui/ui_fmradio.c core/ui/ui_pager.c
+#: apps/acars.c apps/ais.c apps/beacon406.c apps/dsc.c apps/ft8.c apps/lora.c apps/ssb.c apps/weather.c core/ui/ui_fmradio.c core/ui/ui_pager.c
 msgctxt "FMR_BODY_PAUSED"
 msgid "Paused"
 msgstr "已暂停"
@@ -59,10 +59,45 @@ msgctxt "AIS_HINT"
 msgid "OK details  # channel"
 msgstr "OK 详情  # 信道"
 
-#: apps/dsc.c
+#: apps/beacon406.c
+msgctxt "B406_BODY_SELF_TEST"
+msgid "Self-test"
+msgstr "自检"
+
+#: apps/beacon406.c apps/dsc.c
+msgctxt "DSC_BODY_TEST"
+msgid "Test"
+msgstr "测试"
+
+#: apps/beacon406.c apps/dsc.c
 msgctxt "DSC_BODY_DISTRESS"
 msgid "DISTRESS"
 msgstr "遇险"
+
+#: apps/beacon406.c
+msgctxt "B406_BODY_REAL"
+msgid "Not a test: tell the rescue services"
+msgstr "非测试：请呼叫紧急服务"
+
+#: apps/beacon406.c core/ui/ui_menus.c
+msgctxt "B406_TITLE"
+msgid "406 beacons"
+msgstr "406 示位标"
+
+#: apps/beacon406.c
+msgctxt "B406_BODY_WAITING"
+msgid "Waiting for beacons: each sends every 50 s. Not a safety watch"
+msgstr "等待示位标：每 50 秒发射一次。不可作安全值守"
+
+#: apps/beacon406.c apps/dsc.c apps/lora.c
+msgctxt "DSC_HINT_LIST"
+msgid "OK list"
+msgstr "OK 列表"
+
+#: apps/beacon406.c apps/dsc.c apps/lora.c
+msgctxt "DSC_HINT"
+msgid "OK details"
+msgstr "OK 详情"
 
 #: apps/dsc.c
 msgctxt "DSC_BODY_RELAY"
@@ -73,11 +108,6 @@ msgstr "遇险转发"
 msgctxt "DSC_BODY_URGENCY"
 msgid "Urgency"
 msgstr "紧急"
-
-#: apps/dsc.c
-msgctxt "DSC_BODY_TEST"
-msgid "Test"
-msgstr "测试"
 
 #: apps/dsc.c
 msgctxt "DSC_BODY_SAFETY"
@@ -168,16 +198,6 @@ msgstr "海上 DSC"
 msgctxt "DSC_BODY_WAITING"
 msgid "Waiting for calls on channel 70. Not a safety watch"
 msgstr "等待 70 信道呼叫。不能用于安全值守"
-
-#: apps/dsc.c apps/lora.c
-msgctxt "DSC_HINT_LIST"
-msgid "OK list"
-msgstr "OK 列表"
-
-#: apps/dsc.c apps/lora.c
-msgctxt "DSC_HINT"
-msgid "OK details"
-msgstr "OK 详情"
 
 #: apps/ft8.c apps/lora.c
 msgctxt "FT8_BODY_EMPTY"

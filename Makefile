@@ -426,7 +426,7 @@ APP_OBJ := $(APP_SRC:%.c=$(BUILD)/%.o) $(APP_ASM:%.S=$(BUILD)/%.o)
 TP_OBJ := $(patsubst %.c,$(BUILD)/%.o,$(filter %.c,$(PLATFORM_3P_SRC))) $(patsubst %.s,$(BUILD)/%.o,$(filter %.s,$(PLATFORM_3P_SRC)))
 OBJ := $(APP_OBJ) $(TP_OBJ)
 # The apps' screens (below): their strings are in the firmware's language tables
-APPS_TR_SRC := $(if $(filter y,$(CONFIG_APPS)),apps/weather.c apps/ais.c apps/dsc.c apps/acars.c apps/ssb.c apps/ft8.c $(if $(filter y,$(CONFIG_SSTV)),,core/ui/ui_sstv.c))
+APPS_TR_SRC := $(if $(filter y,$(CONFIG_APPS)),apps/weather.c apps/ais.c apps/dsc.c apps/acars.c apps/ssb.c apps/ft8.c apps/beacon406.c $(if $(filter y,$(CONFIG_SSTV)),,core/ui/ui_sstv.c))
 # The text keys each source compiles in this configuration (tools/i18n.py --used): the language tables hold only those
 # keys' strings, so a switch that is off leaves its text out. i18n.c includes the tables, so it is not scanned
 # (tools/i18n.py keeps marks out of it). A build without a language has no tables to fill
@@ -629,6 +629,10 @@ ifeq ($(CONFIG_LORA_TX),y)
 APPS_KEEP += radio_req_lora radio_lora_answer aprs_lora_rx aprs_lora_take
 endif
 app_lora_DEFS += -O2
+APPS += beacon406
+app_beacon406_SRC := apps/beacon406.c core/beacon406/beacon406.c
+app_beacon406_ID := 9
+app_beacon406_NAME := Beacon406
 $(BUILD)/apps/%.elf: $(TARGET).elf platform/$(PLATFORM)/app.ld
 	$(CC) $(CPUFLAGS) -nostartfiles -nostdlib -Wl,--gc-sections -Wl,--no-warn-rwx-segments -Wl,-Tplatform/$(PLATFORM)/app.ld -Wl,-R,$(TARGET).elf \
 		-Wl,-Map=$(@:.elf=.map) -o $@ $(filter %.o,$^) -lm -lgcc

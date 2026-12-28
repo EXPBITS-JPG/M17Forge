@@ -26,6 +26,21 @@ Ships are in order of distance when the radio knows where it is ([Position](17-s
 
 **Marine DSC is not a safety watch.** Don't rely on it for distress calls.
 
+## 406 beacons
+
+**Tools > 406 beacons** hears the distress beacons that ships (EPIRB), aircraft (ELT) and people (PLB) carry, on
+406 MHz. It only listens. A beacon sends for half a second about every 50 seconds, so wait a few minutes.
+
+- **Self-test** or **Test**: somebody is checking a beacon. You can read your own this way: do the self-test its manual
+  describes, near the radio. **Never turn a beacon on to try it**: that starts a rescue.
+- **DISTRESS**: not a test. Call the emergency number or the coast guard, and give them the 15 digits and the position
+  on the screen.
+
+**OK** opens a beacon and goes back to the list. The number after its kind is its country's, as in an MMSI (224 is
+Spain, 366 the United States). Many beacons send no position, and the newest, second-generation ones are not read.
+
+**This is not a safety watch.** The satellites are. Not tried with a real beacon yet.
+
 ## SSB and CW
 
 **Tools > SSB and CW** plays single sideband voice and Morse, and writes Morse and RTTY as text. It opens on the

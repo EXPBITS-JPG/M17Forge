@@ -283,10 +283,20 @@ static void test_afsk(void)
 	CHECK(n >= 47, "clock 0.2 %% slow: %d of 50", n);
 	n = afsk_run(8040, 8000, 20.0f, 0.0f, 50);
 	CHECK(n >= 47, "clock 0.5 %% fast: %d of 50", n);
+#if CONFIG_APRS_RX_SOFT
+	// what the plain decoder can't: it finds 17, 0 and 4 of 100 of these
+	n = afsk_run(8000, 8000, 6.0f, 0.0f, 50);
+	CHECK(n >= 47, "weak, 6 dB: %d of 50", n);
+	n = afsk_run_emph(8000, 8000, 8.0f, 0.0f, EMPH_PRE, 50);
+	CHECK(n >= 46, "weak, pre-emphasized: %d of 50", n);
+	n = afsk_run(8160, 8000, 20.0f, 0.0f, 50);
+	CHECK(n >= 47, "clock 2 %% fast: %d of 50", n);
+#else
 	n = afsk_run(48000, 48000, 12.0f, 0.5f, 30);
 	CHECK(n >= 28, "48 kHz: %d of 30", n);
 	n = afsk_run(9600, 9600, 15.0f, 0.3f, 30);
 	CHECK(n >= 28, "9.6 kHz: %d of 30", n);
+#endif
 	// emphasis mismatch both ways, and audio under the tones: the high passed path decodes what the received one loses
 	n = afsk_run_emph(8000, 8000, 20.0f, 0.0f, EMPH_DE, 50);
 	CHECK(n >= 48, "de-emphasized: %d of 50", n);
@@ -299,7 +309,7 @@ static void test_afsk(void)
 	CHECK(n >= 47, "350 Hz 3 dB under, de-emphasized: %d of 50", n);
 	lf_db = 0.0f;
 	loud_lead = true;
-	n = afsk_run(48000, 48000, 20.0f, 0.0f, 20);
+	n = afsk_run(CONFIG_APRS_RX_SOFT ? 8000 : 48000, CONFIG_APRS_RX_SOFT ? 8000 : 48000, 20.0f, 0.0f, 20);
 	CHECK(n >= 19, "after a full scale square wave: %d of 20", n);
 	loud_lead = false;
 	afsk_demod_t d;

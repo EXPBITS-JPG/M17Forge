@@ -361,6 +361,13 @@ APPSSRC := $(CORE)/acars/acars.c $(CORE)/dsc/dsc.c $(CORE)/qr/qr.c $(CORE)/weath
 appsTest: appsTest.c $(APPSSRC) $(CORE)/acars/acars.h $(CORE)/dsc/dsc.h $(CORE)/weather/weather.h $(CORE)/apps/app_image.h
 	$(CC) $(CFLAGS) -O2 -U_FORTIFY_SOURCE -Wshadow -o $@ appsTest.c $(APPSSRC) -lm
 
+TESTS   += beacon406Test
+run: run-beacon406
+run-beacon406: beacon406Test
+	./beacon406Test
+beacon406Test: beacon406Test.c $(CORE)/beacon406/beacon406.c $(CORE)/beacon406/beacon406.h $(CORE)/ui/fmt.c $(CORE)/ui/i18n.c
+	$(CC) $(CFLAGS) -I$(ROOT)/hal -O2 -U_FORTIFY_SOURCE -Wshadow -o $@ beacon406Test.c $(CORE)/beacon406/beacon406.c $(CORE)/ui/fmt.c $(CORE)/ui/i18n.c -lm
+
 TESTS   += ssbTest
 run: run-ssb
 run-ssb: ssbTest
@@ -401,6 +408,10 @@ APRSLIB := $(CORE)/aprs/ax25.c $(CORE)/aprs/hdlc.c $(CORE)/aprs/afsk.c $(CORE)/a
 
 aprsTest: aprsTest.c $(APRSLIB) $(NMEALIB) $(wildcard $(CORE)/aprs/*.h)
 	$(CC) $(CFLAGS) -o $@ aprsTest.c $(APRSLIB) $(NMEALIB) -lm
+
+TESTS   += aprsTestSoft
+aprsTestSoft: aprsTest.c $(APRSLIB) $(CORE)/aprs/afsk_soft.c $(NMEALIB) $(wildcard $(CORE)/aprs/*.h)
+	$(CC) $(CFLAGS) -DCONFIG_APRS_RX_SOFT=1 -o $@ aprsTest.c $(APRSLIB) $(CORE)/aprs/afsk_soft.c $(NMEALIB) -lm
 
 run: $(TESTS)
 	./spkAuxTest
@@ -456,6 +467,7 @@ run: $(TESTS)
 	./ipGatewayTestAir440
 	./sfrTest
 	./aprsTest
+	./aprsTestSoft
 	$(PYTHON) satelliteTleTest.py
 ifneq ($(TSHARK),)
 	@# Independent check of the frames the gateway sent: no malformed packets or bad checksums
@@ -1046,9 +1058,9 @@ uiFlowTestOok: uiFlowTest.c $(UIDEPS)
 
 # The tools of the data flash (CONFIG_APPS): the apps themselves, but for the ones that need the RTOS
 TESTS   += uiFlowTestApps
-SIMAPPS := weather ais dsc acars
+SIMAPPS := weather ais dsc acars beacon406
 SIMAPPS_SRC := sim/apps_sim.c $(CORE)/ui/ui_apptool.c $(CORE)/weather/weather.c $(CORE)/ais/ais.c $(CORE)/dsc/dsc.c \
-	$(CORE)/acars/acars.c $(CORE)/qr/qr.c $(CORE)/data9600/fsk9600.c $(CORE)/aprs/hdlc.c $(CORE)/aprs/ax25.c $(CORE)/aprs/aprs_fmt.c
+	$(CORE)/acars/acars.c $(CORE)/beacon406/beacon406.c $(CORE)/qr/qr.c $(CORE)/data9600/fsk9600.c $(CORE)/aprs/hdlc.c $(CORE)/aprs/ax25.c $(CORE)/aprs/aprs_fmt.c
 UIAPPSFLAGS := $(UIFLAGS) -DCONFIG_P25=1 -DCONFIG_NXDN=1 -DCONFIG_DPMR=1 -DCONFIG_CLOCK=1 -DCONFIG_APPS=1 -DUI_FLOW_APPS=1
 out/sim-app-%.o: $(ROOT)/apps/%.c $(UIDEPS) $(CORE)/apps/apps.h
 	$(CC) $(UIAPPSFLAGS) -Dapp_ops=$*_ops -c -o $@ $<

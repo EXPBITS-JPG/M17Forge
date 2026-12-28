@@ -10,21 +10,22 @@
 #include "position/position.h"
 #include "ui/ui_svc.h"
 
-extern const app_ops_t weather_ops, ais_ops, dsc_ops, acars_ops;
+extern const app_ops_t weather_ops, ais_ops, dsc_ops, acars_ops, beacon406_ops;
 static const app_ops_t *const linked[] = {
 	[APP_ID_WEATHER] = &weather_ops, [APP_ID_AIS] = &ais_ops, [APP_ID_DSC] = &dsc_ops, [APP_ID_ACARS] = &acars_ops,
+	[APP_ID_BEACON406] = &beacon406_ops,
 };
 static const app_ops_t *open;
 static uint32_t rx_hz;
 
-bool apps_installed(uint16_t id) { return id >= APP_ID_WEATHER && id <= APP_ID_LORA; }
+bool apps_installed(uint16_t id) { return id >= APP_ID_WEATHER && id <= APP_ID_BEACON406; }
 
 apps_err_t apps_open(uint16_t id)
 {
 	apps_close();		// a flow may end with one open
 	if (id == APP_ID_SSB)
 		return APPS_OTHER_FW;
-	if (id >= sizeof linked / sizeof linked[0])
+	if (id >= sizeof linked / sizeof linked[0] || linked[id] == NULL)
 		return APPS_DAMAGED;
 	open = linked[id];
 	return APPS_OK;

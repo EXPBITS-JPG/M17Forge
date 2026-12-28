@@ -6679,7 +6679,7 @@ void ui_crash_tick(uint32_t now_ms)
 
 // Every tool keeps its number on every radio and build, so a key path (OK 6 7: Diagnostics; tests/hil/test_ui.py and the
 // user guide) is the same everywhere. A build without diagnostics skips 7, and one without satellite skips 9.
-enum { T_SCAN, T_POSITION, T_HOTSPOT, T_USB_NET, T_SFR, T_ROAM, T_DIAG, T_APRS, T_SATELLITE, T_ZONE_OFFER, T_DMRMON, T_OOK, T_CLOCK, T_PAGER, T_FMR, T_SSTV, T_WEATHER, T_AIS, T_DSC, T_ACARS, T_SSB, T_FT8, T_LORA, T_PANO, T_TETRA, T_COUNT };
+enum { T_SCAN, T_POSITION, T_HOTSPOT, T_USB_NET, T_SFR, T_ROAM, T_DIAG, T_APRS, T_SATELLITE, T_ZONE_OFFER, T_DMRMON, T_OOK, T_CLOCK, T_PAGER, T_FMR, T_SSTV, T_WEATHER, T_AIS, T_DSC, T_ACARS, T_SSB, T_FT8, T_LORA, T_BEACON406, T_PANO, T_TETRA, T_COUNT };
 
 #if CONFIG_APPS
 #define app_shown(id)	apps_installed(id)
@@ -6701,7 +6701,7 @@ static bool tool_shown(uint16_t i)
 	       (i != T_WEATHER || app_shown(APP_ID_WEATHER)) && (i != T_AIS || app_shown(APP_ID_AIS)) &&
 	       (i != T_DSC || app_shown(APP_ID_DSC)) && (i != T_ACARS || app_shown(APP_ID_ACARS)) &&
 	       (i != T_SSB || app_shown(APP_ID_SSB)) && (i != T_FT8 || app_shown(APP_ID_FT8)) &&
-	       (i != T_LORA || app_shown(APP_ID_LORA));
+	       (i != T_LORA || app_shown(APP_ID_LORA)) && (i != T_BEACON406 || app_shown(APP_ID_BEACON406));
 }
 
 static uint16_t tools_last;	// the highest tool's number, found on each count (the list counts before the hint)
@@ -6751,7 +6751,7 @@ static void tools_item(uint16_t row, ui_item_t *it)
 					 TRN(DMRMON_TITLE, "DMR monitor"), TRN(OOK_TITLE, "OOK remote"), TRN(CLOCK_TITLE, "Clock"), TRN(PAGER_TITLE, "Pager"),
 					 TRN(TITLE_FM_RADIO, "FM radio"),
 					 TRX(WORD_SSTV, "SSTV"), TRN(WX_TITLE, "Weather 433"), TRN(AIS_TITLE, "Ships AIS"), TRN(DSC_TITLE, "Marine DSC"), TRN(ACARS_TITLE, "Aircraft ACARS"),
-					 TRN(SSB_TITLE, "SSB and CW"), TRX(WORD_FT8, "FT8"), TRX(WORD_LORA, "LoRa APRS"), TRN(PANO_TITLE, "Panorama"),
+					 TRN(SSB_TITLE, "SSB and CW"), TRX(WORD_FT8, "FT8"), TRX(WORD_LORA, "LoRa APRS"), TRN(B406_TITLE, "406 beacons"), TRN(PANO_TITLE, "Panorama"),
 					 TRX(WORD_TETRA, "TETRA") };	// TETRA last: Up from the top opens it	// after the offer: no key (0 is its)
 	uint16_t i = tools_row(row);
 	if (i >= T_COUNT)
@@ -6874,6 +6874,7 @@ static void tools_select(uint16_t row, bool hold)
 	case T_SSB: ui_push(SCR_APP, APP_ID_SSB); break;
 	case T_FT8: ui_push(SCR_APP, APP_ID_FT8); break;
 	case T_LORA: ui_push(SCR_APP, APP_ID_LORA); break;
+	case T_BEACON406: ui_push(SCR_APP, APP_ID_BEACON406); break;
 #endif
 #if CONFIG_PANORAMA
 	case T_PANO: ui_push(SCR_PANO, 0); break;

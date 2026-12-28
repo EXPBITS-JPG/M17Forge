@@ -27,6 +27,7 @@ devuelve.
 | **Barcos AIS** | Qué barcos tienes alrededor, dónde están y hacia dónde van. [Más](18-listening-tools.md) | El mar a la vista |
 | **DSC marino** | Las llamadas digitales que hacen los barcos en el canal 70 antes de hablar. No sirve como escucha de seguridad. [Más](18-listening-tools.md) | El mar a la vista, y paciencia |
 | **Aviones ACARS** | Mensajes de texto cortos entre los aviones de línea y tierra. [Más](18-listening-tools.md) | Aviones o un aeropuerto a la vista |
+| **Balizas 406** | Las balizas de socorro de barcos, aviones y personas, y sus autopruebas. [Más](18-listening-tools.md#406-beacons) | Una baliza a pocos kilómetros |
 | **Meteo 433** | Las lecturas de termómetros inalámbricos y estaciones meteorológicas de casa: las tuyas y las de los vecinos. [Más](18-listening-tools.md) | Estar a unas decenas de metros y esperar unos minutos |
 | **LoRa APRS** | Las estaciones de aficionado de la red LoRa APRS en 433,775 MHz. También envía tu posición y mensajes. [Más](18-listening-tools.md#lora-aprs) | Una pasarela LoRa APRS cerca; para emitir, licencia y tu indicativo |
 | **Busca** | Un buscapersonas de DAPNET, la red de mensajes de los radioaficionados: avisos para ti, noticias y la hora. [Más](18-pager.md) | Un transmisor de DAPNET cerca y tu número de busca |
