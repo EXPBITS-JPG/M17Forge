@@ -226,6 +226,18 @@
     "DMR"
    ]
   },
+  "rx_place": {
+   "group": "calls",
+   "needs": [
+    "DMR"
+   ]
+  },
+  "rx_other": {
+   "group": "calls",
+   "needs": [
+    "DMR"
+   ]
+  },
   "rx_private": {
    "group": "calls",
    "needs": [
@@ -988,6 +1000,12 @@
    ]
   },
   "tetra_encrypted": {
+   "group": "tools",
+   "needs": [
+    "TETRA"
+   ]
+  },
+  "tetra_encrypted_hidden": {
    "group": "tools",
    "needs": [
     "TETRA"
