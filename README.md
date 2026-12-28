@@ -461,6 +461,7 @@ the reverse engineering and documentation behind it made this project possible. 
 - The OpenDM32 project, for its DM-32UV research.
 - Jonathan Naylor G4KLX and the MMDVM and MMDVMHost contributors, for open hotspots and repeaters.
 - Cort Buffington N0MJS and the HBlink contributors, for open DMR networking.
+- The M17 Project and Wojciech Kaczmarski SP5WWP, for the open M17 protocol.
 - Hannes Matuschek DM3MAT and the qdmr contributors, for qdmr, which RadioFoundry radios work with.
 
 And to the author of mbelib, whose ISC-licensed decoder the full-rate voice decoder's dequantizer is ported from.
