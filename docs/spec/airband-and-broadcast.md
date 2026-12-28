@@ -88,6 +88,10 @@ On an FD6818 (`fd6818_set_am`, `fd6818_am_status`, `fd6818_am_noise`):
 The gain loop runs at the core's status poll (`RADIO_POLL_MS`). These are the air band settings an FD6818 radio's own
 firmware uses (its hardware page has them); the loop's tick there isn't known. `rx()` and `set_mode()` end AM.
 
+A new carrier is held back from the squelch while the gain loop is still cutting (0x67 5 dB or more over the target, 4
+readings at most, after 3 without a carrier): at the gain an empty channel leaves, the demodulator is overdriven and the
+steps are heard as a crackle at the start of a transmission. Not measured on a radio yet.
+
 Why the squelch stays on noise_sq: the chip's own squelch (programming guide, squelch section) needs both RSSI 0x67 over
 0x78 and noise_sq under 0x4F. In AM the gain loop holds 0x67 near its target whether or not a signal is there, so only
 noise_sq tells them apart: on the bench it read 59 to 72 on empty channels and fell as a carrier rose (about 61, 53,
