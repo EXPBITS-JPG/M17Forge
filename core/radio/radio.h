@@ -58,6 +58,8 @@ typedef enum {
 	RS_TX_DENIED,	// PTT held but transmit refused (RX-only, out of band, timed out); shown until PTT release
 } radio_state_t;
 
+// The caller's whole text from the ID database: for the card look alone (UI_CARDS), a flash read per caller
+#define RADIO_SRC_INFO	(CONFIG_FONT_BIG && CONFIG_UI_COLOR)
 #define RADIO_LORA_MAX	112u		// a message of 67 characters with its header
 // How a LoRa packet went (view.lora_why). CUT: PTT ended it
 typedef enum { RADIO_LORA_SENT, RADIO_LORA_BLOCKED, RADIO_LORA_MONITOR, RADIO_LORA_BATTERY, RADIO_LORA_BUSY,
@@ -243,7 +245,9 @@ typedef struct {
 	// The current call (RX or TX); valid while state != RDMR_IDLE
 	radio_dmr_call_t call;
 	bool echo;		// RDMR_RX_OTHER: our own over echoed by the repeater, nobody's call
+#if RADIO_SRC_INFO
 	char src_info[DMR_IDDB_TEXT_MAX + 1];	// the caller's whole text in the DMR ID database ("Q1ABC Joe Boston MA"), "" if none
+#endif
 	bool late_entry;
 	char alias[RADIO_ALIAS_MAX + 1];	// talker alias so far (CONFIG_DMR_TALKER_ALIAS), "" if none
 	int16_t rssi_dbm;	// last burst of the call, 0 = unknown

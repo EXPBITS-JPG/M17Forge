@@ -6744,15 +6744,24 @@ static uint16_t tools_row(uint16_t row)
 
 static void tools_item(uint16_t row, ui_item_t *it)
 {
+	// A tool the build never shows has no name in it (IN_BUILD): flash is short on some radios
+#define IN_BUILD(on, name)	((on) ? (name) : TR_NONE)
+#define APP_TOOL(name)		IN_BUILD(CONFIG_APPS, name)
 	static const tr_id_t names[] = { TRN(WORD_SCAN, "Scan"), TRN(TITLE_POSITION, "Position"), TRN(TITLE_HOTSPOT, "Hotspot"),
 					 TRN(TOOLS_ROW_USB_NETWORK, "USB network"), TRN(TOOLS_ROW_SFR, "Single-freq repeater"),
 					 TRN(TITLE_ROAMING, "Roaming"), TRN(TITLE_DIAGNOSTICS, "Diagnostics"), TRX(WORD_APRS, "APRS"),
-					 TRN(SATELLITE_2, "Satellite"), TRN(TOOLS_ROW_SHARES_RECEIVED, "Zones/Chs Received"),
-					 TRN(DMRMON_TITLE, "DMR monitor"), TRN(OOK_TITLE, "OOK remote"), TRN(CLOCK_TITLE, "Clock"), TRN(PAGER_TITLE, "Pager"),
-					 TRN(TITLE_FM_RADIO, "FM radio"),
-					 TRX(WORD_SSTV, "SSTV"), TRN(WX_TITLE, "Weather 433"), TRN(AIS_TITLE, "Ships AIS"), TRN(DSC_TITLE, "Marine DSC"), TRN(ACARS_TITLE, "Aircraft ACARS"),
-					 TRN(SSB_TITLE, "SSB and CW"), TRX(WORD_FT8, "FT8"), TRX(WORD_LORA, "LoRa APRS"), TRN(B406_TITLE, "406 beacons"), TRN(PANO_TITLE, "Panorama"),
-					 TRX(WORD_TETRA, "TETRA") };	// TETRA last: Up from the top opens it	// after the offer: no key (0 is its)
+					 TRN(SATELLITE_2, "Satellite"), IN_BUILD(CONFIG_ZONE_SHARE, TRN(TOOLS_ROW_SHARES_RECEIVED, "Zones/Chs Received")),
+					 IN_BUILD(CONFIG_DMR_MONITOR, TRN(DMRMON_TITLE, "DMR monitor")), IN_BUILD(CONFIG_OOK, TRN(OOK_TITLE, "OOK remote")),
+					 IN_BUILD(CONFIG_CLOCK, TRN(CLOCK_TITLE, "Clock")), IN_BUILD(CONFIG_POCSAG, TRN(PAGER_TITLE, "Pager")),
+					 IN_BUILD(CONFIG_FM_RADIO, TRN(TITLE_FM_RADIO, "FM radio")),
+					 IN_BUILD(CONFIG_SSTV || CONFIG_APPS, TRX(WORD_SSTV, "SSTV")), APP_TOOL(TRN(WX_TITLE, "Weather 433")),
+					 APP_TOOL(TRN(AIS_TITLE, "Ships AIS")), APP_TOOL(TRN(DSC_TITLE, "Marine DSC")),
+					 APP_TOOL(TRN(ACARS_TITLE, "Aircraft ACARS")), APP_TOOL(TRN(SSB_TITLE, "SSB and CW")),
+					 APP_TOOL(TRX(WORD_FT8, "FT8")), APP_TOOL(TRX(WORD_LORA, "LoRa APRS")), APP_TOOL(TRN(B406_TITLE, "406 beacons")),
+					 IN_BUILD(CONFIG_PANORAMA, TRN(PANO_TITLE, "Panorama")),
+					 IN_BUILD(CONFIG_TETRA, TRX(WORD_TETRA, "TETRA")) };	// TETRA last: Up from the top opens it
+#undef APP_TOOL
+#undef IN_BUILD
 	uint16_t i = tools_row(row);
 	if (i >= T_COUNT)
 		return;
