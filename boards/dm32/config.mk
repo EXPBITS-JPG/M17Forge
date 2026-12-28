@@ -68,6 +68,8 @@ CONFIG_CLOCK ?= y
 CONFIG_APPS ?= y
 ifeq ($(CONFIG_APPS),y)
 CONFIG_SSTV ?= n
+# LoRa APRS sends too (docs/spec/lora.md): the RF chip's DCS generator moves the carrier
+CONFIG_LORA_TX ?= y
 endif
 CONFIG_MDNS ?= n
 CONFIG_TFTP ?= n

@@ -16,8 +16,9 @@ and an apps area in its data flash (`hal_flash_map_t.apps_addr`, `apps_size`; `a
 | 5 | Aircraft ACARS | [acars.md](acars.md) |
 | 6 | SSB and CW | [ssb.md](ssb.md) |
 | 7 | FT8 | [ft8.md](ft8.md) |
+| 8 | LoRa APRS | [lora.md](lora.md) |
 
-An id keeps its tool for good. All of them only receive.
+An id keeps its tool for good. All of them only receive, but LoRa APRS with `CONFIG_LORA_TX`.
 
 ## 1. The file
 

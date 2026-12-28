@@ -2449,6 +2449,88 @@ static void test_kiss_shared_decoder(void)
 	aprs_host_kiss_end(APRS_KISS_TCP);
 }
 
+// Messages by LoRa APRS (aprs_lora_*): the same inbox, retries and acks, nothing through the AFSK queue
+#if CONFIG_LORA_TX && CONFIG_APRS_RX
+static void lora_line(const char *s) { aprs_lora_rx(s, strlen(s), now); }
+
+static void test_lora_messages(void)
+{
+	char out[112], me[16];
+	aprs_msg_t m;
+	aprs_view_t v;
+
+	reset();
+	aprs_lora_link(true);
+	CHECK(!aprs_send_message("Q1ABC-9", "No callsign yet"));
+	aprs_set_test_call("Q1TST");
+	aprs_get_view(&v);
+	run(100);
+	aprs_get_view(&v);
+	strcpy(me, v.call);
+	CHECK(strcmp(me, "Q1TST-7") == 0);
+	CHECK(aprs_lora_take("WIDE1-1", out, sizeof out) == 0);
+
+	// heard straight and from an iGate; a retry is acked again and kept once
+	lora_line("Q1ABC-9>APLRT1,WIDE1-1::Q1TST-7  :Hello{12");
+	CHECK(aprs_msg_count() == 1 && aprs_msg_peek(0, &m) && strcmp(m.from, "Q1ABC-9") == 0 && strcmp(m.text, "Hello") == 0);
+	CHECK(aprs_lora_take("WIDE1-1", out, sizeof out) == strlen(out) &&
+	      strcmp(out, "Q1TST-7>" APRS_TOCALL ",WIDE1-1::Q1ABC-9  :ack12") == 0);
+	CHECK(aprs_lora_take("WIDE1-1", out, sizeof out) == 0);
+	lora_line("Q1ABC-9>APLRT1,WIDE1-1::Q1TST-7  :Hello{12");
+	CHECK(aprs_msg_count() == 1);
+	CHECK(aprs_lora_take("", out, sizeof out) != 0 && strcmp(out, "Q1TST-7>" APRS_TOCALL "::Q1ABC-9  :ack12") == 0);
+	lora_line("Q1GTE-10>APLRG1,RFONLY,WIDE1-1:}Q1XYZ>APRS,TCPIP,Q1GTE-10*::Q1TST-7  :From the net{77");
+	CHECK(aprs_msg_count() == 2 && aprs_msg_peek(0, &m) && strcmp(m.from, "Q1XYZ") == 0);
+	CHECK(aprs_lora_take("", out, sizeof out) != 0 && strstr(out, "::Q1XYZ    :ack77") != NULL);
+	// not for us, our own back, no message, garbage; no ack wanted
+	lora_line("Q1ABC-9>APLRT1::Q1XYZ    :Not ours{3");
+	lora_line("Q1TST-7>APRS::Q1TST-7  :Echo{4");
+	lora_line("Q1ABC-9>APLRT1:>status");
+	lora_line("Q1ABC-9>APLRT1:");
+	lora_line("garbage");
+	CHECK(aprs_msg_count() == 2);
+	lora_line("Q1ABC-9>APLRT1::Q1TST-7  :No ack");
+	CHECK(aprs_msg_count() == 3 && aprs_lora_take("", out, sizeof out) == 0);
+
+	// ours: three tries, then given up
+	char text[APRS_MSG_TEXT_MAX + 1];
+	memset(text, 'x', sizeof text - 1u);
+	text[sizeof text - 1u] = '\0';
+	CHECK(aprs_send_message("Q1ABC-10", text));
+	run(10);
+	size_t n = aprs_lora_take("WIDE1-1", out, sizeof out);
+	CHECK(n != 0 && n + 3u <= sizeof out && strstr(out, "::Q1ABC-10 :xxx") != NULL && strchr(out, '{') != NULL);
+	CHECK(aprs_lora_take("WIDE1-1", out, sizeof out) == 0);
+	run(31u * 1000u);
+	CHECK(aprs_lora_take("WIDE1-1", out, 40) == 0);		// no room: nothing, not half of it
+	run(61u * 1000u);
+	CHECK(aprs_lora_take("WIDE1-1", out, sizeof out) != 0);
+	run(125u * 1000u);
+	aprs_get_view(&v);
+	CHECK(aprs_lora_take("WIDE1-1", out, sizeof out) == 0 && !v.msg_pending && !v.msg_acked && v.msg_tries == 3);
+
+	// acked: no more tries
+	CHECK(aprs_send_message("Q1ABC-9", "Hi"));
+	run(10);
+	CHECK(aprs_lora_take("", out, sizeof out) != 0 && strchr(out, '{') != NULL);
+	char ack[64];
+	snprintf(ack, sizeof ack, "Q1ABC-9>APLRT1::Q1TST-7  :ack%s", strchr(out, '{') != NULL ? strchr(out, '{') + 1 : "");
+	lora_line(ack);
+	run(31u * 1000u);
+	aprs_get_view(&v);
+	CHECK(v.msg_acked && !v.msg_pending && aprs_lora_take("", out, sizeof out) == 0);
+
+	// the tool left with one under way: over, and not by AFSK either
+	CHECK(aprs_send_message("Q1ABC-9", "Left"));
+	aprs_lora_link(false);
+	run(200u * 1000u);
+	aprs_get_view(&v);
+	CHECK(!v.msg_pending && hw.starts == 0 && nframes == 0);
+	CHECK(aprs_send_message("Q1ABC-9", "By AFSK"));
+	CHECK(wait_start(1, 6000));
+}
+#endif
+
 int main(void)
 {
 	test_defaults();
@@ -2476,6 +2558,9 @@ int main(void)
 	test_third_party_messages();
 	test_message_options();
 	test_message_replaces_pending();
+#if CONFIG_LORA_TX && CONFIG_APRS_RX
+	test_lora_messages();
+#endif
 #if CONFIG_APRS_RX
 	test_message_rejection();
 	test_msg_poll();

@@ -17,7 +17,7 @@ msgctxt "ACARS_TITLE"
 msgid "Aircraft ACARS"
 msgstr "Aerei ACARS"
 
-#: apps/acars.c apps/ais.c apps/dsc.c apps/ft8.c apps/ssb.c apps/weather.c core/ui/ui_fmradio.c core/ui/ui_pager.c
+#: apps/acars.c apps/ais.c apps/dsc.c apps/ft8.c apps/lora.c apps/ssb.c apps/weather.c core/ui/ui_fmradio.c core/ui/ui_pager.c
 msgctxt "FMR_BODY_PAUSED"
 msgid "Paused"
 msgstr "In pausa"
@@ -167,17 +167,17 @@ msgctxt "DSC_BODY_WAITING"
 msgid "Waiting for calls on channel 70. Not a safety watch"
 msgstr "In attesa di chiamate sul canale 70. Non è un ascolto di sicurezza"
 
-#: apps/dsc.c
+#: apps/dsc.c apps/lora.c
 msgctxt "DSC_HINT_LIST"
 msgid "OK list"
 msgstr "OK lista"
 
-#: apps/dsc.c
+#: apps/dsc.c apps/lora.c
 msgctxt "DSC_HINT"
 msgid "OK details"
 msgstr "OK dettagli"
 
-#: apps/ft8.c
+#: apps/ft8.c apps/lora.c
 msgctxt "FT8_BODY_EMPTY"
 msgid "Nothing yet"
 msgstr "Ancora niente"
@@ -207,15 +207,150 @@ msgctxt "FT8_HINT"
 msgid "OK frequency  # log"
 msgstr "OK frequenza  # log"
 
+#: apps/lora.c
+msgctxt "LORA_VALUE_ON_FOOT"
+msgid "On foot"
+msgstr "A piedi"
+
+#: apps/lora.c
+msgctxt "LORA_VALUE_BICYCLE"
+msgid "Bicycle"
+msgstr "Bici"
+
+#: apps/lora.c
+msgctxt "LORA_VALUE_CAR"
+msgid "Car"
+msgstr "Auto"
+
+#: apps/lora.c
+msgctxt "LORA_VALUE_MOTORBIKE"
+msgid "Motorbike"
+msgstr "Moto"
+
+#: apps/lora.c
+msgctxt "LORA_VALUE_TRUCK"
+msgid "Truck"
+msgstr "Camion"
+
+#: apps/lora.c
+msgctxt "LORA_VALUE_BOAT"
+msgid "Boat"
+msgstr "Barca"
+
+#: apps/lora.c
+msgctxt "LORA_VALUE_HOUSE"
+msgid "House"
+msgstr "Casa"
+
+#: apps/lora.c
+msgctxt "LORA_VALUE_CAMP"
+msgid "Camp"
+msgstr "Campeggio"
+
+#: apps/lora.c core/ui/ui_aprs.c core/ui/ui_dmrmon.c core/ui/ui_menus.c core/ui/ui_pager.c core/ui/ui_screens.c core/ui/ui_tetra.c
+msgctxt "VALUE_ON"
+msgid "On"
+msgstr "Sì"
+
+#: apps/lora.c core/ui/fmt.c core/ui/ui_aprs.c core/ui/ui_dmrmon.c core/ui/ui_menus.c core/ui/ui_ook.c core/ui/ui_pager.c core/ui/ui_satellite.c core/ui/ui_screens.c core/ui/ui_tetra.c
+msgctxt "VALUE_OFF"
+msgid "Off"
+msgstr "No"
+
+#: apps/lora.c core/ui/ui_aprs.c
+msgctxt "APRS_ROW_SEND_NOW"
+msgid "Send position now"
+msgstr "Invia posizione ora"
+
+#: apps/lora.c core/ui/ui_find.c core/ui/ui_menus.c
+msgctxt "TITLE_MESSAGES"
+msgid "Messages"
+msgstr "Messaggi"
+
+#: apps/lora.c core/ui/ui_aprs.c
+msgctxt "APRS_LABEL_INTERVAL"
+msgid "Interval"
+msgstr "Intervallo"
+
+#: apps/lora.c
+msgctxt "LORA_LABEL_COMMENT"
+msgid "Comment"
+msgstr "Commento"
+
+#: apps/lora.c
+msgctxt "LORA_LABEL_COMMENT_EACH"
+msgid "Comment every"
+msgstr "Commento ogni"
+
+#: apps/lora.c
+msgctxt "LORA_LABEL_ALTITUDE"
+msgid "Altitude"
+msgstr "Altitudine"
+
+#: apps/lora.c core/ui/ui_aprs.c
+msgctxt "APRS_LABEL_SYMBOL"
+msgid "Symbol"
+msgstr "Simbolo"
+
+#: apps/lora.c core/ui/ui_aprs.c
+msgctxt "APRS_LABEL_PATH"
+msgid "Path"
+msgstr "Percorso"
+
+#: apps/lora.c core/ui/ui_aprs.c core/ui/ui_menus.c
+msgctxt "LABEL_POWER"
+msgid "Power"
+msgstr "Potenza"
+
+#: apps/lora.c core/ui/ui_aprs.c
+msgctxt "APRS_LABEL_FREQUENCY"
+msgid "Frequency"
+msgstr "Frequenza"
+
+#: apps/lora.c core/ui/ui_aprs.c
+msgctxt "APRS_BODY_NO_CALLSIGN"
+msgid "No callsign"
+msgstr "Nessun nominativo"
+
+#: apps/lora.c core/ui/ui_aprs.c
+msgctxt "APRS_BODY_NO_POSITION"
+msgid "No position"
+msgstr "Nessuna posizione"
+
+#: apps/lora.c core/ui/ui_menus.c
+msgctxt "SHARE_TOAST_SENDING"
+msgid "Sending"
+msgstr "Invio"
+
+#: apps/lora.c core/ui/ui_aprs.c
+msgctxt "APRS_TOAST_CANT_SEND_NOW"
+msgid "Can't send now"
+msgstr "Invio non possibile ora"
+
+#: apps/lora.c apps/ssb.c apps/sstv.c core/ui/ui_fmradio.c
+msgctxt "FMR_TOAST_NOT_SAVED"
+msgid "Not saved"
+msgstr "Non salvato"
+
+#: apps/lora.c
+msgctxt "LORA_HINT_BEACON"
+msgid "OK change"
+msgstr "OK cambia"
+
+#: apps/lora.c
+msgctxt "LORA_HINT_STATION"
+msgid "OK list  # message"
+msgstr "OK lista  # messaggio"
+
+#: apps/lora.c
+msgctxt "LORA_HINT"
+msgid "OK details  # menu"
+msgstr "OK dettagli  # menu"
+
 #: apps/ssb.c apps/sstv.c core/ui/ui_fmradio.c core/ui/ui_menus.c core/ui/ui_ook.c core/ui/ui_tetra.c
 msgctxt "TOAST_SAVED"
 msgid "Saved"
 msgstr "Salvato"
-
-#: apps/ssb.c apps/sstv.c core/ui/ui_fmradio.c
-msgctxt "FMR_TOAST_NOT_SAVED"
-msgid "Not saved"
-msgstr "Non salvato"
 
 #: apps/ssb.c
 msgctxt "SSB_ROW_SAVE"
@@ -351,11 +486,6 @@ msgstr "Hardware: "
 msgctxt "ABOUT_VALUE_HWOPT_UNSET"
 msgid "not set"
 msgstr "non impostato"
-
-#: core/ui/fmt.c core/ui/ui_aprs.c core/ui/ui_dmrmon.c core/ui/ui_menus.c core/ui/ui_ook.c core/ui/ui_pager.c core/ui/ui_satellite.c core/ui/ui_screens.c core/ui/ui_tetra.c
-msgctxt "VALUE_OFF"
-msgid "Off"
-msgstr "No"
 
 #: core/ui/fmt.c
 msgctxt "PART_AGO"
@@ -1183,11 +1313,6 @@ msgid "APRS: not in this build"
 msgstr "APRS: non in questa build"
 
 #: core/ui/ui_aprs.c
-msgctxt "APRS_BODY_NO_CALLSIGN"
-msgid "No callsign"
-msgstr "Nessun nominativo"
-
-#: core/ui/ui_aprs.c
 msgctxt "APRS_BODY_ON"
 msgid " on "
 msgstr " su "
@@ -1196,11 +1321,6 @@ msgstr " su "
 msgctxt "APRS_BODY_SENDING"
 msgid " (sending)"
 msgstr " (invio)"
-
-#: core/ui/ui_aprs.c
-msgctxt "APRS_BODY_NO_POSITION"
-msgid "No position"
-msgstr "Nessuna posizione"
 
 #: core/ui/ui_aprs.c
 msgctxt "APRS_BODY_NEXT_IN"
@@ -1223,34 +1343,9 @@ msgid "0-9 pick  Back"
 msgstr "0-9 scegli  Indietro"
 
 #: core/ui/ui_aprs.c
-msgctxt "APRS_ROW_SEND_NOW"
-msgid "Send position now"
-msgstr "Invia posizione ora"
-
-#: core/ui/ui_aprs.c
 msgctxt "APRS_LABEL_BEACONS"
 msgid "Automatic beacons"
 msgstr "Beacon automatici"
-
-#: core/ui/ui_aprs.c
-msgctxt "APRS_LABEL_FREQUENCY"
-msgid "Frequency"
-msgstr "Frequenza"
-
-#: core/ui/ui_aprs.c core/ui/ui_menus.c
-msgctxt "LABEL_POWER"
-msgid "Power"
-msgstr "Potenza"
-
-#: core/ui/ui_aprs.c
-msgctxt "APRS_LABEL_PATH"
-msgid "Path"
-msgstr "Percorso"
-
-#: core/ui/ui_aprs.c
-msgctxt "APRS_LABEL_INTERVAL"
-msgid "Interval"
-msgstr "Intervallo"
 
 #: core/ui/ui_aprs.c
 msgctxt "APRS_LABEL_SMARTBEACONING"
@@ -1282,11 +1377,6 @@ msgctxt "APRS_LABEL_NMEA_ON_USB"
 msgid "NMEA on USB"
 msgstr "NMEA su USB"
 
-#: core/ui/ui_aprs.c core/ui/ui_dmrmon.c core/ui/ui_menus.c core/ui/ui_pager.c core/ui/ui_screens.c core/ui/ui_tetra.c
-msgctxt "VALUE_ON"
-msgid "On"
-msgstr "Sì"
-
 #: core/ui/ui_aprs.c
 msgctxt "APRS_VALUE_AS_CHANNEL"
 msgid "As channel"
@@ -1301,11 +1391,6 @@ msgstr "Invio posizione"
 msgctxt "APRS_TOAST_SET_CALLSIGN_FIRST"
 msgid "Set your callsign first"
 msgstr "Imposta prima il nominativo"
-
-#: core/ui/ui_aprs.c
-msgctxt "APRS_TOAST_CANT_SEND_NOW"
-msgid "Can't send now"
-msgstr "Invio non possibile ora"
 
 #: core/ui/ui_aprs.c
 msgctxt "APRS_TOAST_BEACONS_ON"
@@ -1376,11 +1461,6 @@ msgstr "Velocità"
 msgctxt "APRS_LABEL_COURSE"
 msgid "Course"
 msgstr "Rotta"
-
-#: core/ui/ui_aprs.c
-msgctxt "APRS_LABEL_SYMBOL"
-msgid "Symbol"
-msgstr "Simbolo"
 
 #: core/ui/ui_aprs.c
 msgctxt "APRS_LABEL_PACKETS"
@@ -1896,11 +1976,6 @@ msgstr "OK scegli  Indietro"
 msgctxt "TITLE_CONTACTS"
 msgid "Contacts"
 msgstr "Contatti"
-
-#: core/ui/ui_find.c core/ui/ui_menus.c
-msgctxt "TITLE_MESSAGES"
-msgid "Messages"
-msgstr "Messaggi"
 
 #: core/ui/ui_find.c core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "TITLE_RECENT"
@@ -2801,11 +2876,6 @@ msgstr " via "
 msgctxt "SHARE_TOAST_SENDING_COUNT"
 msgid "Sending "
 msgstr "Invio di "
-
-#: core/ui/ui_menus.c
-msgctxt "SHARE_TOAST_SENDING"
-msgid "Sending"
-msgstr "Invio"
 
 #: core/ui/ui_menus.c
 msgctxt "SHARE_TITLE_TO"

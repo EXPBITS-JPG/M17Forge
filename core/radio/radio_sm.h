@@ -222,6 +222,7 @@ typedef enum {
 #endif
 	RREQ_FMR,		// the FM radio (CONFIG_FM_RADIO, radio_req_fmr): arg the station in Hz, 0 = end
 	RREQ_FMR_SEEK,		// ... arg 1 / -1: search up / down
+	RREQ_LORA,		// radio_task.c: arg the id | the power level << 8, sm.lora_* the packet (CONFIG_LORA_TX)
 	RREQ_APP_RX,		// an app's receiver (CONFIG_APPS, radio_req_app_rx): arg its frequency in Hz, 0 = end
 	RREQ_PANO,		// the RF panorama (CONFIG_PANORAMA, radio_pano.h): arg 1 take the receiver and sweep, 0 give it back
 	// New request types go above
@@ -668,6 +669,11 @@ typedef struct {
 	ook_mem_t ook_next;		// RREQ_OOK_TIMED's
 	uint8_t ook_auto_s;		// sent without PTT, for this long; 0 by PTT
 #endif
+#endif
+#if CONFIG_LORA_TX && CONFIG_APPS
+	uint32_t lora_hz;		// RREQ_LORA's packet
+	uint8_t lora_len;
+	uint8_t lora_p[RADIO_LORA_MAX];
 #endif
 	bool tx_no_ptt;		// on the air without PTT (a DMR data burst list): not the user's transmission, no "after PTT"
 #if CONFIG_SATELLITE_TLE

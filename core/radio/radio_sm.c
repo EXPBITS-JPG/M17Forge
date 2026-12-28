@@ -6363,7 +6363,7 @@ static inline void roam_cancel(radio_sm_t *sm, uint32_t now_ms) { (void)sm; (voi
 void radio_sm_shown_view(const radio_sm_t *sm, radio_view_t *v) { (void)sm; (void)v; }
 #endif
 
-#if CONFIG_APRS_AFSK || (CONFIG_OOK && CONFIG_CLOCK)
+#if CONFIG_APRS_AFSK || (CONFIG_OOK && CONFIG_CLOCK) || CONFIG_LORA_TX
 // Nothing under way that a transmission of the radio's own would cut or miss
 static bool at_rest(const radio_sm_t *sm)
 {
@@ -6798,6 +6798,51 @@ static void ook_request(radio_sm_t *sm, const radio_req_t *req)
 	if (sm->ook_phase == OOK_PH_OFF) {
 		ook_view(sm, sm->ook_armed ? RADIO_OOK_ARMED : RADIO_OOK_OFF);	// a send under way ends at PTT up
 	}
+}
+#endif
+
+#if CONFIG_LORA_TX && CONFIG_APPS
+
+// An app's LoRa packet (hal_radio_t.tx_lora), from a radio at rest only. The board sends it inside tx(), so this
+// returns with it on the air and gone. The caller's receiver starts again by itself on the frequency it asks for
+static void lora_send(radio_sm_t *sm, uint8_t id, uint8_t power, uint32_t now_ms)
+{
+	static const subtone_t none = { TONE_NONE, 0 };
+	uint32_t hz = sm->lora_hz;
+
+	if (id == sm->view.lora_sent)
+		return;
+	sm->view.lora_sent = id;
+	sm->view.lora_ok = false;
+	changed(sm);
+	if (board.radio->tx_lora == NULL || !at_rest(sm) || !tx_limit_allows(hz) || !board_in_band(hz, true) ||
+	    power >= board.power_count) {
+		return;
+	}
+	end_reception(sm, now_ms);
+#if CONFIG_APPS
+	radio_app_release();		// its samples stop with the receiver
+#endif
+	if (sm->board_mode != RADIO_MODE_FM) {
+		dmr_end(sm);
+		sm->board_mode = RADIO_MODE_FM;
+		board.radio->set_mode(RADIO_MODE_FM);
+	}
+	if (!board.radio->tx_lora(sm->lora_p, sm->lora_len)) {
+		tune(sm, now_ms);
+		return;
+	}
+	sm->view.state = RS_TX;
+	outputs(sm);
+	bool keyed = key_tx(sm, hz, RADIO_BW_12K5, power, &none);
+	sm->view.lora_ok = board.radio->tx_lora(NULL, 0) && keyed;	// refused: not for the next key-up
+	board.radio->tx_off();
+	sm->tx_end_ms = now_ms;		// the poll's own time: it went on without us
+	sm->view.last_tx_ms = now_ms != 0u ? now_ms : 1u;
+	sm->view.state = RS_IDLE;
+	tune(sm, now_ms);
+	outputs(sm);
+	changed(sm);
 }
 #endif
 
@@ -10135,6 +10180,7 @@ static const uint8_t req_flags[RREQ_COUNT] = {
 	[RREQ_FMR] = RQ_KEEP_ROAM,
 	[RREQ_FMR_SEEK] = RQ_KEEP_ROAM,
 	[RREQ_PAGER] = RQ_KEEP_ROAM,
+	[RREQ_LORA] = RQ_ALERT | RQ_KEEP_APRS,
 	[RREQ_APP_RX] = RQ_ALERT,	// it hops by itself: no activity
 #if CONFIG_HOTSPOT_YSF
 	[RREQ_HS_YSF_KEY] = RQ_ALERT,		// the hotspot's network traffic, not the user
@@ -11028,6 +11074,9 @@ void radio_sm_request(radio_sm_t *sm, const radio_req_t *req, uint32_t now_ms)
 #endif
 #endif
 #if CONFIG_APPS
+#if CONFIG_LORA_TX
+	case RREQ_LORA: lora_send(sm, (uint8_t)req->arg, (uint8_t)(req->arg >> 8), now_ms); break;
+#endif
 	case RREQ_APP_RX: app_tune(sm, (uint32_t)req->arg, busy, now_ms); break;
 #endif
 #if CONFIG_POCSAG

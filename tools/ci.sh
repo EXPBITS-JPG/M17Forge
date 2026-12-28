@@ -75,8 +75,8 @@
 set -u
 # Switches the maximal configuration leaves off on every board: bench diagnostics, never in a release; and M17, whose
 # Codec2 (about 39 KB of flash, a 16 KB stack) fits only beside a trimmed set (each board's [ci] extra "m17"); and
-# TETRA, about 33 KB that only a board with the wide tap can use: that board's default build has it
-MAXIMAL_SKIP="AUDIO_PROBE AIR_RAW DEBUGLINK_DMRIP M17 TETRA"
+# LORA_TX, which only a board with tx_lora can use, and TETRA, about 33 KB that only a board with the wide tap can use: that board's default build has it
+MAXIMAL_SKIP="LORA_TX AUDIO_PROBE AIR_RAW DEBUGLINK_DMRIP M17 TETRA"
 cd "$(dirname "$0")/.." || exit 2
 
 QUICK=0

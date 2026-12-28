@@ -117,7 +117,7 @@ bool ui_tetra_from_vfo(uint32_t hz);
 bool ui_tetra_on(void);		// a TETRA screen is open: the receiver has the radio
 #endif
 
-#if CONFIG_OOK || CONFIG_TETRA || CONFIG_FM_RADIO
+#if CONFIG_OOK || CONFIG_TETRA || CONFIG_FM_RADIO || CONFIG_LORA_TX
 // The text editor on a memory's name; done once it is kept
 void ui_menus_name_text(char *target, uint8_t max, void (*done)(void));
 #endif
@@ -181,6 +181,7 @@ void ui_pop(void);
 // The backlight tests: hold the light at a percent (0-100) against the dim and off times, or -1 to let it go
 void ui_backlight_hold(int16_t percent);
 #endif
+bool ui_back_to(uint8_t scr);	// CONFIG_APPS: down to the open screen scr; false: it isn't open
 void ui_go_home(void);
 void ui_toast(const char *text);
 // A page of text's keys: Up / Down and the knob scroll *first up to max (ui_draw_text_page's answer)

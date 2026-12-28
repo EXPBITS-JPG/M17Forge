@@ -160,6 +160,10 @@ typedef struct {
 	// ook_stop leaves the carrier on, as the transmission was before
 	bool (*ook_start)(const uint8_t *chips, uint16_t nchips, uint16_t te_us);
 	void (*ook_stop)(void);
+	// Optional (CONFIG_LORA_TX, core/lora): one LoRa packet of len bytes at p, kept for the next key-up in FM: tx sends it
+	// on the carrier before it returns, 2 to 5 s later. false: a length out of range. len 0: nothing is kept any more;
+	// true when the last one was sent whole
+	bool (*tx_lora)(const uint8_t *p, uint8_t len);
 } hal_radio_t;
 
 #endif

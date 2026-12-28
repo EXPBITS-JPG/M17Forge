@@ -19,7 +19,7 @@ msgctxt "ACARS_TITLE"
 msgid "Aircraft ACARS"
 msgstr "飞机 ACARS"
 
-#: apps/acars.c apps/ais.c apps/dsc.c apps/ft8.c apps/ssb.c apps/weather.c core/ui/ui_fmradio.c core/ui/ui_pager.c
+#: apps/acars.c apps/ais.c apps/dsc.c apps/ft8.c apps/lora.c apps/ssb.c apps/weather.c core/ui/ui_fmradio.c core/ui/ui_pager.c
 msgctxt "FMR_BODY_PAUSED"
 msgid "Paused"
 msgstr "已暂停"
@@ -169,17 +169,17 @@ msgctxt "DSC_BODY_WAITING"
 msgid "Waiting for calls on channel 70. Not a safety watch"
 msgstr "等待 70 信道呼叫。不能用于安全值守"
 
-#: apps/dsc.c
+#: apps/dsc.c apps/lora.c
 msgctxt "DSC_HINT_LIST"
 msgid "OK list"
 msgstr "OK 列表"
 
-#: apps/dsc.c
+#: apps/dsc.c apps/lora.c
 msgctxt "DSC_HINT"
 msgid "OK details"
 msgstr "OK 详情"
 
-#: apps/ft8.c
+#: apps/ft8.c apps/lora.c
 msgctxt "FT8_BODY_EMPTY"
 msgid "Nothing yet"
 msgstr "暂无"
@@ -209,15 +209,150 @@ msgctxt "FT8_HINT"
 msgid "OK frequency  # log"
 msgstr "OK 频率  # 记录"
 
+#: apps/lora.c
+msgctxt "LORA_VALUE_ON_FOOT"
+msgid "On foot"
+msgstr "步行"
+
+#: apps/lora.c
+msgctxt "LORA_VALUE_BICYCLE"
+msgid "Bicycle"
+msgstr "自行车"
+
+#: apps/lora.c
+msgctxt "LORA_VALUE_CAR"
+msgid "Car"
+msgstr "小车"
+
+#: apps/lora.c
+msgctxt "LORA_VALUE_MOTORBIKE"
+msgid "Motorbike"
+msgstr "机车"
+
+#: apps/lora.c
+msgctxt "LORA_VALUE_TRUCK"
+msgid "Truck"
+msgstr "卡车"
+
+#: apps/lora.c
+msgctxt "LORA_VALUE_BOAT"
+msgid "Boat"
+msgstr "船"
+
+#: apps/lora.c
+msgctxt "LORA_VALUE_HOUSE"
+msgid "House"
+msgstr "家"
+
+#: apps/lora.c
+msgctxt "LORA_VALUE_CAMP"
+msgid "Camp"
+msgstr "野营"
+
+#: apps/lora.c core/ui/ui_aprs.c core/ui/ui_dmrmon.c core/ui/ui_menus.c core/ui/ui_pager.c core/ui/ui_screens.c core/ui/ui_tetra.c
+msgctxt "VALUE_ON"
+msgid "On"
+msgstr "开"
+
+#: apps/lora.c core/ui/fmt.c core/ui/ui_aprs.c core/ui/ui_dmrmon.c core/ui/ui_menus.c core/ui/ui_ook.c core/ui/ui_pager.c core/ui/ui_satellite.c core/ui/ui_screens.c core/ui/ui_tetra.c
+msgctxt "VALUE_OFF"
+msgid "Off"
+msgstr "关"
+
+#: apps/lora.c core/ui/ui_aprs.c
+msgctxt "APRS_ROW_SEND_NOW"
+msgid "Send position now"
+msgstr "立即发送位置"
+
+#: apps/lora.c core/ui/ui_find.c core/ui/ui_menus.c
+msgctxt "TITLE_MESSAGES"
+msgid "Messages"
+msgstr "消息"
+
+#: apps/lora.c core/ui/ui_aprs.c
+msgctxt "APRS_LABEL_INTERVAL"
+msgid "Interval"
+msgstr "间隔"
+
+#: apps/lora.c
+msgctxt "LORA_LABEL_COMMENT"
+msgid "Comment"
+msgstr "备注"
+
+#: apps/lora.c
+msgctxt "LORA_LABEL_COMMENT_EACH"
+msgid "Comment every"
+msgstr "备注间隔"
+
+#: apps/lora.c
+msgctxt "LORA_LABEL_ALTITUDE"
+msgid "Altitude"
+msgstr "海拔"
+
+#: apps/lora.c core/ui/ui_aprs.c
+msgctxt "APRS_LABEL_SYMBOL"
+msgid "Symbol"
+msgstr "标志"
+
+#: apps/lora.c core/ui/ui_aprs.c
+msgctxt "APRS_LABEL_PATH"
+msgid "Path"
+msgstr "路径"
+
+#: apps/lora.c core/ui/ui_aprs.c core/ui/ui_menus.c
+msgctxt "LABEL_POWER"
+msgid "Power"
+msgstr "功率"
+
+#: apps/lora.c core/ui/ui_aprs.c
+msgctxt "APRS_LABEL_FREQUENCY"
+msgid "Frequency"
+msgstr "频率"
+
+#: apps/lora.c core/ui/ui_aprs.c
+msgctxt "APRS_BODY_NO_CALLSIGN"
+msgid "No callsign"
+msgstr "无呼号"
+
+#: apps/lora.c core/ui/ui_aprs.c
+msgctxt "APRS_BODY_NO_POSITION"
+msgid "No position"
+msgstr "无位置"
+
+#: apps/lora.c core/ui/ui_menus.c
+msgctxt "SHARE_TOAST_SENDING"
+msgid "Sending"
+msgstr "发送中"
+
+#: apps/lora.c core/ui/ui_aprs.c
+msgctxt "APRS_TOAST_CANT_SEND_NOW"
+msgid "Can't send now"
+msgstr "现在无法发送"
+
+#: apps/lora.c apps/ssb.c apps/sstv.c core/ui/ui_fmradio.c
+msgctxt "FMR_TOAST_NOT_SAVED"
+msgid "Not saved"
+msgstr "未保存"
+
+#: apps/lora.c
+msgctxt "LORA_HINT_BEACON"
+msgid "OK change"
+msgstr "OK 更改"
+
+#: apps/lora.c
+msgctxt "LORA_HINT_STATION"
+msgid "OK list  # message"
+msgstr "OK 列表  # 消息"
+
+#: apps/lora.c
+msgctxt "LORA_HINT"
+msgid "OK details  # menu"
+msgstr "OK 详情  # 菜单"
+
 #: apps/ssb.c apps/sstv.c core/ui/ui_fmradio.c core/ui/ui_menus.c core/ui/ui_ook.c core/ui/ui_tetra.c
 msgctxt "TOAST_SAVED"
 msgid "Saved"
 msgstr "已保存"
-
-#: apps/ssb.c apps/sstv.c core/ui/ui_fmradio.c
-msgctxt "FMR_TOAST_NOT_SAVED"
-msgid "Not saved"
-msgstr "未保存"
 
 #: apps/ssb.c
 msgctxt "SSB_ROW_SAVE"
@@ -353,11 +488,6 @@ msgstr "设备： "
 msgctxt "ABOUT_VALUE_HWOPT_UNSET"
 msgid "not set"
 msgstr "未设置"
-
-#: core/ui/fmt.c core/ui/ui_aprs.c core/ui/ui_dmrmon.c core/ui/ui_menus.c core/ui/ui_ook.c core/ui/ui_pager.c core/ui/ui_satellite.c core/ui/ui_screens.c core/ui/ui_tetra.c
-msgctxt "VALUE_OFF"
-msgid "Off"
-msgstr "关"
 
 #: core/ui/fmt.c
 msgctxt "PART_AGO"
@@ -1185,11 +1315,6 @@ msgid "APRS: not in this build"
 msgstr "APRS：本版本无"
 
 #: core/ui/ui_aprs.c
-msgctxt "APRS_BODY_NO_CALLSIGN"
-msgid "No callsign"
-msgstr "无呼号"
-
-#: core/ui/ui_aprs.c
 msgctxt "APRS_BODY_ON"
 msgid " on "
 msgstr " 于 "
@@ -1198,11 +1323,6 @@ msgstr " 于 "
 msgctxt "APRS_BODY_SENDING"
 msgid " (sending)"
 msgstr " （发送中）"
-
-#: core/ui/ui_aprs.c
-msgctxt "APRS_BODY_NO_POSITION"
-msgid "No position"
-msgstr "无位置"
 
 #: core/ui/ui_aprs.c
 msgctxt "APRS_BODY_NEXT_IN"
@@ -1225,34 +1345,9 @@ msgid "0-9 pick  Back"
 msgstr "0-9 选  返回"
 
 #: core/ui/ui_aprs.c
-msgctxt "APRS_ROW_SEND_NOW"
-msgid "Send position now"
-msgstr "立即发送位置"
-
-#: core/ui/ui_aprs.c
 msgctxt "APRS_LABEL_BEACONS"
 msgid "Automatic beacons"
 msgstr "自动信标"
-
-#: core/ui/ui_aprs.c
-msgctxt "APRS_LABEL_FREQUENCY"
-msgid "Frequency"
-msgstr "频率"
-
-#: core/ui/ui_aprs.c core/ui/ui_menus.c
-msgctxt "LABEL_POWER"
-msgid "Power"
-msgstr "功率"
-
-#: core/ui/ui_aprs.c
-msgctxt "APRS_LABEL_PATH"
-msgid "Path"
-msgstr "路径"
-
-#: core/ui/ui_aprs.c
-msgctxt "APRS_LABEL_INTERVAL"
-msgid "Interval"
-msgstr "间隔"
 
 #: core/ui/ui_aprs.c
 msgctxt "APRS_LABEL_SMARTBEACONING"
@@ -1284,11 +1379,6 @@ msgctxt "APRS_LABEL_NMEA_ON_USB"
 msgid "NMEA on USB"
 msgstr "USB NMEA"
 
-#: core/ui/ui_aprs.c core/ui/ui_dmrmon.c core/ui/ui_menus.c core/ui/ui_pager.c core/ui/ui_screens.c core/ui/ui_tetra.c
-msgctxt "VALUE_ON"
-msgid "On"
-msgstr "开"
-
 #: core/ui/ui_aprs.c
 msgctxt "APRS_VALUE_AS_CHANNEL"
 msgid "As channel"
@@ -1303,11 +1393,6 @@ msgstr "正在发送位置"
 msgctxt "APRS_TOAST_SET_CALLSIGN_FIRST"
 msgid "Set your callsign first"
 msgstr "请先设置呼号"
-
-#: core/ui/ui_aprs.c
-msgctxt "APRS_TOAST_CANT_SEND_NOW"
-msgid "Can't send now"
-msgstr "现在无法发送"
 
 #: core/ui/ui_aprs.c
 msgctxt "APRS_TOAST_BEACONS_ON"
@@ -1378,11 +1463,6 @@ msgstr "速度"
 msgctxt "APRS_LABEL_COURSE"
 msgid "Course"
 msgstr "移动方位"
-
-#: core/ui/ui_aprs.c
-msgctxt "APRS_LABEL_SYMBOL"
-msgid "Symbol"
-msgstr "标志"
 
 #: core/ui/ui_aprs.c
 msgctxt "APRS_LABEL_PACKETS"
@@ -1898,11 +1978,6 @@ msgstr "OK 选  返回"
 msgctxt "TITLE_CONTACTS"
 msgid "Contacts"
 msgstr "联系人"
-
-#: core/ui/ui_find.c core/ui/ui_menus.c
-msgctxt "TITLE_MESSAGES"
-msgid "Messages"
-msgstr "消息"
 
 #: core/ui/ui_find.c core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "TITLE_RECENT"
@@ -2803,11 +2878,6 @@ msgstr " 经 "
 msgctxt "SHARE_TOAST_SENDING_COUNT"
 msgid "Sending "
 msgstr "正在发送 "
-
-#: core/ui/ui_menus.c
-msgctxt "SHARE_TOAST_SENDING"
-msgid "Sending"
-msgstr "发送中"
 
 #: core/ui/ui_menus.c
 msgctxt "SHARE_TITLE_TO"

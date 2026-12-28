@@ -5,6 +5,7 @@
 //
 // The FD6818 is also driven from the DMR interrupts (the per-burst TX / RX switch), so every FD6818 frame runs with
 // interrupts off (the bus's crit_enter); a frame takes about 50 us.
+#include <string.h>
 #include "dm32.h"
 #include "config.h"
 #include "pins.h"
@@ -17,6 +18,11 @@
 #include "hrc_afsk.h"
 #if CONFIG_OOK
 #include "hrc_ook.h"
+#endif
+#if CONFIG_LORA_TX
+#include "lora/lora_tx.h"
+#include "FreeRTOS.h"
+#include "task.h"
 #endif
 #include "radio/ref_trim.h"
 #include "radio/pa_keyup.h"
@@ -137,6 +143,11 @@ static bool pcm_on;		// a beep or DMR voice plays through the codec
 static bool rx_audio;		// the squelch is open (the radio's audio hook)
 static bool asleep;		// the receiver is powered down between listen windows (rx_sleep)
 static bool aprs_listen;	// APRS takes the HR_C7000's FM audio (aprs_listen_route)
+#if CONFIG_LORA_TX
+static uint8_t lora_kept[LORA_LEN_MAX], lora_kept_len;	// a packet for the next key-up
+static bool lora_sent;
+static void lora_play(void);
+#endif
 static bool afsk_tx;		// APRS tones play through the prompt FIFO into the modulator (afsk_tx_route)
 
 // The speaker amplifier is on while any user wants it
@@ -826,6 +837,13 @@ static bool tx(uint32_t hz, radio_bw_t bw, uint8_t power, const subtone_t *tone)
 		pa_ramp(true, DM32_UP_START_PCT, DM32_UP_CRAWL_STEPS, DM32_UP_CRAWL_US, DM32_UP_RISE_STEPS, DM32_UP_RISE_US);
 	}
 	ring_play();
+#if CONFIG_LORA_TX
+	if (lora_kept_len != 0u && mode == RADIO_MODE_FM) {
+		transmitting = true;
+		hal_delay_ms(100);
+		lora_play();
+	}
+#endif
 	return true;
 }
 
@@ -1211,6 +1229,105 @@ static bool tx_ook(const uint8_t *bits, uint16_t nbits, uint16_t te_us, uint8_t 
 }
 #endif
 
+#if CONFIG_LORA_TX
+// The FD6818's DCS generator with a constant code is a steady level into the modulator, down to DC, and 0x40 scales it:
+// b11:8 an exponent, b7:0 a mantissa, b13:12 the sign (3 up, 1 down). 25.159 Hz a unit at gain 127, linear past 77 kHz
+// each way (measured with an SDR at 433.775 MHz). The synthesizer stays locked and the phase continuous
+#define LORA_FD_DCS_CODE	0x0FFFu
+#define LORA_FD_DCS_ON		0x887Fu		// b15 on, b11 24 bits, the gain
+#define LORA_MHZ_PER_UNIT	25184u		// sweeping, 0.1 % above the steady 25159
+#define LORA_STEP_US		190u
+
+static uint16_t lora_dev_word(int32_t hz)
+{
+	uint32_t u = (uint32_t)(hz < 0 ? -hz : hz) * 256u / 25u;	// 1/256 unit, 25.159 Hz corrected below
+	uint8_t e = 8;
+
+	u -= u / 158u;
+	while (e < 15u && u >= 512u * 256u) {
+		u >>= 1;
+		e++;
+	}
+	while (e > 0u && u < 256u * 256u) {
+		u <<= 1;
+		e--;
+	}
+	u = (u + 128u) >> 8;
+	u = u < 256u ? 256u : u > 511u ? 511u : u;
+	return (uint16_t)((hz < 0 ? 0x1000u : 0x3000u) | (uint32_t)e << 8 | (u & 0xFFu));
+}
+
+static int32_t lora_dev_hz16(uint16_t w)	// the word's frequency, 1/16 Hz
+{
+	int32_t v = (int32_t)(((uint64_t)(256u + (w & 0xFFu)) << (w >> 8 & 15u)) * LORA_MHZ_PER_UNIT / 16000u);
+	return w & 0x2000u ? v : -v;
+}
+
+static bool tx_lora(const uint8_t *p, uint8_t len)
+{
+	bool was = lora_sent;
+
+	lora_kept_len = 0;
+	lora_sent = false;
+	if (len == 0u)
+		return was;
+	if (len < 2u || len > sizeof lora_kept)
+		return false;
+	memcpy(lora_kept, p, len);
+	lora_kept_len = len;
+	return true;
+}
+
+// The kept packet, on the carrier just keyed. Each step corrects the phase the last ones left (the word's rounding,
+// another task's turn)
+static void lora_play(void)
+{
+	static uint16_t syms[LORA_SYMS_MAX];
+	uint16_t n = lora_symbols(lora_kept, lora_kept_len, syms);
+
+	lora_kept_len = 0;
+	uint16_t r40 = fd6818_read(&fd, FD6818_REG_BAND_B), r51 = fd6818_read(&fd, FD6818_REG_SUBAUDIO);
+	uint16_t r07 = fd6818_read(&fd, FD6818_REG_CTCSS_FREQ);
+	// The modem's own FM (the microphone, on the reference too) off
+	hrc_pin_write(PIN_MIC_PATH, false);
+	hrc7000_wr(&modem, C7_FM_PTT, 0);
+	fd6818_tx_audio(&fd, false);
+	fd6818_write(&fd, FD6818_REG_BAND_B, lora_dev_word(-62500));
+	fd6818_write(&fd, FD6818_REG_CTCSS_FREQ, 0x0AD7);
+	fd6818_write(&fd, FD6818_REG_DCS_CODE, LORA_FD_DCS_CODE);
+	fd6818_write(&fd, FD6818_REG_DCS_CODE, 0x8000u | LORA_FD_DCS_CODE);
+	fd6818_write(&fd, FD6818_REG_SUBAUDIO, LORA_FD_DCS_ON);
+	// The audio path takes some 200 ms to come to rest after the mute: 300 Hz of it at this deviation
+	hal_delay_ms(250);
+
+	UBaseType_t prio = uxTaskPriorityGet(NULL);
+	vTaskPrioritySet(NULL, configMAX_PRIORITIES - 1);	// another task's turn costs the chirp
+	const uint32_t air = lora_air_us(n) * 16u, step = LORA_STEP_US * 16u;	// 1/16 us
+	uint32_t t0 = hrc_cycles(), t = 0, last = 0, due = 0, phase = 0;
+	int32_t set = lora_dev_hz16(lora_dev_word(-62500));
+	while (transmitting && (t = (hrc_cycles() - t0) / 21u * 4u) < air) {
+		if (t < due)
+			continue;
+		phase += (uint32_t)(((int64_t)set * (int64_t)(t - last) * 1099512) >> 16);	// 2^32 / 1e6 / 256
+		last = t;
+		due = t + step;
+		uint32_t end = due < air ? due : air - 1u;
+		int32_t ff = lora_offset_hz(syms, n, (t + (end - t) / 2u) / 16u);
+		uint32_t ahead = (uint32_t)(((int64_t)ff * step * 17592186) >> 16);
+		int32_t err = (int32_t)(lora_phase(syms, n, end) - phase - ahead);	// cycles / 2^32
+		int32_t hz = ff + (int32_t)((int64_t)err * 1000000 / (int32_t)LORA_STEP_US >> 32);
+		uint16_t w = lora_dev_word(hz > 75000 ? 75000 : hz < -75000 ? -75000 : hz);
+		fd6818_write(&fd, FD6818_REG_BAND_B, w);
+		set = lora_dev_hz16(w);
+	}
+	vTaskPrioritySet(NULL, prio);
+	lora_sent = t >= air;
+	fd6818_write(&fd, FD6818_REG_SUBAUDIO, r51);
+	fd6818_write(&fd, FD6818_REG_CTCSS_FREQ, r07);
+	fd6818_write(&fd, FD6818_REG_BAND_B, r40);	// the carrier stays until the key is up, unmodulated
+}
+#endif
+
 const hal_radio_t dm32_radio = {
 	.mic_pcm_db = MIC_PCM_DB,
 	.init = init,
@@ -1242,6 +1359,9 @@ const hal_radio_t dm32_radio = {
 	.tx_ook = tx_ook,
 	.ook_start = ook_start,
 	.ook_stop = hrc_ook_stop,
+#endif
+#if CONFIG_LORA_TX
+	.tx_lora = tx_lora,
 #endif
 };
 

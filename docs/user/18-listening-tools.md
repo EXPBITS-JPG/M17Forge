@@ -4,7 +4,7 @@
 # Ships, aircraft and weather sensors
 
 On radios that keep tools in their data flash (`CONFIG_APPS`, [radios](23-radios.md)), the **Tools** menu has
-screens that receive data and show it as text, and a receiver of single sideband. None of them transmits.
+screens that receive data and show it as text, and a receiver of single sideband. Only [LoRa APRS](#lora-aprs) transmits.
 
 | Tool | What it hears | What you need |
 |---|---|---|
@@ -69,6 +69,30 @@ FT8 is busiest on 28 and 50 MHz, where the radio needs an antenna for the band.
 
 **The log** keeps each station once a day and band, some 2000 of them, also with the radio switched off. Leave the radio
 listening and look later at how far it heard: it does not switch itself off while the tool is open.
+
+## LoRa APRS
+
+**Tools > LoRa APRS** shows the amateur stations of the LoRa APRS network on 433.775 MHz, sends your position there and
+exchanges short messages. You need an amateur license and your callsign in the radio ([APRS](13-aprs.md)). It works
+only while the tool is open.
+
+| Key | In the list | In a station's text | In the menu |
+|---|---|---|---|
+| Up / Down, knob | Choose a station | | Choose a row |
+| **OK** | Its text | Back to the list | Change it, send or open |
+| **#** | The menu | Write to that station | Back to the list |
+
+- **Send position now** sends one beacon. **Interval** sends them by itself: every 2 to 30 minutes, or **On foot**,
+  **Bicycle** or **Car**, more often the faster you go and when you turn, and every 15 minutes standing still.
+- **Comment** goes with the position, in every beacon or one of several (**Comment every**). A shorter packet leaves the
+  channel free for others.
+- **Messages** has those received; **#** on one answers it. The line on top follows yours: `1/3` is the first of three
+  tries, `OK` means it was received. Leaving the tool gives up one still under way.
+- **Path** `WIDE1-1` lets one gateway or digipeater repeat you. **Frequency** has 439.9125 MHz for the United Kingdom.
+
+The radio has no LoRa chip and sees a part of the signal only, so **it hears less far than a LoRa tracker**; its
+transmissions are normal ones. While it sends, 2 to 5 seconds, it does nothing else. Tested with a LoRa APRS gateway at
+500 mW; the higher power levels are not tried yet.
 
 ## Take it to your computer
 

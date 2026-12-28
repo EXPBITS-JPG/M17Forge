@@ -17,7 +17,7 @@ static const app_ops_t *const linked[] = {
 static const app_ops_t *open;
 static uint32_t rx_hz;
 
-bool apps_installed(uint16_t id) { return id >= APP_ID_WEATHER && id <= APP_ID_FT8; }
+bool apps_installed(uint16_t id) { return id >= APP_ID_WEATHER && id <= APP_ID_LORA; }
 
 apps_err_t apps_open(uint16_t id)
 {

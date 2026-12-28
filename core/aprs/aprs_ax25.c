@@ -603,7 +603,6 @@ void aprs_ax25_init(uint32_t now_ms)
 {
 	aprs_s.host_tokens = HOST_BURST;
 	aprs_s.host_refill_ms = now_ms;
-	aprs_s.msg_seq = (uint16_t)(now_ms % 900u);
 }
 
 void aprs_ax25_poll(uint32_t now_ms)
@@ -666,6 +665,11 @@ void aprs_ax25_service(void)
 		aprs_changed();
 		return;
 	}
+#if CONFIG_LORA_TX
+	if (aprs_s.out.lora) {
+		return;
+	}
+#endif
 	if (aprs_s.block != APRS_OK) {
 		return;
 	}
@@ -870,6 +874,13 @@ static void message_in(const ax25_frame_t *f, const aprs_parsed_t *p)
 		memcpy(aprs_s.v.last_msg_from, from, sizeof(aprs_s.v.last_msg_from));
 		aprs_changed();
 	}
+#if CONFIG_LORA_TX
+	if (aprs_s.lora_in) {
+		memcpy(aprs_s.lora_ack_to, from, sizeof(aprs_s.lora_ack_to));
+		memcpy(aprs_s.lora_ack, p->msgno, sizeof(aprs_s.lora_ack));
+		return;
+	}
+#endif
 	if (p->msgno[0] != '\0' && aprs_s.block == APRS_OK) {
 		size_t n = aprs_build_ack(from, p->msgno, false, aprs_s.info, sizeof(aprs_s.info));
 		if (n != 0) {
@@ -940,6 +951,86 @@ void aprs_rx_frame(const uint8_t *frame, size_t n, uint32_t now_ms)
 	aprs_changed();
 	UNLOCK();
 }
+
+#if CONFIG_LORA_TX
+void aprs_lora_link(bool on)
+{
+	LOCK();
+	if (!on) {
+		aprs_s.lora_ack[0] = '\0';
+		if (aprs_s.out.lora && aprs_s.out.active) {
+			aprs_s.out.active = false;
+			aprs_changed();
+		}
+	}
+	aprs_s.lora = on;
+	UNLOCK();
+}
+
+void aprs_lora_rx(const char *line, size_t n, uint32_t now_ms)
+{
+	ax25_frame_t f;
+	aprs_parsed_t p;
+	if (!ax25_from_tnc2(line, n, &f) || f.info_len == 0 || !aprs_parse(&f.dst, f.info, f.info_len, &p)) {
+		return;
+	}
+	LOCK();
+	aprs_s.now = now_ms;
+	if (aprs_s.me_ok && !ax25_addr_equal(&f.src, &aprs_s.me)) {
+		aprs_s.lora_in = true;
+		if (p.type == APRS_T_MESSAGE) {
+			message_in(&f, &p);
+		} else if (p.type == APRS_T_THIRD_PARTY) {
+			third_party_in(&f);
+		}
+		aprs_s.lora_in = false;
+	}
+	UNLOCK();
+}
+
+size_t aprs_lora_take(const char *path, char *out, size_t max)
+{
+	size_t n = 0, k;
+	LOCK();
+	if (!aprs_s.me_ok) {
+	} else if (aprs_s.lora_ack[0] != '\0') {
+		n = aprs_build_ack(aprs_s.lora_ack_to, aprs_s.lora_ack, false, aprs_s.info, sizeof(aprs_s.info));
+		aprs_s.lora_ack[0] = '\0';
+	} else if (aprs_s.out.active && aprs_s.out.lora && !aprs_s.out.acked && aprs_s.out.tries < APRS_MSG_TRIES &&
+		   (int32_t)(aprs_s.now - aprs_s.out.next_ms) >= 0) {
+		n = aprs_build_message(aprs_s.out.to, aprs_s.out.text, aprs_s.out.msgno, aprs_s.info, sizeof(aprs_s.info));
+		aprs_s.out.tries++;
+		aprs_s.out.next_ms = aprs_s.now + (MSG_RETRY_MS << (aprs_s.out.tries - 1u));
+		if (!aprs_s.out.want_ack) {
+			aprs_s.out.active = false;
+		}
+		aprs_changed();
+	}
+	if (n != 0) {
+		char me[AX25_CALL_LEN + 4];
+		addr_text(&aprs_s.me, me);
+		const char *part[] = { me, ">" APRS_TOCALL, path[0] != '\0' ? "," : "", path, ":" };
+		size_t at = 0;
+		for (uint8_t i = 0; i < sizeof(part) / sizeof(part[0]) && at < max; i++) {
+			k = strlen(part[i]);
+			if (at + k + n >= max) {
+				at = max;
+				break;
+			}
+			memcpy(out + at, part[i], k);
+			at += k;
+		}
+		if (at < max) {
+			memcpy(out + at, aprs_s.info, n);
+			at += n;
+			out[at] = '\0';
+		}
+		n = at < max ? at : 0u;
+	}
+	UNLOCK();
+	return n;
+}
+#endif
 
 static void demod_frame(const uint8_t *frame, size_t n, void *ctx)
 {
@@ -1223,16 +1314,27 @@ bool aprs_send_message_opts(const char *to, const char *text, uint8_t flags)
 		xl += cn;
 	}
 	LOCK();
-	if (rf_block() != APRS_OK) {
+#if CONFIG_LORA_TX
+	bool lora = aprs_s.lora;
+#else
+	const bool lora = false;
+#endif
+	if (lora ? !aprs_s.me_ok : rf_block() != APRS_OK) {
 		UNLOCK();
 		return false;
 	}
 	memset(&aprs_s.out, 0, sizeof(aprs_s.out));
+#if CONFIG_LORA_TX
+	aprs_s.out.lora = lora;
+#endif
 	aprs_s.out.active = true;
 	aprs_s.out.want_ack = (flags & APRS_MSG_ACK) != 0;
 	ax25_addr_format(&x, false, aprs_s.out.to);
 	memcpy(aprs_s.out.text, text, xl + 1u);
 	if (aprs_s.out.want_ack) {
+		if (aprs_s.msg_seq == 0) {	// the first since power-up: not the number the last first one had
+			aprs_s.msg_seq = (uint16_t)(aprs_s.now % 900u);
+		}
 		aprs_s.msg_seq = (uint16_t)(aprs_s.msg_seq % 999u + 1u);
 		uint16_t s = aprs_s.msg_seq;
 		char d[4];

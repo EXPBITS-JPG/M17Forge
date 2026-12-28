@@ -36,8 +36,8 @@
 #include "hotspot/hotspot.h"
 #endif
 
-#if CONFIG_TETRA
-#define UI_STACK_MAX		8	// Home, Menu, Tools, TETRA, its options, its memories, one of them, its name
+#if CONFIG_TETRA || CONFIG_LORA_TX
+#define UI_STACK_MAX		8	// Home, Menu, Tools, TETRA, its options, its memories, one of them, its name; or LoRa APRS, the messages, one, its answer, the text
 #elif CONFIG_FM_RADIO || CONFIG_POCSAG
 #define UI_STACK_MAX		7	// Home, Menu, Tools, FM radio, its memories, one of them, its name; or the pager, the messages, one, its answer
 #else
@@ -251,6 +251,20 @@ void ui_pop(void)
 	update_focus_target();
 	dirty = true;
 }
+
+#if CONFIG_APPS
+bool ui_back_to(uint8_t scr)
+{
+	uint8_t at = sp;
+	while (at > 0 && stack[at].scr != scr)
+		at--;
+	if (at == 0)
+		return false;
+	while (sp > at)
+		ui_pop();
+	return true;
+}
+#endif
 
 void ui_go_home(void)
 {

@@ -8,13 +8,22 @@
 #include "gfx.h"
 #include "i18n.h"
 #include "apps/apps.h"
+#if CONFIG_LORA_TX
+#include "aprs/aprs.h"
+#endif
 
 static apps_err_t err;
 static uint32_t drawn;
 
 static void app_enter(void) { err = apps_open(ui_frame()->arg); }
 
-static void app_leave(void) { apps_close(); }
+static void app_leave(void)
+{
+	apps_close();
+#if CONFIG_LORA_TX
+	aprs_lora_link(false);
+#endif
+}
 
 static void app_draw(void)
 {

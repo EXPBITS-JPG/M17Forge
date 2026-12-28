@@ -85,6 +85,12 @@ static ook_mem_t pending_ook;		// radio_req_ook -> the radio task, under view_lo
 static ook_mem_t pending_ook_timed;	// radio_req_ook_timed: the same
 #endif
 #endif
+#if CONFIG_LORA_TX
+static struct {
+	uint32_t hz;
+	uint8_t len, p[RADIO_LORA_MAX];
+} pending_lora;				// radio_req_lora -> the radio task, under view_lock
+#endif
 #if CONFIG_AIR_RAW
 static volatile bool bench_held, bench_keyed;	// published sm.air_bench, sm.bench_keyed
 static volatile uint8_t bench_ack;		// published sm.bench_seq
@@ -345,6 +351,15 @@ static void radio_task(void *arg)
 				} else if (req.type == RREQ_OOK_TIMED) {
 					xSemaphoreTake(view_lock, portMAX_DELAY);
 					sm.ook_next = pending_ook_timed;
+					xSemaphoreGive(view_lock);
+					radio_sm_request(&sm, &req, hal_millis());
+#endif
+#if CONFIG_LORA_TX
+				} else if (req.type == RREQ_LORA) {
+					xSemaphoreTake(view_lock, portMAX_DELAY);
+					sm.lora_hz = pending_lora.hz;
+					sm.lora_len = pending_lora.len;
+					memcpy(sm.lora_p, pending_lora.p, sizeof sm.lora_p);
 					xSemaphoreGive(view_lock);
 					radio_sm_request(&sm, &req, hal_millis());
 #endif
@@ -860,6 +875,27 @@ void radio_req_nxdn_settings(const radio_nxdn_settings_t *s)
 	pending_nxdn = *s;
 	xSemaphoreGive(view_lock);
 	post(RREQ_NXDN_SET, 0, pdMS_TO_TICKS(50));
+}
+#endif
+
+#if CONFIG_LORA_TX
+void radio_req_lora(uint32_t hz, const uint8_t *p, uint8_t len, uint8_t power, uint8_t id)
+{
+	if (view_lock == NULL || len > RADIO_LORA_MAX) {
+		return;
+	}
+	xSemaphoreTake(view_lock, portMAX_DELAY);
+	pending_lora.hz = hz;
+	pending_lora.len = len;
+	memcpy(pending_lora.p, p, len);
+	xSemaphoreGive(view_lock);
+	post(RREQ_LORA, id | power << 8, 0);
+}
+
+uint8_t radio_lora_answer(bool *ok)
+{
+	*ok = sm.view.lora_ok;
+	return sm.view.lora_sent;
 }
 #endif
 

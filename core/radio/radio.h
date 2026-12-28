@@ -512,6 +512,8 @@ typedef struct {
 	bool aprs_tx;		// APRS has keyed the FM transmitter; the channel in ch is not the one on air
 	uint8_t ook;		// RADIO_OOK_*: an OOK remote's memory armed for PTT (CONFIG_OOK, Tools > OOK remote)
 	uint8_t ook_timed;	// the last radio_req_ook_timed that went on air, its id
+	uint8_t lora_sent;	// the last radio_req_lora answered, its id (CONFIG_LORA_TX)
+	bool lora_ok;		// and whether it was sent
 	uint32_t last_tx_ms;	// hal_millis() when the last transmission began, 0 = none yet
 	uint16_t tot_s;		// TX time-out, 0 = none
 	uint32_t last_rx_ms;	// hal_millis() at the end of the last reception, 0 = none yet
@@ -773,6 +775,13 @@ void radio_req_ook_timed(const ook_mem_t *m, uint8_t secs, uint8_t id);
 // the same frequency it only takes cfg. The pages: ui_svc_pager_item (radio_pocsag.h)
 void radio_req_pager(uint32_t hz, const pager_cfg_t *cfg);
 void radio_req_app_rx(uint32_t hz);	// CONFIG_APPS: the open app's own frequency, 0 gives the channel back
+#if CONFIG_LORA_TX
+// One LoRa packet (core/lora) on hz at power (a level of the board's), if the radio has nothing else to do: view.lora_sent
+// is id then, and view.lora_ok whether it went out. The radio does nothing else for the 2 to 5 s of it. id: not 0
+#define RADIO_LORA_MAX	112u		// a message of 67 characters with its header
+void radio_req_lora(uint32_t hz, const uint8_t *p, uint8_t len, uint8_t power, uint8_t id);
+uint8_t radio_lora_answer(bool *ok);	// view.lora_sent and lora_ok, for the radio task's own callers
+#endif
 // Send text as an alphanumeric page to ric on the POCSAG channel tuned to rx_hz (radio_pocsag.h): false when it can't
 // be queued; refused later (another channel, busy, TX not allowed) nothing goes out
 bool radio_req_pocsag_page(uint32_t ric, const char *text, uint32_t rx_hz);

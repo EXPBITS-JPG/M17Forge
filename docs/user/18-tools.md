@@ -28,6 +28,7 @@ it back.
 | **Marine DSC** | The digital calls ships make on channel 70 before they talk. It is not a safety watch. [More](18-listening-tools.md) | The sea in view, and patience |
 | **Aircraft ACARS** | Short text messages between airliners and the ground. [More](18-listening-tools.md) | Aircraft or an airport in view |
 | **Weather 433** | The readings of wireless thermometers and home weather stations nearby, yours and the neighbors'. [More](18-listening-tools.md) | Be within some tens of meters, and wait a few minutes |
+| **LoRa APRS** | The amateur stations of the LoRa APRS network on 433.775 MHz. It also sends your position and messages. [More](18-listening-tools.md#lora-aprs) | A LoRa APRS gateway nearby; to send, a license and your callsign |
 | **Pager** | A pager of DAPNET, the amateur paging network: messages for you, news and the time. [More](18-pager.md) | A DAPNET transmitter in range and your pager number |
 
 A radio next to a computer or a charger hears much less: move it away, near a window or outdoors.

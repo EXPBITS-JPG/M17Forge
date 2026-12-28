@@ -205,6 +205,15 @@ void aprs_rx_stats(aprs_rx_stats_t *out);
 void aprs_rx_audio(const int16_t *s, size_t n, uint32_t now_ms);
 // A decoded AX.25 frame (without the FCS): from the demodulator, or the tests
 void aprs_rx_frame(const uint8_t *frame, size_t n, uint32_t now_ms);
+#if CONFIG_LORA_TX
+// Messages by LoRa APRS (docs/spec/lora.md), for the tool that has that channel. While on, a new message and the acks of
+// what comes by aprs_lora_rx wait for aprs_lora_take instead of the AFSK queue. Off: a message under way is given up
+void aprs_lora_link(bool on);
+// A packet heard, as text ("CALL>DEST,PATH:information"): only messages are taken, to the same inbox
+void aprs_lora_rx(const char *line, size_t n, uint32_t now_ms);
+// The next packet to send, as text, by path ("" none); its length, 0 when nothing is due. It counts as a try
+size_t aprs_lora_take(const char *path, char *out, size_t max);
+#endif
 // A DMR caller's position (ETSI GPS Info) for the station list: named by its alias's callsign, else its DMR ID.
 // Any task. Not gated or sent anywhere: the list only
 void aprs_dmr_heard(uint32_t id, const char *alias, int32_t lat, int32_t lon, uint32_t now_ms);

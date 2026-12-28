@@ -19,6 +19,7 @@ Past bugs, by subsystem: [gotchas.md](gotchas.md). Contributors read [docs/dev](
 | [data9600.md](data9600.md) | 9600 bit/s data receive: AX.25 packet and AIS (bench) |
 | [apps.md](apps.md) | Tools kept in the data flash and run from RAM |
 | [weather.md](weather.md) | 433 MHz weather sensors |
+| [lora.md](lora.md) | LoRa APRS, received and sent without a LoRa chip |
 | [dsc.md](dsc.md) | Marine digital selective calling, channel 70 |
 | [acars.md](acars.md) | Airliners' text messages |
 | [ssb.md](ssb.md) | Single sideband and Morse receive |

@@ -60,7 +60,14 @@ typedef struct {
 		uint32_t next_ms;
 		bool acked;
 		bool want_ack;
+#if CONFIG_LORA_TX
+		bool lora;		// goes out by aprs_lora_take only
+#endif
 	} out;
+#if CONFIG_LORA_TX
+	bool lora, lora_in;		// the LoRa tool is open; the packet being taken came by it
+	char lora_ack_to[AX25_CALL_LEN + 4], lora_ack[APRS_MSGNO_MAX + 1];	// the ack to send, "" none
+#endif
 	uint16_t msg_seq;
 	uint8_t ring[OUT_RING];		// frames for the host, each a 16-bit length, the type byte and the data
 	uint16_t r_head, r_len;

@@ -454,6 +454,10 @@
 #ifndef CONFIG_OOK
 #define CONFIG_OOK			0
 #endif
+// LoRa APRS sent (core/lora)
+#ifndef CONFIG_LORA_TX
+#define CONFIG_LORA_TX			0
+#endif
 // The time of day (core/clock)
 #ifndef CONFIG_CLOCK
 #define CONFIG_CLOCK			0

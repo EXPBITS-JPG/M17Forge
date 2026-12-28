@@ -159,6 +159,9 @@ CORE_DIRS += core/clock
 ifeq ($(CONFIG_OOK),y)
 CORE_DIRS += core/ook
 endif
+ifeq ($(CONFIG_LORA_TX),y)
+CORE_DIRS += core/lora
+endif
 ifeq ($(CONFIG_PANORAMA),y)
 CORE_DIRS += core/pano
 endif
@@ -618,6 +621,14 @@ app_ft8_SRC := apps/ft8.c core/ft8/ft8.c
 app_ft8_ID := 7
 app_ft8_NAME := FT8
 app_ft8_DEFS += -O2
+APPS += lora
+app_lora_SRC := apps/lora.c core/lora/lora_rx.c
+app_lora_ID := 8
+app_lora_NAME := LoRa
+ifeq ($(CONFIG_LORA_TX),y)
+APPS_KEEP += radio_req_lora radio_lora_answer aprs_lora_rx aprs_lora_take
+endif
+app_lora_DEFS += -O2
 $(BUILD)/apps/%.elf: $(TARGET).elf platform/$(PLATFORM)/app.ld
 	$(CC) $(CPUFLAGS) -nostartfiles -nostdlib -Wl,--gc-sections -Wl,--no-warn-rwx-segments -Wl,-Tplatform/$(PLATFORM)/app.ld -Wl,-R,$(TARGET).elf \
 		-Wl,-Map=$(@:.elf=.map) -o $@ $(filter %.o,$^) -lm -lgcc

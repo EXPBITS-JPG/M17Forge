@@ -68,21 +68,21 @@ typedef struct {
 #if UI_FLOW_APPS
 #pragma GCC diagnostic ignored "-Wunused-function"	// this build runs the flows of the data flash's tools only
 #pragma GCC diagnostic ignored "-Wunused-const-variable"
-// Up from the top of Tools: Panorama, FT8, SSB, ACARS, DSC, AIS, Weather, SSTV
+// Up from the top of Tools: Panorama, LoRa, FT8, SSB, ACARS, DSC, AIS, Weather, SSTV
 #define APP_AT(ups)	"ok 6 " ups " ok"
 static const flow_t flows_apps[] = {
-	{ "Weather sensors open", "", APP_AT("up up up up up up up"), "screen=app shows=Weather_433 shows=433.9 shows=Waiting", 10, false },
-	{ "Weather: OK fixes the frequency", APP_AT("up up up up up up up"), "ok wait:1000", "screen=app hides=Auto", 1, false },
-	{ "Weather: Back leaves", APP_AT("up up up up up up up"), "back", "screen=tools", 1, false },
-	{ "Ships open", "", APP_AT("up up up up up up"), "screen=app shows=Ships_AIS shows=Waiting_for_ships", 9, false },
-	{ "Ships: # the channel", APP_AT("up up up up up up"), "ctx ctx ok down up wait:1000", "screen=app shows=Waiting_for_ships", 5, false },
-	{ "Marine DSC opens", "", APP_AT("up up up up up"), "screen=app shows=Marine_DSC shows=156.525", 8, false },
-	{ "Marine DSC: no calls to open", APP_AT("up up up up up"), "ok down up back", "screen=tools", 4, false },
-	{ "ACARS opens", "", APP_AT("up up up up"), "screen=app shows=Aircraft_ACARS shows=131.", 7, false },
-	{ "ACARS: # the channel", APP_AT("up up up up"), "ctx wait:1000", "screen=app shows=131.", 1, false },
-	{ "A tool of another build says so", "", APP_AT("up up up"), "screen=app shows=Tool_of_another_version", 6, false },
-	{ "A damaged tool says so", "", APP_AT("up up"), "screen=app shows=Install_the_tools_again", 5, false },
-	{ "A tool: Home from it", APP_AT("up up up up up up"), "long:back", "screen=home", 1, false },
+	{ "Weather sensors open", "", APP_AT("up up up up up up up up"), "screen=app shows=Weather_433 shows=433.9 shows=Waiting", 11, false },
+	{ "Weather: OK fixes the frequency", APP_AT("up up up up up up up up"), "ok wait:1000", "screen=app hides=Auto", 1, false },
+	{ "Weather: Back leaves", APP_AT("up up up up up up up up"), "back", "screen=tools", 1, false },
+	{ "Ships open", "", APP_AT("up up up up up up up"), "screen=app shows=Ships_AIS shows=Waiting_for_ships", 10, false },
+	{ "Ships: # the channel", APP_AT("up up up up up up up"), "ctx ctx ok down up wait:1000", "screen=app shows=Waiting_for_ships", 5, false },
+	{ "Marine DSC opens", "", APP_AT("up up up up up up"), "screen=app shows=Marine_DSC shows=156.525", 9, false },
+	{ "Marine DSC: no calls to open", APP_AT("up up up up up up"), "ok down up back", "screen=tools", 4, false },
+	{ "ACARS opens", "", APP_AT("up up up up up"), "screen=app shows=Aircraft_ACARS shows=131.", 8, false },
+	{ "ACARS: # the channel", APP_AT("up up up up up"), "ctx wait:1000", "screen=app shows=131.", 1, false },
+	{ "A tool of another build says so", "", APP_AT("up up up up"), "screen=app shows=Tool_of_another_version", 7, false },
+	{ "A damaged tool says so", "", APP_AT("up up up"), "screen=app shows=Install_the_tools_again", 6, false },
+	{ "A tool: Home from it", APP_AT("up up up up up up up"), "long:back", "screen=home", 1, false },
 };
 #endif
 

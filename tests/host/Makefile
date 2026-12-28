@@ -368,6 +368,13 @@ run-ssb: ssbTest
 ssbTest: ssbTest.c $(CORE)/ssb/ssb.c $(CORE)/ssb/rtty.c $(CORE)/ssb/ssb.h $(CORE)/ssb/rtty.h
 	$(CC) $(CFLAGS) -O2 -U_FORTIFY_SOURCE -Wshadow -o $@ ssbTest.c $(CORE)/ssb/ssb.c $(CORE)/ssb/rtty.c -lm
 
+TESTS   += loraRxTest
+run: run-loraRx
+run-loraRx: loraRxTest
+	./loraRxTest
+loraRxTest: loraRxTest.c $(CORE)/lora/lora_tx.c $(CORE)/lora/lora_tx.h $(CORE)/lora/lora_rx.c $(CORE)/lora/lora_rx.h
+	$(CC) $(CFLAGS) -O2 -U_FORTIFY_SOURCE -Wshadow -o $@ loraRxTest.c $(CORE)/lora/lora_tx.c $(CORE)/lora/lora_rx.c -lm
+
 TESTS   += ft8Test
 run: run-ft8
 run-ft8: ft8Test
@@ -679,7 +686,7 @@ APRSRT  := aprsRadioTest.c $(CORE)/radio/radio_sm.c $(CORE)/codeplug/codeplug_ke
            $(POSLIB) $(CORE)/ui/ui_svc_position.c
 
 aprsRadioTest: $(APRSRT) $(wildcard $(CORE)/radio/*.h) $(wildcard $(CORE)/aprs/*.h)
-	$(CC) $(CFLAGS) $(CORE_HAL) -I. $(FMONLY) -o $@ $(APRSRT) -lm
+	$(CC) $(CFLAGS) $(CORE_HAL) -I. $(FMONLY) -DCONFIG_LORA_TX=1 -o $@ $(APRSRT) -lm
 
 # Air band AM receive through the radio core (docs/spec/airband-and-broadcast.md 3), a fake board with CAP_AM_RX
 TESTS   += radioListenBandsTest
@@ -795,6 +802,16 @@ run-text: textEditTest
 TESTS += ookTest
 ookTest: ookTest.c $(CORE)/ook/ook.c $(CORE)/ook/ook_timer.c $(CORE)/ook/ook.h $(CORE)/ook/ook_timer.h
 	$(CC) $(CFLAGS) -DCONFIG_OOK=1 -o $@ ookTest.c $(CORE)/ook/ook.c $(CORE)/ook/ook_timer.c
+
+# LoRa packets (core/lora): symbols an independent receiver decodes, the sweep's frequency
+TESTS += loraTxTest
+loraTxTest: loraTxTest.c $(CORE)/lora/lora_tx.c $(CORE)/lora/lora_tx.h
+	$(CC) $(CFLAGS) -o $@ loraTxTest.c $(CORE)/lora/lora_tx.c
+
+run: run-lora
+run-lora: loraTxTest
+	./loraTxTest
+.PHONY: run-lora
 
 run: run-ook
 run-ook: ookTest wallclockTest
