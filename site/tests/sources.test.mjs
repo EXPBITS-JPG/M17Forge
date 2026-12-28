@@ -7,7 +7,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { parseUsers, fromApi, regionsOf, select, addRegion, format, RadioIdApi, regionUrl, COUNTRIES } from "../static/js/codeplug/sources/radioid.js";
+import { parseUsers, fromApi, regionsOf, select, addRegion, homeCountry, format, RadioIdApi, regionUrl, COUNTRIES } from "../static/js/codeplug/sources/radioid.js";
 import { writeIddb, eraseIddb, fitIddb, addContacts, iddbEnd, iddbSize } from "../static/js/codeplug/sources/output.js";
 import * as iddb from "../static/js/codeplug/iddb.js";
 import { empty, newContact } from "../static/js/codeplug/model.js";
@@ -210,4 +210,13 @@ test("contacts: private calls, existing IDs skipped, names in Latin-1 and 16 cha
 	const big = empty();
 	const many = Array.from({ length: 1030 }, (_, i) => user({ id: i + 1, call: `K${i}` }));
 	assert.deepEqual(addContacts(big, many, { template: "{call}" }), { added: 1024, existing: 0, full: 6 });
+});
+
+test("my country: the own ID's, its country code's, else the browser's", () => {
+	const u = parseUsers("2130001,Q0AA,A,,Town,,Andorra\n2130002,Q0AB,B,,Town,,Andorra\n2130003,Q0AC,C,,Town,,Spain\n2140001,Q0AD,D,,City,Lugo,Spain\n");
+	assert.equal(homeCountry(u, 2130003, ["en-US"]), "Spain");
+	assert.equal(homeCountry(u, 2139999, ["en-US"]), "Andorra");
+	assert.equal(homeCountry(u, 0, ["es", "es-ES"]), "Spain");
+	assert.equal(homeCountry(null, 2130003, ["zh-Hans-CN"]), COUNTRIES.find((c) => c.cc === "CN").name);
+	assert.equal(homeCountry(u, 9991234, ["es"]), "");
 });
