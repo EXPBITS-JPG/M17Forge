@@ -1485,6 +1485,8 @@ static const flow_t flows[] = {
 	{ "A new APRS message needs our callsign", "aprs:nocall ok 2", "", "hides=New_APRS_message", 0, false },
 	{ "A received APRS message opens in Messages", "aprs:message ok 2", "ok", "screen=message shows=Hello_APRS", 1, false },
 	{ "A received APRS message replies over APRS", "aprs:message ok 2 ok", "ok", "sent=1 aprs_to=Q4WAB-9 text=OK", 1, false },
+	{ "A received APRS message has no Call", "aprs:message ok 2 ok", "", "screen=message hides=Call", 0, false },
+	{ "A received APRS message deletes after the replies", "aprs:message ok 2 ok", "down down ok", "toast=Message_deleted", 3, false },
 	{ "A received APRS message opens a typed reply", "aprs:message ok 2 ok", "ctx",
 	  "screen=compose shows=Q4WAB-9", 1, false },
 	{ "A DMR message context uses its sender", "msg:9991234,Hi wait:9000 ok 2 ok", "ctx 3 ok",

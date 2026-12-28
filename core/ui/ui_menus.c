@@ -949,7 +949,8 @@ static const char *msg_body(void);
 // decided at each draw, a row would appear or go when "9m ago" became "10m ago", and OK on Call could land on Delete
 static uint8_t msg_action(uint16_t i)
 {
-	return (uint8_t)(i + ((ui_frame()->arg & MSG_LONG_ARG) ? MV_READ : MV_REPLY_OK));
+	uint8_t a = (uint8_t)(i + ((ui_frame()->arg & MSG_LONG_ARG) ? MV_READ : MV_REPLY_OK));
+	return (uint8_t)(a + (a >= MV_CALL && message_aprs()));	// no Call: an APRS station has no DMR ID
 }
 
 static void msg_enter(void)
@@ -965,12 +966,12 @@ static void msg_enter(void)
 	l.prefix = TR(WORD_MESSAGE, "Message");
 	l.name = msg_title();
 	l.body = msg_body();
-	l.count = MV_COUNT;
+	l.count = (uint16_t)(MV_COUNT - message_aprs());
 	if (!ui_list_body_fits(&ui_st, &l))
 		ui_frame()->arg |= MSG_LONG_ARG;
 }
 
-static uint16_t msg_count(void) { return (uint16_t)(MV_COUNT - msg_action(0)); }
+static uint16_t msg_count(void) { return (uint16_t)(MV_COUNT - msg_action(0) - message_aprs()); }
 
 static void msg_item(uint16_t i, ui_item_t *it)
 {
@@ -980,8 +981,6 @@ static void msg_item(uint16_t i, ui_item_t *it)
 	uint8_t a = msg_action(i);
 	str_copy(it->label, sizeof it->label, tr(names[a]));
 	if ((a == MV_REPLY_OK || a == MV_REPLY_WAY) && !message_aprs() && !(feats() & UI_FEAT_SMS))
-		it->flags |= UI_ITEM_DIM;
-	if (a == MV_CALL && message_aprs())
 		it->flags |= UI_ITEM_DIM;
 }
 
@@ -1011,8 +1010,7 @@ static void msg_select(uint16_t i, bool hold)
 		}
 		break;
 	case MV_CALL:
-		if (!message_aprs())
-			ui_talk(&ui_target, false);
+		ui_talk(&ui_target, false);
 		break;
 	case MV_DELETE:
 		if (message_aprs() ? ui_svc_aprs_msg_delete(message_aprs_index()) :
