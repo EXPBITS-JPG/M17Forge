@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include "tetra/tetra_rx.h"
 #include "tetraSignal.h"
+#include "tetraRawPulse.h"
 
 static int checks, failures;
 #define CHECK(c, ...) do { checks++; if (!(c)) { failures++; printf("FAIL %s:%d: ", __FILE__, __LINE__); printf(__VA_ARGS__); printf("\n"); } } while (0)
@@ -24,6 +25,7 @@ static unsigned at;			// the timeslot being written: 1 of frame 1 at 0
 static uint8_t spoken[SLOTS][432];	// each traffic timeslot, in order
 static unsigned n_spoken;
 static int16_t pcm[SLOTS * 454];
+static double raw_snr;			// 0: a discriminator's samples; else one branch's, the noise so far below it
 
 typedef struct {
 	unsigned comm, aie, msg;
@@ -128,6 +130,8 @@ static void call(who_t w, unsigned frames, unsigned last)
 {
 	bool rep = w.comm == VIA_REPEATER;
 
+	if (raw_snr)				// a branch takes about 1 kHz: below that it folds onto itself
+		w.hz /= 3;
 	at = (at + 3) / 4 * 4;
 	for (unsigned i = 0; i < 8; i++)
 		sync(at + i, &w, false);
@@ -166,6 +170,8 @@ static void call(who_t w, unsigned frames, unsigned last)
 // ---- The bursts and the calls in them ----
 
 static tetra_burst_rx_t rx;
+static tetra_burst_iq_t rx_iq;
+static const hal_baseband_raw_t raw_desc = { .off_hz = 3370, .pulse = raw_pulse_measured };
 static tetra_dmo_t dmo;
 static struct {
 	uint32_t last;
@@ -188,13 +194,13 @@ static void on_slot(void *ctx, uint8_t um, const uint8_t slot[54], const uint8_t
 	for (unsigned i = 0; i < 432; i++)
 		errs += tetra_get(slot, i) != spoken[got.slots][i];
 	got.slots++;
-	got.wrong += errs > 8;
+	got.wrong += errs > (raw_snr ? 40 : 8);	// the speech's own coding takes twice that
 }
 
 static void on_burst(void *ctx, const tetra_burst_t *b)
 {
 	(void)ctx;
-	tetra_dmo_rx(&dmo, b, got.any ? tetra_burst_slots(&rx, got.last, b->at) : 0);
+	tetra_dmo_rx(&dmo, b, got.any ? tetra_burst_slots(32000, got.last, b->at) : 0);
 	got.any = true;
 	got.last = b->at;
 	if (dmo.overs != got.overs && got.talkers < 8) {
@@ -208,10 +214,17 @@ static void receive(double off, double hiss)
 	unsigned n;
 
 	at += 12;
-	n = modulate(bits, at * 510, amp, hz, hiss, pcm, 500, off, 0);
 	memset(&got, 0, sizeof got);
-	CHECK(tetra_burst_open(&rx, 32000, 500, NULL, 0, on_burst, NULL), "open");
 	tetra_dmo_init(&dmo, on_slot, NULL);
+	if (raw_snr) {				// hiss 1: static as loud as the signal would be
+		n = modulate_bursts_raw(bits, at * 510, amp, hz, raw_pulse_measured, pcm, 3370 + off, hiss < 1 ? raw_snr : 0, 8);
+		CHECK(tetra_burst_iq_open(&rx_iq, 32000, &raw_desc, on_burst, NULL), "open raw");
+		for (unsigned i = 0; i < n; i += 100)
+			tetra_burst_iq_rx(&rx_iq, pcm + i, (uint16_t)(n - i < 100 ? n - i : 100));
+		return;
+	}
+	n = modulate(bits, at * 510, amp, hz, hiss, pcm, 500, off, 0);
+	CHECK(tetra_burst_open(&rx, 32000, 500, NULL, 0, on_burst, NULL), "open");
 	for (unsigned i = 0; i < n; i += 100)
 		tetra_burst_rx(&rx, pcm + i, (uint16_t)(n - i < 100 ? n - i : 100));
 }
@@ -221,7 +234,7 @@ static const who_t bob = { .msg = SETUP, .dst = GROUP, .src = BOB, .group = true
 
 static void testCalls(void)
 {
-	static const double off[] = { 0, 1800, -1800, 3000 };
+	static const double off[] = { 0, 1800, -1800, 3000 }, raw_off[] = { 0, 300, -300, 900 };
 
 	clear();
 	at = 5;					// not where the receiver starts
@@ -229,12 +242,12 @@ static void testCalls(void)
 	at += 9;
 	call(bob, 22, RELEASE);
 	for (unsigned i = 0; i < 4; i++) {
-		receive(off[i], 0.1);
-		CHECK(got.slots == n_spoken && !got.wrong, "%.0f Hz: %u of %u slots, %u wrong", off[i], got.slots, n_spoken,
+		receive(raw_snr ? raw_off[i] : off[i], 0.1);
+		CHECK(got.slots == n_spoken && !got.wrong, "%.0f Hz: %u of %u slots, %u wrong", raw_snr ? raw_off[i] : off[i], got.slots, n_spoken,
 		      got.wrong);
 		CHECK(got.talkers == 2 && got.from[0] == ALICE && got.from[1] == BOB, "%u talkers, %u %u", got.talkers,
 		      got.from[0], got.from[1]);
-		CHECK(dmo.crc_bad == 0 && dmo.syncs > 16, "%u good %u bad", dmo.crc_good, dmo.crc_bad);
+		CHECK(dmo.crc_bad <= (raw_snr ? 2 : 0) && dmo.syncs > 16, "%u good %u bad", dmo.crc_good, dmo.crc_bad);
 		CHECK(dmo.mcc == 901 && dmo.mnc == 9999 && dmo.group && !dmo.enc && dmo.dst == GROUP, "the call");
 		CHECK(!dmo.in_call && !dmo.talking && !dmo.comm, "over");
 	}
@@ -271,10 +284,10 @@ static void testLateAndLost(void)
 	for (unsigned i = (at - 12) * 255; i < at * 255; i++)
 		amp[i] = 0;
 	receive(0, 0.1);
-	CHECK(dmo.talking && rx.locked, "still there");
+	CHECK(dmo.talking && (raw_snr ? rx_iq.locked : rx.locked), "still there");
 	at += 300;
 	receive(0, 0.1);
-	CHECK(!rx.locked, "let go");
+	CHECK(!(raw_snr ? rx_iq.locked : rx.locked), "let go");
 	tetra_dmo_quiet(&dmo);
 	CHECK(!dmo.in_call && !dmo.talking && !dmo.talker, "and over");
 }
@@ -282,12 +295,14 @@ static void testLateAndLost(void)
 static void testNothing(void)
 {
 	uint8_t s[60] = { 0 }, *b;
+	unsigned n;
 
 	// Static alone
 	clear();
 	at = SLOTS - 12;
 	receive(0, 1);
-	CHECK(rx.bursts == 0 && dmo.syncs == 0, "%u bursts in static", rx.bursts);
+	n = raw_snr ? rx_iq.bursts : rx.bursts;
+	CHECK(n == 0 && dmo.syncs == 0, "%u bursts in static", n);
 
 	// A network's synchronization burst: its system code starts with 0
 	clear();
@@ -359,7 +374,8 @@ static void listen(unsigned look, tetra_view_t *v)
 	unsigned n;
 
 	at += 12;
-	n = modulate(bits, at * 510, amp, hz, 0.1, pcm, 500, 0, 0);
+	n = raw_snr ? modulate_bursts_raw(bits, at * 510, amp, hz, raw_pulse_measured, pcm, 3370, raw_snr, 8) :
+		      modulate(bits, at * 510, amp, hz, 0.1, pcm, 500, 0, 0);
 	for (unsigned i = 0, now = 1000; i + 640 <= n; i += 640) {
 		tetra_rx_samples(&m, pcm + i, 640);
 		tetra_rx_tick(&m, now += 20, -90);
@@ -376,13 +392,14 @@ static void testReceiver(void)
 
 	CHECK(tetra_rx_open(&m, 48000, 500, NULL, 0, tune, NULL) && !tetra_rx_start_direct(&m, 1, 0), "48 kHz: no direct mode");
 	CHECK(tetra_rx_open(&m, 32000, 500, NULL, 0, tune, NULL), "open");
+	CHECK(!raw_snr || tetra_rx_raw(&m, &raw_desc), "raw");
 	CHECK(tetra_rx_start_direct(&m, 390500000, 1000) && tuned == 390500000, "tuned %u", tuned);
 	clear();
 	call(w, 20, TX_CEASED);
 	listen(75, &v);
 	CHECK(v.direct && !v.network && v.hz == 390500000 && v.mcc == 901 && v.mnc == 9999, "a direct channel");
 	CHECK(v.playing && v.ssi == GROUP && v.party == ALICE && !v.held, "heard: %u from %u", v.ssi, v.party);
-	CHECK(v.quality == 100 && abs(v.off_hz - 700) < 90, "%u %%, %d Hz", v.quality, v.off_hz);
+	CHECK(v.quality > (raw_snr ? 90 : 99) && abs(v.off_hz - (raw_snr ? 233 : 700)) < (raw_snr ? 20 : 90), "%u %%, %d Hz", v.quality, v.off_hz);
 	tetra_rx_view(&m, &v);
 	CHECK(!v.playing && v.held && v.ssi == GROUP && v.last_ssi == GROUP && v.last_party == ALICE, "then kept");
 	CHECK(tetra_rx_group(&m, 0, &g) && g.ssi == GROUP && g.party == ALICE && !g.enc, "in the list");
@@ -441,6 +458,12 @@ static void testReceiver(void)
 
 int main(void)
 {
+	testCalls();
+	testRepeater();
+	testLateAndLost();
+	testNothing();
+	testReceiver();
+	raw_snr = 28;				// all of it again from one branch, with a pulse measured on a radio
 	testCalls();
 	testRepeater();
 	testLateAndLost();

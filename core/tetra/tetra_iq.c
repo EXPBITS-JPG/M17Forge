@@ -520,3 +520,115 @@ int16_t tetra_iq_off_hz(const tetra_iq_t *m)
 {
 	return (int16_t)((m->om - om_of_hz(m->off_hz)) / (int32_t)(0x80000000u / (TETRA_FM_SYM_RATE / 2u)));
 }
+
+bool tetra_iq_gain(const tetra_iq_t *m, uint32_t level, int32_t *mul, unsigned *shift)
+{
+	uint32_t g;
+
+	if (level < 8u)
+		return false;
+	g = (m->want << 16) / level;
+	for (*shift = 16; g > 0x7FFFu; g >>= 1)
+		--*shift;
+	*mul = (int32_t)g;
+	return true;
+}
+
+// The pulse read the other way: conjugate, last point first
+static void flip(tetra_iq_t *m)
+{
+	for (unsigned i = 0; i <= HAL_RAW_PULSE_N / 2u; i++) {
+		int16_t *a = m->pulse[i], *b = m->pulse[HAL_RAW_PULSE_N - 1u - i], re = a[0], im = a[1];
+
+		a[0] = b[0];
+		a[1] = (int16_t)-b[1];
+		b[0] = re;
+		b[1] = (int16_t)-im;
+	}
+}
+
+uint32_t tetra_iq_run(tetra_iq_t *m, tetra_iq_run_t *r, unsigned n, uint8_t *out)
+{
+	static const uint8_t bits[4] = { 0, 1, 3, 2 };
+	int32_t sps = (int32_t)(0xFFFFFFFFu / m->step);		// samples a symbol, Q16
+	int32_t first = -(int32_t)(((int64_t)(0x10000 - DECIDE) * sps) >> 16) - r->t, k = (first + 0xFFFF) >> 16;
+	unsigned known = (r->path & 3u) | ((r->path >> 2) & 1u) << 2, done = 0;
+	uint32_t at = r->back ? r->at - (uint32_t)k : r->at + (uint32_t)k, err = 0, samples = 0;
+
+	if (r->back)
+		flip(m);
+	paths_start(m);
+	for (unsigned s = 0; s < TETRA_IQ_STATES; s++) {
+		m->path[0][s] = (r->path & ~7u) | s;
+		m->cost[0][s] = s == known ? 0u : 1u << 22;
+	}
+	m->best = r->path;
+	m->sure = 0x3FFFFFFFu;
+	m->locked = true;		// the loops at their steady pace
+	m->wake = 0;
+	m->n = 0;
+	m->odd = r->odd;
+	m->th = r->th;
+	m->om = r->om;
+	m->t = (int32_t)(((int64_t)(k * 65536 + r->t) * (int32_t)m->step) >> 16);
+	while (done < n + STEER) {
+		int32_t v = ((r->x[at & r->mask] - r->dc) * r->mul) >> r->shift;
+
+		at += r->back ? 0xFFFFFFFFu : 1u;
+		sample(m, v > 20000 ? 20000 : v < -20000 ? -20000 : v);
+		m->t += (int32_t)m->step;
+		if (m->t < DECIDE)
+			continue;
+		if (done < n)
+			samples += m->ny[m->at];
+		m->fresh = 1;			// its own average isn't wanted
+		decide(m);
+		doubt(m);
+		steer(m);
+		if (done < n)
+			err += m->low >> 4;
+		done++;
+		m->t -= 0x10000;
+		m->th += (uint32_t)m->om;
+		m->odd ^= 1u;
+		m->at = (uint8_t)(m->at == STEER ? 0u : m->at + 1u);
+		m->ny[m->at] = 0;
+		// The symbol DEPTH ago; at the end all that are left, by the best path
+		for (unsigned d = done == n + STEER ? STEER : DEPTH;; d++) {
+			unsigned now, was, q, sure;
+
+			if (done > d && done - 1u - d < n) {
+				now = (m->best >> (2u * d)) & 3u;
+				was = (m->best >> (2u * d + 2u)) & 3u;
+				q = (now - was - (((m->odd ^ d) & 1u) ? 1u : 0u)) & 3u;	// odd is the next symbol's by now
+				sure = (m->sure >> (3u * (d - STEER))) & 7u;
+				*(r->back ? out - (done - 1u - d) : out + (done - 1u - d)) = (uint8_t)(bits[q] | sure << 2 | sure << 5);
+			}
+			if (d == DEPTH)
+				break;
+		}
+	}
+	if (r->back)
+		flip(m);		// as the next one to read it expects it
+	r->at = at;
+	return samples ? err / samples : 0xFFFFu;
+}
+
+void tetra_iq_turn(const tetra_iq_t *m, tetra_iq_run_t *r)
+{
+	// The next symbol would be STEER + 1 after the last one read, and that is TETRA_IQ_TURN before the first one now
+	const unsigned d = STEER + 1u + TETRA_IQ_TURN;
+	int32_t sps = (int32_t)(0xFFFFFFFFu / m->step);
+
+	r->t = -(int32_t)(((int64_t)m->t * sps) >> 16) - (int32_t)d * sps;
+	r->th = 0u - (m->th - d * (uint32_t)m->om);
+	r->om = m->om;
+	r->odd = m->odd ^ (d & 1u);
+	r->path = 0;
+	for (unsigned i = STEER; i < STEER + TETRA_IQ_TURN; i++) {
+		unsigned ph = ((m->best >> (2u * i)) & 3u) * 2u + ((m->odd ^ i ^ 1u) & 1u);
+
+		r->path = r->path << 2 | (((8u - ph) & 7u) >> 1);
+	}
+	r->back = !r->back;
+}

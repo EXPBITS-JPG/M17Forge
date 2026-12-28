@@ -68,7 +68,7 @@ bool tetra_burst_open(tetra_burst_rx_t *m, uint32_t rate_hz, uint16_t counts_per
 // A new channel: search again
 void tetra_burst_restart(tetra_burst_rx_t *m);
 void tetra_burst_rx(tetra_burst_rx_t *m, const int16_t *x, uint16_t n);
-// Timeslots between two bursts
-int32_t tetra_burst_slots(const tetra_burst_rx_t *m, uint32_t from, uint32_t to);
+// Timeslots between two bursts (their at), at that many samples a second
+int32_t tetra_burst_slots(uint32_t rate_hz, uint32_t from, uint32_t to);
 
 #endif

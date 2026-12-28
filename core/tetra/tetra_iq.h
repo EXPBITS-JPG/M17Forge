@@ -77,4 +77,27 @@ void tetra_iq_rest(tetra_iq_t *m, uint16_t n);
 uint8_t tetra_iq_err_deg(const tetra_iq_t *m);
 int16_t tetra_iq_off_hz(const tetra_iq_t *m);
 
+// A piece of a burst (tetra_burst_iq.c), from samples already in: the symbols before it are known, and the carrier
+typedef struct {
+	const int16_t *x;		// a ring, mask its size less 1
+	uint32_t mask, at;		// a sample
+	int32_t t;			// its time from the first symbol to read, Q16 samples; back: the time from it to the symbol
+	bool back;			// from the end to the beginning: phases and the carrier's th are the negated ones
+	bool odd;			// the first symbol's grid
+	uint8_t shift;
+	int32_t dc, mul;		// tetra_iq_gain
+	uint32_t th;			// the carrier's phase at the first symbol
+	int32_t om;
+	uint32_t path;			// the symbols before it, as tetra_iq_t's
+} tetra_iq_run_t;
+// n dibits from out on, back: from out down, each the step between a symbol and the one read before it, which is the same
+// both ways. Returns the average
+// cost of a sample, Q12 of the signal's power; m->om is the carrier it ended with. m's own reception is over
+uint32_t tetra_iq_run(tetra_iq_t *m, tetra_iq_run_t *r, unsigned n, uint8_t *out);
+// Straight after it: r the other way, from TETRA_IQ_TURN symbols before the last one read, with the loops as they are
+#define TETRA_IQ_TURN	5u
+void tetra_iq_turn(const tetra_iq_t *m, tetra_iq_run_t *r);
+// What a sample is multiplied by and then shifted, for a mean |sample| of level. False: next to nothing there
+bool tetra_iq_gain(const tetra_iq_t *m, uint32_t level, int32_t *mul, unsigned *shift);
+
 #endif

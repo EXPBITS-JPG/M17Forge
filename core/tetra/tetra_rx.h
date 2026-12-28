@@ -4,6 +4,7 @@
 #ifndef TETRA_RX_H
 #define TETRA_RX_H
 
+#include "tetra_burst_iq.h"
 #include "tetra_fm.h"
 #include "tetra_iq.h"
 #include "tetra_dl.h"
@@ -104,7 +105,10 @@ typedef struct {
 			tetra_dl_t dl;
 		};
 		struct {
-			tetra_burst_rx_t burst;
+			union {
+				tetra_burst_rx_t burst;
+				tetra_burst_iq_t burst_iq;
+			};
 			tetra_dmo_t dmo;
 			uint32_t burst_at, hz, networks, network_ms, hidden, hidden_ms, overs;
 			uint16_t mcc, mnc;	// of the last one who talked
@@ -151,7 +155,7 @@ typedef struct {
 // The tap (tetra_fm_open) and the board's tuning; then tetra_rx_start on a frequency
 bool tetra_rx_open(tetra_rx_t *m, uint32_t rate_hz, uint16_t counts_per_khz, const int16_t *eq, uint8_t eq_n,
 		   void (*tune)(void *ctx, uint32_t hz), void *ctx);
-// After tetra_rx_open: the samples are one branch of the signal, not the discriminator. No direct mode then
+// After tetra_rx_open: the samples are one branch of the signal, not the discriminator
 bool tetra_rx_raw(tetra_rx_t *m, const hal_baseband_raw_t *raw);
 bool tetra_rx_locked(const tetra_rx_t *m);	// a network's symbols; never in direct mode
 uint8_t tetra_rx_err_deg(const tetra_rx_t *m);
@@ -161,6 +165,7 @@ bool tetra_rx_voice(tetra_rx_t *m, const tetra_tables_t *t, tetra_pcm_fn on_pcm,
 void tetra_rx_start(tetra_rx_t *m, uint32_t hz, uint32_t now_ms);
 // Direct mode on a channel: radios that talk to each other without a network. tetra_rx_start goes back to the network.
 // The marks, the filter and private calls are the same in both. False: the tap's rate is too high (tetra_burst_open)
+bool tetra_rx_bursts(const tetra_rx_t *m);	// in direct mode: somebody's timeslots are known
 bool tetra_rx_start_direct(tetra_rx_t *m, uint32_t hz, uint32_t now_ms);
 // Samples as the tap gives them, and every 20 to 50 ms a tick
 void tetra_rx_samples(tetra_rx_t *m, const int16_t *x, uint16_t n);

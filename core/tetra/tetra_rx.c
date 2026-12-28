@@ -31,6 +31,11 @@ bool tetra_rx_locked(const tetra_rx_t *m)
 	return !m->direct && (m->raw ? m->iq.locked : m->fm.locked);
 }
 
+bool tetra_rx_bursts(const tetra_rx_t *m)
+{
+	return m->direct && (m->raw ? m->d.burst_iq.locked : m->d.burst.locked);
+}
+
 uint8_t tetra_rx_err_deg(const tetra_rx_t *m)
 {
 	return m->raw ? tetra_iq_err_deg(&m->iq) : tetra_fm_err_deg(&m->fm);
@@ -190,7 +195,7 @@ static void on_burst(void *ctx, const tetra_burst_t *b)
 	tetra_rx_t *m = ctx;
 	tetra_dmo_t *d = &m->d.dmo;
 
-	tetra_dmo_rx(d, b, m->d.burst_at ? tetra_burst_slots(&m->d.burst, m->d.burst_at, b->at) : 0);
+	tetra_dmo_rx(d, b, m->d.burst_at ? tetra_burst_slots(m->rate_hz, m->d.burst_at, b->at) : 0);
 	m->d.burst_at = b->at ? b->at : 1;
 	m->d.off_hz = b->off_hz;
 	if (d->overs != m->d.overs) {		// someone else talks
@@ -244,7 +249,9 @@ bool tetra_rx_open(tetra_rx_t *m, uint32_t rate_hz, uint16_t counts_per_khz, con
 bool tetra_rx_raw(tetra_rx_t *m, const hal_baseband_raw_t *raw)
 {
 	m->raw = raw;
-	return !m->direct && sym_open(m);
+	if (m->direct)
+		return false;
+	return sym_open(m);
 }
 
 void tetra_rx_key(tetra_rx_t *m, tetra_tea_t alg, const uint8_t *ck)
@@ -285,13 +292,16 @@ void tetra_rx_start(tetra_rx_t *m, uint32_t hz, uint32_t now_ms)
 
 bool tetra_rx_start_direct(tetra_rx_t *m, uint32_t hz, uint32_t now_ms)
 {
-	if (m->rate_hz > TETRA_BURST_RATE_MAX || m->raw)
+	if (m->rate_hz > TETRA_BURST_RATE_MAX)
 		return false;
 	start(m, now_ms);
 	tetra_follow_stop(&m->follow);
 	m->direct = true;
 	memset(&m->d, 0, sizeof m->d);
-	tetra_burst_open(&m->d.burst, m->rate_hz, m->counts_per_khz, m->eq, m->eq_n, on_burst, m);
+	if (m->raw)
+		(void)tetra_burst_iq_open(&m->d.burst_iq, m->rate_hz, m->raw, on_burst, m);
+	else
+		(void)tetra_burst_open(&m->d.burst, m->rate_hz, m->counts_per_khz, m->eq, m->eq_n, on_burst, m);
 	tetra_dmo_init(&m->d.dmo, on_direct_slot, m);
 	m->d.hz = hz;
 	m->follow.tune(m->follow.ctx, hz);
@@ -303,10 +313,13 @@ void tetra_rx_samples(tetra_rx_t *m, const int16_t *x, uint16_t n)
 	uint8_t d[64];
 
 	if (m->direct) {
-		tetra_burst_rx(&m->d.burst, x, n);
-		if (m->d.locked && !m->d.burst.locked)
+		if (m->raw)
+			tetra_burst_iq_rx(&m->d.burst_iq, x, n);
+		else
+			tetra_burst_rx(&m->d.burst, x, n);
+		if (m->d.locked && !tetra_rx_bursts(m))
 			tetra_dmo_quiet(&m->d.dmo);
-		m->d.locked = m->d.burst.locked;
+		m->d.locked = tetra_rx_bursts(m);
 		return;
 	}
 	// What a neighbor sends while its level is taken isn't this cell's: its SYSINFO named another main carrier, and the
