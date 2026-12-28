@@ -14,6 +14,7 @@ import { classify } from "../codeplug/detect.js";
 import { importStock, STOCK, RDT_MD380 } from "../codeplug/stock_tyt.js";
 import { DM32_STOCK, importStock as importDm32 } from "../codeplug/stock_baofeng.js";
 import { empty, encode } from "../codeplug/model.js";
+import { isSealed } from "../codeplug/sealed.js";
 import { isChirp } from "../codeplug/chirp.js";
 import { isChirpImg } from "../codeplug/chirp_img.js";
 
@@ -56,9 +57,10 @@ export function fromBytes(bytes, board = null) {
 	return { kind: "foreign", format: layout, board };
 }
 
-// {kind: "image" | "converted" | "foreign" | "yaml" | "csv" | "chirp" | "chirp-img" | "csv-set", ...} from a file the user picked (fromBytes
+// {kind: "image" | "converted" | "foreign" | "yaml" | "csv" | "chirp" | "chirp-img" | "csv-set" | "sealed", ...} from a file the user picked (fromBytes
 // for the first three)
 export async function openFile(name, bytes) {
+	if (isSealed(bytes)) return { kind: "sealed", bytes };
 	if (startsWith(bytes, "PK\u0003\u0004")) {
 		// a radio backup, or the editor's own .zip of CSV tables
 		const entries = await unzip(bytes);

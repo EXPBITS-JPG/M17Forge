@@ -5,4 +5,5 @@
 import "./csvpart.js";
 import "./qdmrpart.js";
 import "./chirppart.js";
+import "./sealedpart.js";
 import "./contactspart.js";

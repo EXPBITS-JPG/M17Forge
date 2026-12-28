@@ -296,6 +296,10 @@ or `codeplug.bin` for USB network mode. Every save but `codeplug.bin` is named a
 added, such as `codeplug-2026-11-10-2215.yaml`, so saves never overwrite each other. Opening a dated file and
 saving it again replaces the date and time.
 
+To keep a backup with the keys, choose **Save > Codeplug and Keys, with a Passphrase (.rfcps)**. The browser encrypts the
+whole codeplug with the passphrase, of at least 12 characters; **Open File** asks for it. A lost passphrase can't be
+recovered. The editor of lyra XE1POC uses the same file. The other saves leave the keys out unless you turn them on.
+
 CSV files have a header row with the column names, and refer to other records by name (a channel's TX contact, a
 zone's channels). Save a table first to see the columns. An import matches rows to existing records by number, then by
 name. A file can hold only some columns; the others keep their values. Records missing from the file are removed.
