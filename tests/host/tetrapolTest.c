@@ -8,6 +8,7 @@
 #include "tetrapol/tetrapol_fm.h"
 #include "tetrapol/tetrapol_frame.h"
 #include "tetrapol/tetrapol_rx.h"
+#include "tetrapol/tetrapol_voice.h"
 
 static int checks, failures;
 #define CHECK(c, ...) do { checks++; if (!(c)) { failures++; printf("FAIL %s:%d: ", __FILE__, __LINE__); printf(__VA_ARGS__); printf("\n"); } } while (0)
@@ -375,8 +376,64 @@ static void follow(void)
 	CHECK(tunes == before, "lost, it waits for its owner");
 }
 
+// The speech decoder with made-up tables: the codec's aren't here
+static void speech(void)
+{
+	tetrapol_voice_tables_t t = { .phase_bits = { 3, 4, 4, 6 }, .pulses = { 7, 4, 3, 1 }, .spacing = { 8, 12, 15, 56 } };
+	for (int i = 0; i < 120; i++)
+		t.order[i] = (uint8_t)i;
+	for (int i = 0; i < 10; i++) {
+		t.lar[i][0] = -6600;
+		t.lar[i][1] = 6600;
+	}
+	for (int i = 0; i < 8; i++)
+		t.gain[i] = (uint16_t)(1200 + 550 * i);
+	for (int i = 0; i < 32; i++)
+		t.pulse[i] = (uint16_t)(i * 115);
+	t.third[16] = 27000;
+	t.third[15] = 5768;
+	static tetrapol_voice_t v;
+	int16_t pcm[160];
+	uint8_t f[15] = { 0 };
+	tetrapol_voice_open(&v, &t);
+	long e = 0;
+	tetrapol_voice_decode(&v, f, false, pcm);
+	for (int i = 0; i < 160; i++)
+		e += labs(pcm[i]);
+	CHECK(e == 0, "a call that starts lost is silent: %ld", e);
+	// Any bits, at any level: bounded, and silent six lost frames later
+	for (int n = 0; n < 20000; n++) {
+		for (int k = 0; k < 15; k++)
+			f[k] = (uint8_t)(rand() >> 8);
+		tetrapol_voice_decode(&v, f, true, pcm);
+	}
+	long loud[7];
+	for (int n = 0; n < 7; n++) {
+		tetrapol_voice_decode(&v, f, false, pcm);
+		loud[n] = 0;
+		for (int i = 0; i < 160; i++)
+			loud[n] += labs(pcm[i]);
+	}
+	CHECK(loud[0] > 0 && loud[4] < loud[0] && loud[5] == 0 && loud[6] == 0, "lost frames fade: %ld %ld %ld", loud[0], loud[4], loud[5]);
+	// Flat filter, no pitch: the pulses come out where the frame puts them
+	for (int i = 0; i < 10; i++)
+		t.lar[i][0] = t.lar[i][1] = 0;
+	memset(f, 0, sizeof f);
+	for (int i = 37; i < 45; i++)			// lag 255: none
+		f[i / 8] |= (uint8_t)(1 << i % 8);
+	for (int i = 48; i < 53; i++)			// the strongest pulses, 7 every 8 samples from the first
+		f[i / 8] |= (uint8_t)(1 << i % 8);
+	tetrapol_voice_open(&v, &t);
+	tetrapol_voice_decode(&v, f, true, pcm);
+	int hits = 0;
+	for (int i = 0; i < 56; i++)
+		hits += i % 8 == 0 && i < 56 ? pcm[i] < -3000 : abs(pcm[i]) > 600;
+	CHECK(hits == 7, "pulses: %d", hits);
+}
+
 int main(void)
 {
+	speech();
 	messages();
 	follow();
 	static const uint8_t scrs[] = { 0, 1, 30, 90, 126, 127 };
