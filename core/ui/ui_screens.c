@@ -3301,7 +3301,7 @@ static void __attribute__((noinline)) card_activity(const radio_view_t *v, const
 		sb_age(&b, s->now_ms - v->last_rx_ms);
 	}
 #if CONFIG_CLOCK
-	else if (*ui_clock_text()) {
+	else if (*ui_clock_text() && !s->no_home_clock) {
 		uint32_t t;
 		cal_date_t d;
 		if (wallclock_now(s->now_ms, &t)) {
@@ -3313,7 +3313,7 @@ static void __attribute__((noinline)) card_activity(const radio_view_t *v, const
 			sb_u32(&b, d.day, 2);
 		}
 	}
-	if (card_clock(y, L->hint_y, buf))
+	if (!s->no_home_clock && card_clock(y, L->hint_y, buf))
 		return;
 #endif
 	if (buf[0] == 0)

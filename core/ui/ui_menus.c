@@ -7225,6 +7225,9 @@ static const set_item_t s_display[] = {
 #if CONFIG_HOME_HISTORY
 	TOGGLE(TRN(SET_LABEL_CALL_HISTORY, "Call history"), "callers last heard recent net Home", UI_SET_HOME_HISTORY),
 #endif
+#if CONFIG_CLOCK && UI_CARDS
+	TOGGLE(TRN(SET_LABEL_LARGE_CLOCK, "Large clock"), "time date Home hide", UI_SET_HOME_CLOCK),
+#endif
 	// Last, so the rows above keep their places; its search words are "language" in other languages, for a user who
 	// can't read the English
 	ACTION(TRN(SET_LABEL_LANGUAGE, "Language"), "idioma langue sprache lingua taal jezyk", SA_LANGUAGE),

@@ -121,6 +121,7 @@ typedef struct {
 	// Here, in the byte before auto_lock_s that was padding: the radio with the least RAM has none to spare in its
 	// maximal build
 	bool home_history;	// Home lists the last callers (Settings > Display > Call history)
+	bool no_home_clock;	// the card look's Home leaves out the large clock (Settings > Display > Large clock)
 	bool label_first;	// Home's talk line: the talkgroup's name before its number (Settings > Display, a side key)
 	uint16_t auto_lock_s;	// lock the keys after this long without a key press, 0 = never (Settings > Keys)
 	bool alias_show;	// show received talker aliases (Settings > Talk & listen)

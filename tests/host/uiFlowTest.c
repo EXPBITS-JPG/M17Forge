@@ -3112,6 +3112,23 @@ static void hotspot_history_checks(void)
 }
 #endif
 
+#if UI_FLOW_OOK && UI_CARDS
+// Settings > Display > Large clock: off, Home has no large clock and no date
+static void large_clock_checks(void)
+{
+	const char *cards = "240x320i10x5";
+	if (!hs_run(cards, CLOCK_AT("2 0 5 9")))
+		return;
+	hs_expect(ui_svc_setting_get(UI_SET_HOME_CLOCK) == 1 && sim_text_drawn("2026-12-26"), cards, "large clock: on by default");
+	if (hs_run(cards, CLOCK_AT("2 0 5 9") "largeclock:off"))
+		hs_expect(ui_svc_setting_get(UI_SET_HOME_CLOCK) == 0 && ui_svc_setting_get(UI_SET_HOME_HISTORY) == 0 &&
+			  !sim_text_drawn("2026-12-26") && sim_text_drawn("No calls heard yet") && sim_text_drawn("20:59"),
+			  cards, "large clock: off, the time in the top line only");
+	if (hs_run(cards, CLOCK_AT("2 0 5 9") "largeclock:off largeclock:on"))
+		hs_expect(sim_text_drawn("2026-12-26"), cards, "large clock: on again");
+}
+#endif
+
 int main(void)
 {
 #if UI_FLOW_APPS
@@ -3131,6 +3148,9 @@ int main(void)
 		run_flow(&flows_ook[i], sim_geom_find("240x320i10x5"), SIM_MAP_K, "K DM-1701");
 	printf("# %d flows run\n", flows_run);
 	crawl(sim_geom_find("160x120i5"), SIM_MAP_K, "K DM-1701");
+#if UI_CARDS
+	large_clock_checks();
+#endif
 	printf(fails ? "# FAILED uiFlowTestOok: %d\n" : "# PASSED uiFlowTestOok\n", fails);
 	return fails != 0;
 #endif

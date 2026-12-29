@@ -390,6 +390,11 @@ msgid "Type a frequency, 430-440 MHz"
 msgstr "请输入频率，430-440 MHz"
 
 #: apps/lora.c
+msgctxt "LORA_TOAST_SENT"
+msgid "Position sent"
+msgstr "位置已发送"
+
+#: apps/lora.c
 msgctxt "LORA_HINT_BEACON"
 msgid "OK change"
 msgstr "OK 更改"
@@ -403,11 +408,6 @@ msgstr "OK 列表  # 消息"
 msgctxt "LORA_HINT"
 msgid "OK details  # menu"
 msgstr "OK 详情  # 菜单"
-
-#: apps/lora.c
-msgctxt "LORA_TOAST_SENT"
-msgid "Position sent"
-msgstr "位置已发送"
 
 #: apps/ssb.c apps/sstv.c core/ui/ui_fmradio.c core/ui/ui_menus.c core/ui/ui_ook.c core/ui/ui_tetra.c
 msgctxt "TOAST_SAVED"
@@ -5063,6 +5063,11 @@ msgstr "提示行"
 msgctxt "SET_LABEL_CALL_HISTORY"
 msgid "Call history"
 msgstr "通话记录"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_LARGE_CLOCK"
+msgid "Large clock"
+msgstr "大时钟"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_LANGUAGE"

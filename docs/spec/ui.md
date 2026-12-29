@@ -110,7 +110,8 @@ draws Home and the calls with more air and color. It isn't a setting, and the sm
   strip.
 - **Home**: the channel's name or frequency and the talk target centered, then the chips in a row (`chips_show`: a
   smaller font and less space when they are many, an amber chip for a temporary change). Below, the last callers in the
-  channel's mode as cards; until there is one, the time of day in large digits when the clock is set (`CONFIG_CLOCK`),
+  channel's mode as cards; until there is one, the time of day in large digits when the clock is set (`CONFIG_CLOCK`)
+  and Settings > Display > Large clock is on (`UI_SET_HOME_CLOCK`, `net_flags` bit 6 set = off; on by default),
   else "No calls heard yet". Dual watch, TETRA and large text keep their own Home under the new strip.
 - **A call**: who, large (what follows a call sign goes on a second line), a card with where the call goes and the ID,
   and a bar the width of the screen: the signal with its S-units and dBm while receiving, the time left before the

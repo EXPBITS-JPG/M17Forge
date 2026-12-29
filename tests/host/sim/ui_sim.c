@@ -3279,6 +3279,7 @@ void ui_svc_next_aes_key(channel_t *c)
 void sim_reset(const sim_geom_t *g, sim_map_t map)
 {
 	ui_svc_setting_set(UI_SET_HOME_HISTORY, 0);
+	ui_svc_setting_set(UI_SET_HOME_CLOCK, 1);
 	emergency_on = false;
 	sim_foreign = sim_held = false;
 	rx_info[0] = rx_tg_name[0] = 0;
@@ -3951,6 +3952,13 @@ static bool run_token(char *t, char *err, size_t len)
 		int v = strcmp(arg, "on") == 0;
 		ui_svc_setting_set(UI_SET_HOME_HISTORY, v);
 		ui_apply_setting(UI_SET_HOME_HISTORY, v);
+		advance(200);
+		return true;
+	}
+	if (strcmp(t, "largeclock") == 0 && arg != NULL) {	// Large clock on or off, the same way
+		int v = strcmp(arg, "on") == 0;
+		ui_svc_setting_set(UI_SET_HOME_CLOCK, v);
+		ui_apply_setting(UI_SET_HOME_CLOCK, v);
 		advance(200);
 		return true;
 	}
