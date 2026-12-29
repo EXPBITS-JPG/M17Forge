@@ -411,7 +411,10 @@ static void draw(void)
 	}
 	gfx_text(f, 0, y, buf, only != 0 ? ui_col.tx : ui_col.dim);
 	const char *step = wide ? "< 12.5 kHz >" : "< 10 kHz >";
-	gfx_text(f, gfx_width() - gfx_text_width(f, step), y, step, ui_col.dim);
+	int sw = gfx_text_width(f, step);
+	if (gfx_text_width(f, buf) + sw + gfx_text_width(f, " ") > gfx_width())	// a longer translation: a line of its own
+		y += f->h + 2;
+	gfx_text(f, gfx_width() - sw, y, step, ui_col.dim);
 	y += f->h + 2;
 	n = list(s);
 	if (at >= n)
