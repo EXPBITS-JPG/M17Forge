@@ -72,6 +72,7 @@ BOARD_UNSUPPORTED += CRASH_REPORT	# B has no storage or display to report on: So
 BOARD_UNSUPPORTED += FAULT_TRACE	# B has no storage or display to report on: SoC A does this
 BOARD_UNSUPPORTED += AM_RX	# the air band, broadcast tuner and APRS are SoC A's
 BOARD_UNSUPPORTED += BCAST_FM	# the air band, broadcast tuner and APRS are SoC A's
+BOARD_UNSUPPORTED += FM_RADIO	# plays on the broadcast tuner, SoC A's
 BOARD_UNSUPPORTED += APRS	# the air band, broadcast tuner and APRS are SoC A's
 BOARD_UNSUPPORTED += APRS_RX	# the air band, broadcast tuner and APRS are SoC A's
 BOARD_UNSUPPORTED += APRS_IGATE	# the air band, broadcast tuner and APRS are SoC A's
