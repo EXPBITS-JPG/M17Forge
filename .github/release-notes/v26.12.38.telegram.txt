@@ -1,0 +1,5 @@
+TETRAPOL (DM-32UV) funciona en el aire: lo confirmó un usuario con set-up A. ¡Gracias!
+La respuesta se oye antes: la radio ya no ignora 3 segundos el canal al acabar una llamada
+Una llamada que se anuncia en claro y resulta cifrada quita menos tiempo a las demás
+En español, «Todos los grupos» ya no tapa la elección de 10 o 12,5 kHz
+Las demás radios no tienen cambios. ¿Tienes una DM-32UV set-up B y una red TETRAPOL cerca? Cuéntanos qué tal
