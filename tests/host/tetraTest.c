@@ -862,6 +862,35 @@ static void testCarriers(void)
 	}
 }
 
+// The radio's clock a little off the network's, for longer than the instant takes to slide out of place on its own (12 s at
+// 1 ppm): never lost, and as clean at the end as at the start
+static void clock_kept(double ppm)
+{
+	enum { SECONDS = 20, SYMS = SECONDS * 18000 };
+	static uint8_t bits[SYMS * 2];
+	static int16_t pulse[HAL_RAW_PULSE_N][2], pcm[SECONDS * 32000 + 64];
+	static const hal_baseband_raw_t desc = { .off_hz = 3370, .pulse = pulse };
+	static tetra_iq_t iq;
+	uint8_t d[64], worst = 0;
+	unsigned n, lost = 0;
+
+	raw_pulse(pulse, HAL_RAW_PULSE_N);
+	for (unsigned i = 0; i < sizeof bits; i++)
+		bits[i] = (uint8_t)(rand() >> 9 & 1);
+	n = modulate_raw(bits, sizeof bits, pcm, 3370 - 53, 20, ppm);
+	CHECK(tetra_iq_open(&iq, 32000, &desc), "open raw");
+	for (unsigned i = 0; i + 64 <= n; i += 64) {
+		(void)tetra_iq_rx(&iq, pcm + i, 64, d);
+		if (i < 2u * 32000u)
+			continue;
+		lost += !iq.locked;
+		if (tetra_iq_err_deg(&iq) > worst)
+			worst = tetra_iq_err_deg(&iq);
+	}
+	printf("clock %+.1f ppm for %d s: lost %u, worst %u deg\n", ppm, SECONDS, lost, worst);
+	CHECK(lost == 0 && worst <= 16, "the instant follows the clock");
+}
+
 int main(void)
 {
 	static tetra_fm_t fm;
@@ -884,6 +913,8 @@ int main(void)
 	receive_from(true, -5, -250, 26, true);
 	receive_from(true, 2, 0, 20, true);
 	receive_from(true, 0, 0, -20, false);
+	clock_kept(1);
+	clock_kept(-3);
 	testNoiseBlocks();
 	testLookalikes();
 	testSure();

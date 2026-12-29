@@ -391,8 +391,9 @@ static void judge(tetra_iq_t *m)
 {
 	uint32_t e = m->err >> 8;
 
-	if (m->n < 0xFFFFu)
-		m->n++;
+	// Round and round at the top: steer() moves the instant when it is a multiple of 4. Held at 0xFFFF it was never one
+	// again after 3.6 s, and the instant slid with the two clocks' difference until the signal was lost
+	m->n = m->n == 0xFFFFu ? 0xFFFCu : m->n + 1u;
 	if (!m->locked) {
 		if (m->n == SETTLE + 14u ? e < LOCK_ERR * 2u : m->n < TRY_SYMS)
 			return;
