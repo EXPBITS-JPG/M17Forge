@@ -21,7 +21,7 @@ import * as explain from "../static/js/flasher/explain.js";
 import { pictureSrc } from "../static/js/flasher/radiotop.js";
 import { readRadio, makeBundle, openBundle, bundleFolder, notBundle, bundleName, CODEPLUG_SPAN } from "../static/js/flasher/backup.js";
 import { targets, planInternal, planStock, codeplugSectors, writeCodeplug } from "../static/js/flasher/restore.js";
-import { Selection, secondSelection } from "../static/js/flasher/select.js";
+import { Selection, secondRelease, secondSelection } from "../static/js/flasher/select.js";
 import { codecPresent, decideCodec, DecisionError } from "../static/js/flasher/decide.js";
 import { findKey, readBootKey } from "../static/js/flasher/bootkey.js";
 import { codecSegments, readCodec } from "../static/js/flasher/codecsave.js";
@@ -694,6 +694,19 @@ test("a radio's second chip is built with it: its own switches of the same varia
 	for (const f of features) if (b.on.has(f.name)) assert.ok(!(f.needs?.all || []).includes("DMR"), `${f.name} needs DMR`);
 	assert.ok(second.required.every((n) => b.on.has(n)), "what the second board requires stays");
 	assert.equal(b.radio.id, second.board);
+});
+
+test("a release for a radio with a second chip: that chip's image of the same version and commit, or none", () => {
+	const second = json("radios.json").radios.find((r) => r.flash.second).flash.second;
+	const img = (o) => ({ version: "v26.12.2", git: "aaaa", image: "x.bin", variant: "full", ...o });
+	const r = img({ board: "main", language: "es" });
+	const b = img({ board: second.board });
+	assert.equal(secondRelease([r, b], r, second), b, "no language: one image for all");
+	const en = img({ board: second.board, language: "en" }), es = img({ board: second.board, language: "es" });
+	assert.equal(secondRelease([r, en, es], r, second), es, "one of each language: the radio's");
+	assert.equal(secondRelease([r, en], r, second), en, "that chip has no screen: another language does");
+	for (const other of [{ version: "v26.12.1" }, { git: "bbbb" }, { image: null }, { board: "main" }, { variant: "hamdv" }])
+		assert.equal(secondRelease([r, { ...b, ...other }], r, second), null, JSON.stringify(other));
 });
 
 test("codeplug formats", () => {

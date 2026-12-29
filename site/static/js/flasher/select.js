@@ -139,3 +139,12 @@ export function secondSelection(sel, second) {
 	for (const n of sel.diff(sel.base).removed) s.set(n, false);
 	return s;
 }
+
+// The release image of a radio's second chip (radios.json flash.second) that goes with the radio's: its board's full
+// image of the same version and commit, in the radio's language when it has one of each (this chip has no screen, so
+// its image usually names no language). null: that release has none
+export function secondRelease(releases, r, second) {
+	const of = releases.filter((x) => x.board === second.board && x.version === r.version && x.git === r.git && x.image
+		&& (x.variant || "full") === "full");
+	return of.find((x) => x.language && x.language === r.language) || of.find((x) => !x.language) || of[0] || null;
+}

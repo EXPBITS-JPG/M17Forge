@@ -31,7 +31,7 @@ import { Dfu, DfuError, NormalModeError, WebUsbTransport, checkKey, usbSupported
 import { Link, LinkError, CableError, SerialStream, RFOUNDRY_USB, RFOUNDRY_NET, CABLES, probe, whyNoAnswer, noAnswerKey, serialSupported, serialApi, browserErrorKey, noDeviceChosen, knownRadioPort } from "./link.js";
 import { readRadio, makeBundle, openBundle, bundleFolder, notBundle, bundleName, describeFirmware, CODEPLUG_SPAN } from "./backup.js";
 import { targets, planInternal, planStock, codeplugSectors, writeCodeplug, codeplugLayout } from "./restore.js";
-import { Selection, secondSelection } from "./select.js";
+import { Selection, secondRelease, secondSelection } from "./select.js";
 import { codecPresent, decideCodec, DecisionError } from "./decide.js";
 import { tooBig } from "./buildfit.js";
 import { suggestPack, packCode, startCode, startLanguages, startLanguage, setStartLanguage, releaseLanguages, presetLanguage } from "./langsuggest.js";
@@ -1251,6 +1251,13 @@ function releaseOptions(r) {
 	return out;
 }
 
+// A release's manifest and image: from this site, or from the opened test build (TRIAL)
+async function releaseImage(r) {
+	if (TRIAL) return [r.manifest, fromBase64(r.image)];
+	return Promise.all([fetch(ROOT + r.manifest).then((x) => x.json()),
+		fetch(ROOT + r.image).then((x) => x.arrayBuffer()).then((x) => new Uint8Array(x))]);
+}
+
 function releaseView() {
 	const wrap = h("div", { class: "flasher" });
 	// the newest release only (5 W and 10 W are two images of it): older ones are on GitHub, not a choice to make here
@@ -1311,7 +1318,7 @@ function releaseView() {
 			rels.length && !S.release ? notice(t("flash.release.pick"), "warn") : null,
 			h("div", { class: "choice-grid", role: "radiogroup" }, cards),
 			S.loading ? h("p", { class: "muted", role: "status" }, spinner(), t("flash.release.loading"))
-				: S.firmware ? notice(t("flash.build.image_ready", { what: S.firmware.source }), "ok")
+				: S.firmware ? imageReady()
 				: S.loadError ? notice(S.loadError, "bad") : null));
 	};
 	const go = async () => {
@@ -1322,12 +1329,19 @@ function releaseView() {
 			S.loadError = null;
 			draw();
 			try {
-				const [m, img] = TRIAL ? [r.manifest, fromBase64(r.image)] : await Promise.all([fetch(ROOT + r.manifest).then((x) => x.json()),
-					fetch(ROOT + r.image).then((x) => x.arrayBuffer()).then((x) => new Uint8Array(x))]);
+				// a radio with a second chip (flash.second) gets that chip's image of the same release too: the two
+				// run together, so without it nothing is installed
+				const second = S.radio.flash.second;
+				const r2 = second ? secondRelease(offered(), r, second) : null;
+				if (second && !r2) throw new Error(t("flash.release.second_missing"));
+				const [[m, img], other] = await Promise.all([releaseImage(r), r2 ? releaseImage(r2) : null]);
 				await verify(m, img, fb(), S.board.id);
+				if (other) await verify(...other, fb(), second.board);
 				S.buildOptions = { ...S.buildOptions, ...releaseOptions(r) };
 				S.firmware = await withTables({ manifest: m, image: img, source: `${r.version} (${m.image.file})`, origin: "release",
 					variant: r.variant, release: r });
+				if (other) S.firmware.second = { manifest: other[0], image: other[1], source: `${r2.version} (${other[0].image.file})`,
+					origin: "release", variant: r2.variant };
 			} catch (e) {
 				S.loadError = t("flash.release.failed", { error: errorText(e) });
 			}
