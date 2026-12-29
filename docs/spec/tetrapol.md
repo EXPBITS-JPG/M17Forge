@@ -24,7 +24,7 @@ The layouts of frames and messages are tetrapol-kit's (GPL-2.0, no version named
 
 | | |
 |---|---|
-| Modulation | GMSK, 8000 bit/s, in 12.5 kHz |
+| Modulation | GMSK, 8000 bit/s, channels 10 or 12.5 kHz apart |
 | Frame | 160 bits, 20 ms: 8 of synchronization, 152 coded |
 | Synchronization | Bits 1 to 7 are `1010011` as sent; bit 0 depends on the frame before |
 | Scrambling | `s[k] = s[k-1] ^ s[k-7]`, 127 bits long, from the place the constant (SCR) gives; SCR 0: none |
@@ -63,8 +63,15 @@ A key reference with index 0 is a call in clear. On a call's channel each turn o
 command 0xA3 whose fifth byte is 0xF0 in clear and 0xA0 ciphered: seen in every turn of the recordings, not in the PAS.
 Both have to say clear for a turn to be played.
 
-Channel N is at 368.645 MHz + N x 10 kHz, measured in one network. Another may count from elsewhere: then calls are
-listed and nothing is heard on their channels (`TETRAPOL_BASE_HZ`).
+A network's channels are 10 or 12.5 kHz apart (PAS 0001-2, which also allows 6.25; not done). No message is known to say
+which, so the user chooses: it sets the frequencies of the search, the calls and the neighbors.
+
+| Spacing | Channel N | From |
+|---|---|---|
+| 10 kHz | 368.645 MHz + N x 10 kHz | Measured in one network, recordings |
+| 12.5 kHz | 358.4 MHz + N x 12.5 kHz | [brmlab](https://www.brmlab.cz/project/sdr/tetrapol/howto), for one network. No recording to check it with |
+
+Another network may count from elsewhere: then calls are listed and nothing is heard on their channels.
 
 ## 3. What it does
 
@@ -74,8 +81,8 @@ listed and nothing is heard on their channels (`TETRAPOL_BASE_HZ`).
 | On a call | At its end, at a ciphered turn, 1.5 s without a frame, 8 s without speech. Then it waits 3 s before that channel again |
 | Lost | No neighbor answered. The user searches |
 
-The search goes over 390-400 MHz every 10 kHz: 40 ms on an empty channel, 300 ms to find frames, 2.6 s for system
-information. The control channel and the group are kept (`CODEPLUG_KEY_TETRAPOL`).
+The search goes over 390-400 MHz on the channels of the spacing chosen: 40 ms on an empty channel, 300 ms to find frames, 2.6 s for system
+information. The control channel, the group and the spacing are kept (`CODEPLUG_KEY_TETRAPOL`).
 
 ## 4. Voice
 

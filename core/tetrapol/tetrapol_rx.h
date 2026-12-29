@@ -11,8 +11,12 @@
 
 #define TETRAPOL_CALLS_MAX	8u
 #define TETRAPOL_GROUPS_MAX	16u
-#define TETRAPOL_BASE_HZ	368645000u	// channel 0 and 10 kHz a step: measured in one UHF network, not in the PAS
-#define TETRAPOL_STEP_HZ	10000u
+// A network's channels are 10 or 12.5 kHz apart (PAS 0001-2), and nothing it sends says which. Channel 0's place isn't in
+// the PAS: measured in one network of 10 kHz, and as brmlab published it for one of 12.5
+#define TETRAPOL_STEP_10K	10000u
+#define TETRAPOL_BASE_10K	368645000u
+#define TETRAPOL_STEP_12K5	12500u
+#define TETRAPOL_BASE_12K5	358400000u
 
 typedef enum {
 	TETRAPOL_CONTROL,		// on a control channel, or waiting for one
@@ -31,7 +35,7 @@ typedef struct {
 	void (*tune)(void *ctx, uint32_t hz);
 	void (*voice)(void *ctx, const uint8_t data[15], bool ok);	// a 20 ms speech frame to play (tetrapol_block_t)
 	void *ctx;
-	uint32_t base_hz;
+	uint32_t base_hz, step_hz;
 	tetrapol_state_t state;
 	uint32_t hz, control_hz;
 	uint8_t groups_n;		// 0: every group
@@ -62,6 +66,7 @@ typedef struct {
 bool tetrapol_rx_init(tetrapol_rx_t *r, uint32_t rate_hz, uint16_t counts_per_khz, const int16_t *eq, uint8_t eq_n,
 	void (*tune)(void *ctx, uint32_t hz), void (*voice)(void *ctx, const uint8_t data[15], bool ok), void *ctx);
 void tetrapol_rx_start(tetrapol_rx_t *r, uint32_t control_hz);
+void tetrapol_rx_spacing(tetrapol_rx_t *r, uint32_t step_hz);	// TETRAPOL_STEP_*, 10 kHz until told; then start again
 void tetrapol_rx_groups(tetrapol_rx_t *r, const uint16_t *group, uint8_t n);	// n 0: all
 void tetrapol_rx_push(tetrapol_rx_t *r, const int16_t *x, unsigned n);		// the discriminator's samples
 uint32_t tetrapol_rx_hz(const tetrapol_rx_t *r, uint16_t channel);

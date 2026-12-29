@@ -377,6 +377,18 @@ static void follow(void)
 	CHECK(rx.state == TETRAPOL_CONTROL && rx.control_hz == 390495000, "camped on it");
 	silence(12000);
 	CHECK(rx.state == TETRAPOL_LOST, "none left");
+	// The same network, had its channels been 12.5 kHz apart
+	tetrapol_rx_groups(&rx, NULL, 0);
+	tetrapol_rx_spacing(&rx, TETRAPOL_STEP_12K5);
+	CHECK(tetrapol_rx_hz(&rx, 2882) == 394425000, "brmlab's example: %u", (unsigned)tetrapol_rx_hz(&rx, 2882));
+	tetrapol_rx_start(&rx, 394425000);
+	say(sysinfo, sizeof sysinfo);
+	call(0x123, 2701, 88, 0);
+	CHECK(rx.state == TETRAPOL_CALL && tuned == 392162500, "a call, 12.5 kHz apart: %u", (unsigned)tuned);
+	tetrapol_rx_spacing(&rx, TETRAPOL_STEP_10K);
+	CHECK(tetrapol_rx_hz(&rx, 2416) == 392805000, "and back to 10");
+	silence(20000);
+	CHECK(rx.state == TETRAPOL_LOST, "lost again");
 	int before = tunes;
 	for (int i = 0; i < 20; i++)
 		tetrapol_rx_push(&rx, (int16_t[320]){ 0 }, 320);

@@ -33,9 +33,8 @@
 #define VOICE		0
 #endif
 
-#define SCAN_LO		390005000u	// where networks send in the band the receiver can take apart
-#define SCAN_HI		399995000u
-#define SCAN_STEP	10000u
+#define SCAN_LO		390000000u	// where networks send in the band the receiver can take apart
+#define SCAN_HI		400000000u
 #define SCAN_LOOK_MS	40u		// the level settles
 #define SCAN_SYNC_MS	300u		// frames show
 #define SCAN_CELL_MS	2600u		// system information comes every 2 s
@@ -57,7 +56,8 @@ static volatile uint32_t want;		// the frequency the receiver asks for
 static bool inited, running, streaming;	// the radio task's
 static uint32_t asked_ms, started_ms, start_hz;
 static volatile uint32_t new_hz;	// the UI asks: another control channel
-static volatile bool regroup, scanning, rescan;
+static volatile bool regroup, scanning, rescan, respace;
+static volatile bool wide;		// channels 12.5 kHz apart, not 10
 static volatile uint16_t only;		// the one group to hear, 0 all
 static volatile uint32_t busy_us, span_us;
 static uint32_t since_us, work_us;
@@ -67,6 +67,8 @@ static bool loaded;
 static struct {
 	uint32_t hz;
 	uint16_t group;
+	uint8_t wide;
+	uint8_t rsv;
 } kept;
 
 static void barrier(void) { __sync_synchronize(); }
@@ -176,8 +178,11 @@ static void release(void)
 
 static void scan_next(uint32_t hz)
 {
+	if (hz < SCAN_LO || hz >= SCAN_HI)
+		hz = SCAN_LO;
+	hz = rx.base_hz + ((hz - rx.base_hz) / rx.step_hz + 1u) * rx.step_hz;	// the next of the network's channels
 	release();
-	tetrapol_rx_start(&rx, hz < SCAN_LO || hz >= SCAN_HI ? SCAN_LO : hz + SCAN_STEP);
+	tetrapol_rx_start(&rx, hz < SCAN_HI ? hz : rx.base_hz + ((SCAN_LO - rx.base_hz) / rx.step_hz + 1u) * rx.step_hz);
 }
 
 static void scan(uint32_t now)
@@ -212,6 +217,13 @@ static void service(bool fm_rx)
 	}
 	if (!inited)
 		return;
+	if (respace) {
+		respace = false;
+		release();
+		tetrapol_rx_spacing(&rx, wide ? TETRAPOL_STEP_12K5 : TETRAPOL_STEP_10K);
+		if (new_hz == 0 && !scanning && rx.control_hz != 0)
+			tetrapol_rx_start(&rx, rx.control_hz);
+	}
 	if (new_hz != 0) {			// the receiver is stopped while its state changes hands
 		release();
 		scanning = false;
@@ -281,12 +293,18 @@ static void store(void)
 static void load(void)
 {
 #if RFOUNDRY_APP
-	if (codeplug_kv_get(CODEPLUG_KEY_TETRAPOL, &kept, sizeof kept) != (int)sizeof kept || !board_tetra_in_band(kept.hz))
+	if (codeplug_kv_get(CODEPLUG_KEY_TETRAPOL, &kept, sizeof kept) != (int)sizeof kept)
 		memset(&kept, 0, sizeof kept);
+	if (!board_tetra_in_band(kept.hz)) {
+		kept.hz = 0;
+		kept.group = 0;
+	}
 #endif
 	loaded = true;
 	only = kept.group;
 	regroup = only != 0;
+	wide = kept.wide != 0;
+	respace = wide;
 	new_hz = kept.hz;
 }
 
@@ -311,6 +329,8 @@ static void put_mhz(sbuf_t *b, uint32_t hz)
 	sb_u32(b, hz / 1000000u, 1);
 	sb_chr(b, '.');
 	sb_u32(b, hz / 1000u % 1000u, 3);
+	if (hz % 1000u)				// 392.0125
+		sb_u32(b, hz / 100u % 10u, 1);
 }
 
 static const char *status(void)
@@ -346,9 +366,10 @@ static void draw(void)
 	if (!loaded)
 		load();
 	if (!scanning && new_hz == 0 && (rx.state == TETRAPOL_CONTROL || rx.state == TETRAPOL_CALL) && rx.cell.cell_ok &&
-	    (kept.hz != rx.control_hz || kept.group != only)) {
+	    (kept.hz != rx.control_hz || kept.group != only || kept.wide != wide)) {
 		kept.hz = rx.control_hz;
 		kept.group = only;
+		kept.wide = wide;
 		store();
 	}
 	gfx_clear(ui_col.bg);
@@ -403,6 +424,8 @@ static void draw(void)
 		sb_str(&b, TR(TETRA_VALUE_ALL_GROUPS, "All groups"));
 	}
 	gfx_text(f, 0, y, buf, only != 0 ? ui_col.tx : ui_col.dim);
+	const char *step = wide ? "* 12.5 kHz" : "* 10 kHz";
+	gfx_text(f, gfx_width() - gfx_text_width(f, step), y, step, ui_col.dim);
 	y += f->h + 2;
 	n = list(s);
 	if (at >= n)
@@ -456,6 +479,10 @@ static bool key(const input_event_t *ev)
 		else
 			rescan = true;
 		return true;
+	} else if (ev->action == ACT_QUICK) {
+		wide = !wide;
+		respace = true;
+		return true;
 	} else if (ev->action != ACT_SELECT) {
 		return false;
 	}
@@ -463,8 +490,12 @@ static bool key(const input_event_t *ev)
 		for (; ntyped < 6u; ntyped++)
 			typed *= 10u;
 		ntyped = 0;
-		if (board_tetra_in_band(typed * 1000u))
-			new_hz = typed * 1000u;
+		uint32_t hz = typed * 1000u, near = (hz + 6250u) / 12500u * 12500u;
+
+		if (wide && hz <= near && near - hz <= 500u)	// 392012 is 392.0125
+			hz = near;
+		if (board_tetra_in_band(hz))
+			new_hz = hz;
 		return true;
 	}
 	if (only != 0 || at < n) {

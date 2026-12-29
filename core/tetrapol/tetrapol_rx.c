@@ -14,7 +14,14 @@
 
 uint32_t tetrapol_rx_hz(const tetrapol_rx_t *r, uint16_t channel)
 {
-	return r->base_hz + channel * TETRAPOL_STEP_HZ;
+	return r->base_hz + channel * r->step_hz;
+}
+
+void tetrapol_rx_spacing(tetrapol_rx_t *r, uint32_t step_hz)
+{
+	bool wide = step_hz == TETRAPOL_STEP_12K5;
+	r->step_hz = wide ? TETRAPOL_STEP_12K5 : TETRAPOL_STEP_10K;
+	r->base_hz = wide ? TETRAPOL_BASE_12K5 : TETRAPOL_BASE_10K;
 }
 
 static void go(tetrapol_rx_t *r, tetrapol_state_t state, uint32_t hz, uint8_t scr)
@@ -40,7 +47,7 @@ bool tetrapol_rx_init(tetrapol_rx_t *r, uint32_t rate_hz, uint16_t counts_per_kh
 	r->tune = tune;
 	r->voice = voice;
 	r->ctx = ctx;
-	r->base_hz = TETRAPOL_BASE_HZ;
+	tetrapol_rx_spacing(r, TETRAPOL_STEP_10K);
 	r->state = TETRAPOL_LOST;
 	return tetrapol_fm_open(&r->fm, rate_hz, counts_per_khz, eq, eq_n);
 }
