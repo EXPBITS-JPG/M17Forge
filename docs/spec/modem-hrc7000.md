@@ -1195,7 +1195,7 @@ HR_C7000 radio (2c72533a), whose receiver takes its samples this way; no code wa
 |---|---|
 | Check | 0x1C (audio clock) b26:16 reads 0x600, the divider of an 8 kHz copy; else refused, nothing written |
 | Copy set-up | As 10.1, then 0x1C b26:16 = 0x180: a half every 8 ms. Written again at a copy restart and at the next DMR entry |
-| RF chip | FD6818 0x43 with 0x7E20 ORed into the DMR word (its widest receive filters), 0x47 = 0x6140 |
+| RF chip | FD6818 0x43 with 0x7E20 ORed into the DMR word (its widest receive filters), 0x47 = 0x6140, or the word that gives the same signal on the board's RF section (its hardware page) |
 | Each half | To the caller's function from the modem task, within the 8 ms of the next one; a lost half flags a gap |
 | Undo | 0x1C, 0x43 and 0x47 back, then the undo of 10.1 |
 

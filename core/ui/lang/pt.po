@@ -1309,8 +1309,8 @@ msgstr "Ferramentas"
 
 #: core/ui/ui_apptool.c
 msgctxt "APP_OTHER_FW"
-msgid "Tool of another version"
-msgstr "Ferramenta de outra versão"
+msgid "The tools are of another version. Update again on the web and wait for the tools to load"
+msgstr "As ferramentas são de outra versão. Atualize de novo no site e espere que carreguem"
 
 #: core/ui/ui_apptool.c
 msgctxt "APP_NO_RAM"

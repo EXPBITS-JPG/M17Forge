@@ -132,6 +132,9 @@ typedef struct {
 #define FD6818_AF_FM		0x0140u
 #define FD6818_AF_WIDE		0x6140u	// FM with bits 14:13 set, for the wide tap (modem-hrc7000.md 10.5)
 #define FD6818_AF_DMR_B		0x6943u	// DMR on fd6818_variant_b_dmr6943
+// The wide tap's word there: 0x6140 comes out the other way up than on the default set-up and cut from 3.5 kHz; this one,
+// with bit 13 clear, as the default's and flat (hardware-dm32.md 8.10)
+#define FD6818_AF_WIDE_B	0x4943u
 // fd6818_variant_b_dmr6943 in DMR: the zero-IF signal before the discriminator, one mixer branch (hardware-dm32.md 8.10)
 #define FD6818_AF_RAW_B		0x6440u
 #define FD6818_48_RAW_B		0xB0FFu	// 0x48 with it, and in DMR

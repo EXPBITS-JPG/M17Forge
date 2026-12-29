@@ -537,7 +537,8 @@ static void air_wide(bool on)
 	wide_rx = on;
 	fd6818_set_bandwidth(&fd, dmr_bw());
 	// Back to the DMR table's word, which set-up B has another of (hardware-dm32.md 8.10)
-	fd6818_write(&fd, FD6818_REG_AF, on ? (raw_want ? FD6818_AF_RAW_B : FD6818_AF_WIDE) : rf_b ? FD6818_AF_DMR_B : FD6818_AF_FM);
+	fd6818_write(&fd, FD6818_REG_AF, !on ? (rf_b ? FD6818_AF_DMR_B : FD6818_AF_FM) :
+				   raw_want ? FD6818_AF_RAW_B : rf_b ? FD6818_AF_WIDE_B : FD6818_AF_WIDE);
 #if CONFIG_TETRA
 	if (raw_want || raw_rx)
 		air_raw(on);

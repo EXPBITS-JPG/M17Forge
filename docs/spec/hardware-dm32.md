@@ -1227,6 +1227,7 @@ and 0x0C read back by hand, and air band AM.
 | 0x47 | What the tap gives |
 |---|---|
 | 0x6943, 0x6140 | The discriminator. 0x6140 is 34 dB down from 4 kHz up; 0x2B = 0xFF00 takes that filter out. With either, steps of three eighths of a turn fold: 30 % of TETRA's symbols wrong, no block right |
+| 0x4943 | The discriminator the other way up than those two, which is how set-up A gives it with 0x6140, and flat like 0x6943. The wide tap takes it (`FD6818_AF_WIDE_B`): TETRAPOL looks for its synchronization word one way up only. From 7 recordings of 32 ms on that radio; TETRAPOL itself not yet tried on one |
 | 0x6440, 0x6540 | The zero-IF signal before the discriminator, one mixer branch, to 12 kHz, about 26 dB over its noise |
 
 TETRA takes 0x6440 with 0x48 = 0xB0FF and the AFC off (0x73 bit 4, or it pulls the tuning onto the carrier), tuned 3370 Hz

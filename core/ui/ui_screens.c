@@ -4214,7 +4214,7 @@ static int wrap_text(const font_t *f, const char *t, int y, int y_end, bool draw
 	return y;
 }
 
-#if CONFIG_POCSAG || CONFIG_POWER_PIN
+#if CONFIG_POCSAG || CONFIG_POWER_PIN || CONFIG_APPS
 int ui_draw_wrapped(const font_t *f, const char *t, int y, int y_end, color_t c)
 {
 	return wrap_text(f, t, y, y_end, true, c);

@@ -64,8 +64,8 @@ the calls show, and the tool says **No sound: no tables**. A filled image is for
 command line: `tools/tetrapol_tables.py DOCUMENT.pdf --image IMAGE.bin -o FILLED.bin`.
 
 In many countries, listening to these networks, or telling what you
-hear, is against the law: check yours. It works on air on a radio with RF set-up A; not
-tried yet with set-up B.
+hear, is against the law: check yours. It works on air on a radio with RF set-up A.
+With set-up B it finds no network up to v26.12.38; the correction is not tried on air yet.
 
 ## SSB and CW
 
@@ -151,6 +151,7 @@ can empty the radio.
 ## The tool doesn't open
 
 The tools belong to one firmware version. The web installer loads them after the firmware. If the radio says
-**Tool of another version** or **Install the tools again**, run the web installer's update again.
+**The tools are of another version** or **Install the tools again**, run the web installer's update again and
+keep the page open and the cable in until it says the tools are loaded.
 
 A radio next to a computer or a charger hears much less: move it away, near a window or outdoors.

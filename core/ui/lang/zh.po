@@ -1311,8 +1311,8 @@ msgstr "工具"
 
 #: core/ui/ui_apptool.c
 msgctxt "APP_OTHER_FW"
-msgid "Tool of another version"
-msgstr "工具版本不符"
+msgid "The tools are of another version. Update again on the web and wait for the tools to load"
+msgstr "工具版本不符。请在网页上重新更新，等待工具加载完成"
 
 #: core/ui/ui_apptool.c
 msgctxt "APP_NO_RAM"
