@@ -135,7 +135,7 @@ is `tools/bringup.py list --radio <id>`.
 | `power_pin` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | off | off |
 | `dstar_commands` | not recorded | not recorded | off | off | off | not recorded | off | off |
 | `hotspot_ysf` | not recorded | not recorded | off | off | off | not recorded | not recorded | off |
-| `home_history` | off | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded |
+| `home_history` | off | not recorded | not recorded | not recorded | not recorded | not recorded | off | not recorded |
 | `hotspot_history` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | off |
 | `split_duplex` | off | pass (seed) | pass (seed) | not written | not written | not recorded | partial, needs re-run | not written |
 | `debuglink` | pass (seed) | pass (seed) | pass (seed) | pass (seed) | pass (seed) | not recorded | pass, needs re-run | partial, needs re-run |
