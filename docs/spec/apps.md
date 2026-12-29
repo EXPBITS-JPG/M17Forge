@@ -52,7 +52,8 @@ task runs the receiver (`service`), the UI task the screen (`draw`, `key`). One 
 - **There is no DMR voice while an app is open**: the codec's code is what was in the window. It comes back when the
   app closes.
 - An app closes with its screen, and when the window is wanted back (a firmware upload).
-- PTT works as before, on the user's channel, not on the frequency the app listens to.
+- PTT works as before, on the user's channel, not on the frequency the app listens to. An app with `ptt` in its
+  `app_ops_t` takes PTT as a key of its own while its screen is on top (LoRa APRS: the position now).
 
 | Shown | Why |
 |---|---|

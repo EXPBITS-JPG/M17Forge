@@ -123,6 +123,8 @@ only while the tool is open.
 | **OK** | Its text | Back to the list | Change it, send or open |
 | **#** | The menu | Write to that station | Back to the list |
 
+- **PTT** sends your position at once while the tool is on the screen, if there is a position; it doesn't talk on your
+  channel there. With **Lock PTT** on and the keys locked it does nothing.
 - **Send position now** sends one beacon. **Interval** sends them by itself: every 2 to 30 minutes, or **On foot**,
   **Bicycle** or **Car**, more often the faster you go and when you turn, and every 15 minutes standing still.
 - **In background** goes on sending your position at that interval with the tool closed, on any channel and mode. It

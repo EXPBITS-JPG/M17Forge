@@ -135,6 +135,18 @@ static void entry_cancel(void)
 	dirty = true;
 }
 
+// PTT kept from the radio: the keys are locked, or the tool on top has it for itself (app_ops_t.ptt)
+static bool app_has_ptt(void)
+{
+#if CONFIG_APPS
+	return stack[sp].scr == SCR_APP && apps_ops() != NULL && apps_ops()->ptt;
+#else
+	return false;
+#endif
+}
+
+static void ptt_block(void) { ui_svc_ptt_block((ui_st.locked && !ui_st.ptt_locked) || app_has_ptt()); }
+
 // Lock or unlock the keys; PTT and VOX go with them when Settings > Key lock > Lock PTT is on
 static void set_locked(bool locked)
 {
@@ -143,7 +155,7 @@ static void set_locked(bool locked)
 		ui_st.quick_edit = false;
 		entry_cancel();
 	}
-	ui_svc_ptt_block(locked && !ui_st.ptt_locked);
+	ptt_block();
 	ui_svc_dtmf_block(locked);
 	ui_svc_volume_hold(locked && ui_st.knob_lock);
 	dirty = true;
@@ -2546,7 +2558,7 @@ void ui_apply_setting(uint8_t id, int32_t v)
 	case UI_SET_AUTO_OFF_MIN: ui_st.auto_off_min = clamp_u16(v); off_warned = false; break;
 	case UI_SET_PTT_LOCKED:
 		ui_st.ptt_locked = v != 0;
-		ui_svc_ptt_block(ui_st.locked && !ui_st.ptt_locked);
+		ptt_block();
 		break;
 	case UI_SET_THEME:
 		ui_theme_set((uint8_t)v);
@@ -2665,6 +2677,10 @@ void ui_app_key(const input_event_t *ev)
 #if CONFIG_TETRA
 	if (ev->action == ACT_PTT && ev->gesture == GESTURE_DOWN && (tetra_open || view->ch.mode == RADIO_MODE_TETRA))
 		ui_toast(TR(DENY_WHY_TETRA, "TETRA: receive only"));	// the radio core refuses it
+#endif
+#if CONFIG_APPS
+	if (ev->action == ACT_PTT && app_has_ptt())
+		(void)apps_ops()->key(ev);
 #endif
 	if (ev->action == ACT_PTT || ev->action == ACT_MONITOR || ev->action == ACT_TONE_BURST)
 		return;		// the input layer already sent these to the radio
@@ -3229,6 +3245,11 @@ bool ui_app_tick(const radio_view_t *v, uint32_t now_ms)
 #if CONFIG_APPS
 	if (ui_app_tool_tick(stack[sp].scr == SCR_APP, now))
 		dirty = true;
+	static bool app_ptt;
+	if (app_has_ptt() != app_ptt) {
+		app_ptt = !app_ptt;
+		ptt_block();
+	}
 	if (apps_must_close())
 		ui_go_home();
 #endif

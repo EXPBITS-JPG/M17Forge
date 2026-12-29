@@ -20,6 +20,7 @@ typedef struct {
 	void (*release)(void);				// let go of the receiver now; the app may be gone after it returns
 	bool (*listening)(void);
 	bool (*streaming)(void);	// NULL, or: its sound has the audio stream, with beep_mix in it
+	bool ptt;			// PTT is a key of the app while its screen is on top: the radio doesn't get it
 } app_ops_t;
 
 typedef enum { APPS_OK, APPS_NONE, APPS_OTHER_FW, APPS_NO_RAM, APPS_DAMAGED } apps_err_t;

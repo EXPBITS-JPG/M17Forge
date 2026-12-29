@@ -77,6 +77,7 @@ static bool asking, asked_beacon;
 static uint32_t ask_ms, looked_ms;
 static volatile uint8_t refused;	// RADIO_LORA_*, why the last beacon failed
 static volatile uint32_t beacon_ms, sent;
+static bool tell;			// PTT asked for one: what becomes of it is said
 #endif
 
 static uint32_t channel_hz(void)
@@ -652,6 +653,36 @@ static void put_message(sbuf_t *b)
 }
 #endif
 
+#if CONFIG_LORA_TX
+// PTT: the position now. Not without one, nor over the last one still under way
+static void ptt_send(void)
+{
+	static aprs_view_t v;
+
+	aprs_get_view(&v);
+	if (send_now || came == B_ASKED)
+		return;
+	if (!v.call[0]) {
+		ui_toast(TR(APRS_BODY_NO_CALLSIGN, "No callsign"));
+	} else if (!v.pos_valid) {
+		ui_toast(TR(APRS_BODY_NO_POSITION, "No position"));
+	} else {
+		ui_toast(TR(SHARE_TOAST_SENDING, "Sending"));
+		came = B_NONE;
+		tell = send_now = true;
+	}
+}
+
+static void ptt_tell(void)
+{
+	if (!tell || send_now || came == B_NONE || came == B_ASKED)
+		return;
+	tell = false;
+	ui_toast(came == B_SENT ? TR(LORA_TOAST_SENT, "Position sent") : came == B_NO_POSITION ?
+		 TR(APRS_BODY_NO_POSITION, "No position") : came == B_NO_CALL ? TR(APRS_BODY_NO_CALLSIGN, "No callsign") : refusal());
+}
+#endif
+
 static void draw(void)
 {
 	const font_t *f = ui_layout.small;
@@ -663,6 +694,7 @@ static void draw(void)
 #if CONFIG_LORA_TX
 	if (!ready)
 		load();
+	ptt_tell();
 #endif
 	gfx_clear(ui_col.bg);
 	y = ui_draw_top(ui_view(), &ui_st, "LoRa APRS", "") + 1;
@@ -751,6 +783,11 @@ static bool key(const input_event_t *ev)
 		  ev->action == ACT_NAV_DOWN ? 1 : ev->action == ACT_NAV_UP ? -1 : 0;
 
 #if CONFIG_LORA_TX
+	if (ev->action == ACT_PTT) {
+		if (ev->gesture == GESTURE_DOWN)
+			ptt_send();
+		return true;
+	}
 	if (page)
 		return key_page(ev, dir);
 	if (ev->gesture == GESTURE_PRESS && ev->action == ACT_CONTEXT) {
@@ -780,4 +817,7 @@ static bool key(const input_event_t *ev)
 
 const app_ops_t app_ops __attribute__((section(".app_ops"), used)) = {
 	.draw = draw, .key = key, .redraw_ms = 500, .service = service, .release = release, .listening = listening,
+#if CONFIG_LORA_TX
+	.ptt = true,
+#endif
 };

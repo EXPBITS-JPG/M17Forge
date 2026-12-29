@@ -402,6 +402,11 @@ msgctxt "LORA_HINT"
 msgid "OK details  # menu"
 msgstr "OK dettagli  # menu"
 
+#: apps/lora.c
+msgctxt "LORA_TOAST_SENT"
+msgid "Position sent"
+msgstr "Posizione inviata"
+
 #: apps/ssb.c apps/sstv.c core/ui/ui_fmradio.c core/ui/ui_menus.c core/ui/ui_ook.c core/ui/ui_tetra.c
 msgctxt "TOAST_SAVED"
 msgid "Saved"
