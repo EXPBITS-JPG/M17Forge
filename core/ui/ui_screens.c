@@ -221,7 +221,7 @@ void ui_layout_init(void)
 		if (big) {
 			L->tiny = f8; L->small = &font_aa_9x18;
 #if UI_CARDS
-			L->cards = true;
+			L->cards = h >= UI_CARDS_PX;
 #endif
 		}
 #endif

@@ -104,7 +104,7 @@ with ordinary content.
 
 ### 1.1 The card look
 
-A color display of the 240 px class with the larger text (`CONFIG_FONT_BIG` and `CONFIG_UI_COLOR`, `ui_layout.cards`)
+A color display of the 240 px class, at least 300 rows high, with the larger text (`CONFIG_FONT_BIG` and `CONFIG_UI_COLOR`, `ui_layout.cards`; a 320x240 panel keeps the plain look)
 draws Home and the calls with more air and color. It isn't a setting, and the smaller displays keep the plain look.
 
 - **Strip**: the mode's word on a tag of the mode's own color (`ui_mode_color`) in place of the state pill. Receiving,
