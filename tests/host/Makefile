@@ -155,7 +155,7 @@ p25EngineTest: p25EngineTest.c $(CORE)/p25/p25_engine.c $(CORE)/p25/p25_engine.h
 
 # NXDN frames, their FEC and calls through the framer (core/nxdn); the engine on two made-up providers
 NXDN    := $(CORE)/nxdn/nxdn_frame.c $(CORE)/nxdn/nxdn_rx.c $(CORE)/nxdn/nxdn_call.c $(CORE)/nxdn/dpmr_frame.c $(CORE)/nxdn/dpmr_rx.c
-TESTS   += nxdnTest nxdnEngineTest m17EngineTest pocsagTest tetraScanTest tetraTest tetraFollowTest tetraRxTest tetraVoiceTest tetraDmoTest tetraTeaTest
+TESTS   += nxdnTest nxdnEngineTest m17EngineTest pocsagTest tetraScanTest tetraTest tetraFollowTest tetraRxTest tetraVoiceTest tetraDmoTest tetraTeaTest tetrapolTest
 # POCSAG paging (core/pocsag): the code words, pages both ways through the soft modem on a made-up provider
 TETRA_RX = $(CORE)/tetra/tetra_rx.c $(CORE)/tetra/tetra_scan.c $(CORE)/tetra/tetra_mem.c $(CORE)/tetra/tetra_speech.c $(CORE)/tetra/tetra_acelp.c $(CORE)/tetra/tetra_tables.c
 TETRA = $(CORE)/tetra/tetra_fm.c $(CORE)/tetra/tetra_iq.c $(CORE)/tetra/tetra_code.c $(CORE)/tetra/tetra_dl.c \
@@ -172,6 +172,10 @@ tetraVoiceTest: tetraVoiceTest.c $(TETRA) $(CORE)/tetra/tetra_follow.c $(TETRA_R
 
 tetraRxTest: tetraRxTest.c $(TETRA) $(CORE)/tetra/tetra_follow.c $(TETRA_RX) $(wildcard $(CORE)/tetra/*.h)
 	$(CC) $(CFLAGS) -Wshadow -o $@ tetraRxTest.c $(TETRA) $(CORE)/tetra/tetra_follow.c $(TETRA_RX) -lm
+
+TETRAPOL := $(wildcard $(CORE)/tetrapol/*.c)
+tetrapolTest: tetrapolTest.c $(TETRAPOL) $(wildcard $(CORE)/tetrapol/*.h)
+	$(CC) $(CFLAGS) -Wshadow -o $@ tetrapolTest.c $(TETRAPOL) -lm
 
 tetraScanTest: tetraScanTest.c $(TETRA) $(CORE)/tetra/tetra_follow.c $(TETRA_RX) $(wildcard $(CORE)/tetra/*.h)
 	$(CC) $(CFLAGS) -Wshadow -o $@ tetraScanTest.c $(TETRA) $(CORE)/tetra/tetra_follow.c $(TETRA_RX) -lm
@@ -844,6 +848,11 @@ run-tetra: tetraScanTest tetraTest tetraFollowTest tetraRxTest tetraVoiceTest te
 	./tetraDmoTest | tail -1
 	./tetraTeaTest | tail -1
 	python3 $(ROOT)/tools/tetra_tables.py --self-test
+
+run-tetrapol: tetrapolTest
+	./tetrapolTest | tail -1
+.PHONY: run-tetrapol
+run: run-tetrapol
 
 .PHONY: run-tetra
 run: run-tetra run-pocsag
