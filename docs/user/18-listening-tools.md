@@ -64,8 +64,8 @@ the calls show, and the tool says **No sound: no tables**. A filled image is for
 command line: `tools/tetrapol_tables.py DOCUMENT.pdf --image IMAGE.bin -o FILLED.bin`.
 
 In many countries, listening to these networks, or telling what you
-hear, is against the law: check yours. It works on air on a radio with RF set-up A.
-With set-up B it finds no network up to v26.12.38; the correction is not tried on air yet.
+hear, is against the law: check yours. It works on air with RF set-up A and,
+from v26.12.39 on, with set-up B.
 
 ## SSB and CW
 
