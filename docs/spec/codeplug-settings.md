@@ -122,6 +122,7 @@ continuation keeps the reserved bytes and the header length as it found them.
 | 0x1E48 | D-STAR reflector | record | A u32, the reflector linked last: command 4 in bits 0-2, network in 3-7 (REF, XRF, DCS, XLX), number in 8-17, module in 18-22 ([dstar.md](dstar.md#21-gateway-commands)) | none | D-STAR in the build (`CONFIG_DSTAR_COMMANDS`) |
 | 0x1E60 | SSB memories | record | Up to 16 of u32: the mode in the 2 high bits, the frequency in 10 Hz units in the rest ([ssb.md](ssb.md#5-keys)) | none | the SSB and CW tool (`CONFIG_APPS`) |
 | 0x1E68 | LoRa APRS | record | The beacon's interval, power level, flags and comment share, a byte each, and 17 bytes of comment (`settings_kept_t` in `apps/lora.c`, [lora.md](lora.md#3-the-screen)) | none | the LoRa APRS tool with `CONFIG_LORA_TX` |
+| 0x1E70 | TETRAPOL | record | The control channel (u32, Hz), the group heard (u16, 0 all), 1 for channels 12.5 kHz apart, a zero byte ([tetrapol.md](tetrapol.md#3-what-it-does)) | none | the TETRAPOL tool (`CONFIG_APPS`) |
 
 **Radio's own copy** is the setting's field in the settings store ([settings-store.md](settings-store.md) 3). Every
 scalar key has one (3.2).

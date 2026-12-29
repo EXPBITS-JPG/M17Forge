@@ -73,6 +73,7 @@ is `tools/bringup.py list --radio <id>`.
 | `tetra` | not recorded | off | off | off | off | off | off | off |
 | `clock` | not recorded | off | off | off | off | off | off | off |
 | `apps` | not recorded | off | off | off | off | off | off | off |
+| `lora_tx` | not recorded | off | off | off | off | off | off | off |
 | `pocsag` | not recorded | not recorded | off | off | off | not recorded | not recorded | off |
 | `mbe2400` | not recorded | not recorded | off | off | off | not recorded | not recorded | off |
 | `dmr_voice` | pass (seed) | pass (seed) | pass (seed) | pass (seed) | pass (seed) | not recorded | partial, needs re-run | partial, needs re-run |
@@ -126,6 +127,7 @@ is `tools/bringup.py list --radio <id>`.
 | `aprs_afsk` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | partial, needs re-run |
 | `aprs_dmr` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | partial, needs re-run |
 | `aprs_rx` | pass (seed) | not recorded | not recorded | not written | not written | not recorded | pass, needs re-run | partial, needs re-run |
+| `aprs_rx_soft` | not recorded | off | off | off | off | off | off | off |
 | `aprs_mute` | not recorded | not recorded | not recorded | not written | not written | not recorded | not recorded | not recorded |
 | `aprs_igate` | not recorded | off | not recorded | not written | not written | off | pass, needs re-run | partial, needs re-run |
 | `gps_sky` | not recorded | not recorded | ✕ | not recorded | not recorded | not recorded | not recorded | ✕ |
