@@ -846,7 +846,7 @@ function render() {
 	render.stepper = () => { const n = stepper(); shown.replaceWith(n); shown = n; };
 	if (S.sim) app.append(h("p", { class: "small muted sim-line" }, t("flash.sim.banner")), ...[simRadioPanel()].filter(Boolean));
 	if (TRIAL) app.append(trialBanner());
-	else if (VERSION_REF \&\& S.task === "install") app.append(versionBanner());
+	else if (VERSION_REF && S.task === "install") app.append(versionBanner());
 	else if (S.task === "install" && S.step === 0) app.append(...[betaNotice()].filter(Boolean));
 	if (S.radio && S.radio.status !== "supported" && S.step > 0) app.append(prereleaseNotice());
 	// a hardware variant in development, once the page read it or the user picked it (board.toml [hardware] variants)
