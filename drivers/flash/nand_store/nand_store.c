@@ -202,6 +202,7 @@ static void dev_busy(void *ctx)
 
 static nand_dev_t dev = {
 	.ctx = &sectors_range,
+	.page_size = NAND_SECTORS_PAGE_MIN,
 	.read = dev_read,
 	.program = dev_program,
 	.erase = dev_erase,
