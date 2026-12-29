@@ -51,7 +51,8 @@ On many networks every call is.
    With the wrong one the calls may show but not be heard.
 2. Press **#** to search. It takes a few minutes. If you know a control channel, type its frequency instead: 392155 is
    392.155 MHz.
-3. The calls appear with their group and channel. **>** marks the one you hear.
+3. The calls appear with their group and channel. **>** marks the one you hear. The radio never goes to the encrypted
+   ones, so they don't delay the others. While it is on a call it can't hear the rest.
 4. Choose a call with **Up** and **Down**, and press **OK** to hear only its group. **OK** again: all groups.
 
 The radio keeps the network, the group and the spacing for the next time.
@@ -63,7 +64,8 @@ the calls show, and the tool says **No sound: no tables**. A filled image is for
 command line: `tools/tetrapol_tables.py DOCUMENT.pdf --image IMAGE.bin -o FILLED.bin`.
 
 In many countries, listening to these networks, or telling what you
-hear, is against the law: check yours. Not tried on air yet.
+hear, is against the law: check yours. It works on air on a radio with RF set-up A; not
+tried yet with set-up B.
 
 ## SSB and CW
 

@@ -56,7 +56,7 @@ typedef struct {
 	uint8_t eq_n;
 	uint32_t part;
 	uint32_t tuned_ms, good_ms, voice_ms, skip_ms;
-	uint16_t skip;			// a channel left in silence: not again before skip_ms
+	tetrapol_call_t skip;		// a call left: not again before skip_ms
 	uint8_t control_scr;
 	uint8_t try_n, try_at;
 	uint32_t try_hz[TETRAPOL_NB_MAX + 1];

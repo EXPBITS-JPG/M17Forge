@@ -6,7 +6,8 @@
 
 #define CALL_SYNC_MS	1500u	// for a call's channel to give its first good frame, and the longest without one
 #define HANG_MS		8000u	// nobody speaks: back to see what else there is
-#define SKIP_MS		3000u	// long enough to hear every call announced
+#define SKIP_MS		3000u	// a call left: long enough to hear every other one announced
+#define SKIP_CIPHERED_MS 15000u	// announced in clear and ciphered on its channel: it is announced until it ends
 #define CONTROL_MS	5000u	// a control channel without a good frame
 #define TRY_MS		4500u	// a neighbor: its system information comes every 2 s
 #define SETTLE_MS	1000u	// a channel may still say it is idle just after the call is sent to it
@@ -103,11 +104,18 @@ static void see(tetrapol_rx_t *r, const tetrapol_call_t *c)
 	*at = (tetrapol_seen_t){ .call = *c, .ms = r->ms, .used = true };
 }
 
-static void leave(tetrapol_rx_t *r)
+static void leave(tetrapol_rx_t *r, uint32_t skip_ms)
 {
-	r->skip = r->call.channel;
-	r->skip_ms = r->ms + SKIP_MS;
+	r->skip = r->call;
+	r->skip_ms = r->ms + skip_ms;
 	back(r);
+}
+
+// The call just left, still announced. The next one on its channel comes with another SCR: that is the answer, and waits
+// for nothing
+static bool skipped(const tetrapol_rx_t *r, const tetrapol_call_t *c)
+{
+	return (int32_t)(r->skip_ms - r->ms) > 0 && c->channel == r->skip.channel && c->scr == r->skip.scr && c->group == r->skip.group;
 }
 
 static void control_block(tetrapol_rx_t *r, const tetrapol_block_t *b)
@@ -127,7 +135,7 @@ static void control_block(tetrapol_rx_t *r, const tetrapol_block_t *b)
 	see(r, &m.call);
 	if (m.call.key_index || !wanted(r, m.call.group) || m.call.scr > 127u)
 		return;
-	if (m.call.channel == r->skip && (int32_t)(r->skip_ms - r->ms) > 0)
+	if (skipped(r, &m.call))
 		return;
 	r->call = m.call;
 	go(r, TETRAPOL_CALL, tetrapol_rx_hz(r, m.call.channel), m.call.scr);
@@ -148,7 +156,7 @@ static void call_block(tetrapol_rx_t *r, const tetrapol_block_t *b)
 	tetrapol_msg_t m;
 	bool got = tetrapol_dl_push(&r->dl, b, &m);
 	if (r->dl.turn == TETRAPOL_TURN_CIPHERED) {
-		leave(r);
+		leave(r, SKIP_CIPHERED_MS);
 		return;
 	}
 	if (!got)
@@ -159,7 +167,7 @@ static void call_block(tetrapol_rx_t *r, const tetrapol_block_t *b)
 	case TETRAPOL_D_GROUP_END:
 	case TETRAPOL_D_GROUP_IDLE:
 		if (r->ms - r->tuned_ms > SETTLE_MS)
-			leave(r);
+			leave(r, SKIP_MS);
 		break;
 	default:
 		break;
@@ -191,7 +199,7 @@ void tetrapol_rx_tick(tetrapol_rx_t *r)
 	switch (r->state) {
 	case TETRAPOL_CALL:
 		if (r->ms - r->good_ms > CALL_SYNC_MS || r->ms - r->voice_ms > HANG_MS)
-			leave(r);
+			leave(r, SKIP_MS);
 		break;
 	case TETRAPOL_CONTROL:
 		if (r->ms - r->good_ms <= CONTROL_MS)

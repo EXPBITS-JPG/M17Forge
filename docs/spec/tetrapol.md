@@ -78,7 +78,7 @@ Another network may count from elsewhere: then calls are listed and nothing is h
 | State | Leaves it |
 |---|---|
 | On the control channel | To a call in clear of a group wanted. After 5 s without a good frame, to the neighbors in turn |
-| On a call | At its end, at a ciphered turn, 1.5 s without a frame, 8 s without speech. Then it waits 3 s before that channel again |
+| On a call | At its end, at a ciphered turn, 1.5 s without a frame, 8 s without speech. Then it waits before that same call (group, channel and SCR) again: 3 s, or 15 s after a ciphered turn. A new call on the channel has another SCR and is taken at once |
 | Lost | No neighbor answered. The user searches |
 
 The search goes over 390-400 MHz on the channels of the spacing chosen: 40 ms on an empty channel, 300 ms to find frames, 2.6 s for system

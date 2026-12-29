@@ -339,12 +339,23 @@ static void follow(void)
 	talk(5);
 	CHECK(voices == 100, "nothing of it is played");
 	call(0x123, 2416, 88, 0);
-	CHECK(rx.state == TETRAPOL_CONTROL, "not at once to the channel just left");
+	CHECK(rx.state == TETRAPOL_CONTROL, "not at once to the call just left");
+	for (int i = 0; i < 100; i++)	// 8 s
+		say(sysinfo, sizeof sysinfo);
+	call(0x123, 2416, 88, 0);
+	CHECK(rx.state == TETRAPOL_CONTROL, "nor while a ciphered one goes on");
 	call(0x124, 2300, 70, 0);
 	CHECK(rx.state == TETRAPOL_CALL && tuned == 391645000, "but to another one");
 	talk(100);
 	say((uint8_t[]){ 0x0b, 0 }, 2);
 	CHECK(rx.state == TETRAPOL_CONTROL, "sent back to the control channel");
+	call(0x124, 2300, 70, 0);
+	CHECK(rx.state == TETRAPOL_CONTROL, "the call that ended, still announced");
+	call(0x124, 2300, 71, 0);
+	CHECK(rx.state == TETRAPOL_CALL && rx.fr.scr == 71, "the answer, a new call on the same channel, at once");
+	silence(1100);
+	say((uint8_t[]){ 0x58, 0 }, 2);
+	CHECK(rx.state == TETRAPOL_CONTROL, "idle: it ended");
 	for (int i = 0; i < 40; i++)
 		say(nbs, sizeof nbs);
 	for (int i = 0; i < 40; i++)
