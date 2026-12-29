@@ -1,0 +1,4 @@
+TETRAPOL en las DM-32UV con set-up B: no encontraba ninguna red. Corregido, falta confirmarlo en el aire: ¡contadnos!
+Con set-up A, TETRAPOL sigue igual
+El aviso «Herramienta de otra versión» ahora explica qué hacer: repetir la actualización en la web y no quitar el cable hasta que cargue las herramientas
+Las demás radios no tienen cambios
