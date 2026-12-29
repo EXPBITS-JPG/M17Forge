@@ -1,0 +1,5 @@
+TETRAPOL en la DM-32UV (Herramientas > TETRAPOL): busca la red en 390-400 MHz, muestra las llamadas y reproduce las que van en claro
+Solo recibe; las llamadas cifradas se muestran, pero no se oyen
+Canales de 10 kHz (Francia) o de 12,5 kHz (otros países), con izquierda y derecha
+Para la voz hace falta un PDF que enlaza el instalador
+Sin probar en el aire: si tienes una red cerca, cuéntanos qué tal
