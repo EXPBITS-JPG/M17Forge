@@ -14,14 +14,14 @@
 #define FMR_LO_KHZ	87500u		// where the steps and the search wrap (a typed 65-87.5 MHz still plays)
 #define FMR_HI_KHZ	108000u
 #define FMR_STEP_KHZ	100u
-// A station for the search: FMR_SEEK_RSSI at least, and over the empty frequencies around it by FMR_SEEK_CLEAR. The
-// empty level moves with the place and what is near (22 to 37 read), so no level tells a weak station from it: a point
-// over it by FMR_SEEK_RISE, or by 1 where the receiver sees a station or a stereo pilot, is listened to for up to
-// FMR_CHECK_POLLS polls, and is one if the pilot, the RDS or the receiver's own word stays. Noise shows each now and then
-#define FMR_SEEK_RSSI	24u
-#define FMR_SEEK_RISE	3u
-#define FMR_SEEK_CLEAR	8u
-#define FMR_CHECK_POLLS	20u		// 25 ms each
+// The search. The level climbs from 0 after each tune and takes some 400 ms to be true, so none is asked for: the
+// receiver's own word, a stereo pilot or RDS within FMR_LOOK_POLLS polls makes a point worth listening to, and it is a
+// station if that stays (noise shows each now and then). Levels are only compared with each other, all read at
+// FMR_LEVEL_POLLS after the tune: a strong station is heard on the points beside it too
+#define FMR_LOOK_POLLS	3u		// 25 ms each
+#define FMR_LEVEL_POLLS	8u
+#define FMR_CHECK_POLLS	20u
+#define FMR_CLIMB	3u		// a point this much stronger is the station's middle, whatever the receiver says of it
 
 typedef struct {
 	bool stereo;

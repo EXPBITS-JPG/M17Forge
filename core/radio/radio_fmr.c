@@ -12,15 +12,12 @@
 static struct {
 	int8_t dir;		// 0: no search
 	uint8_t steps;
-	bool settled;		// this frequency was read once: the next reading counts
 	uint32_t from, at;
-	uint32_t best;		// a station: the next step is looked at too, a strong one is heard beside itself
-	uint8_t best_rssi;
-	uint8_t floor;		// the empty frequencies: the lowest level of late, up 1 a step
-	uint8_t last;		// the level one step before if a station was heard there: weaker is still that one
-	bool clear;		// best stands out enough to need no check
-	bool checking;		// back on best, listening (check)
-	uint8_t n, pilot, true_, rds;	// polls listened, and those with a pilot, the receiver's station flag, RDS in step
+	uint8_t n, pilot, true_, rds;	// polls on this point, and those with a pilot, the receiver's station flag, RDS in step
+	uint8_t level;		// this point's, at FMR_LEVEL_POLLS
+	uint8_t last;		// the point before it, if a station was heard there: a weaker one is still that one
+	uint32_t best;		// a station: the points after it are looked at too, while they get stronger
+	uint8_t best_level;
 } seek;
 
 // Written by the radio task, copied by the UI's: odd while it changes
@@ -53,7 +50,7 @@ bool radio_fmr_seeking(void) { return seek.dir != 0; }
 static uint32_t go(uint32_t khz)
 {
 	seek.at = khz;
-	seek.settled = false;
+	seek.n = seek.pilot = seek.true_ = seek.rds = 0;
 	return khz;
 }
 
@@ -64,20 +61,19 @@ static uint32_t end(uint32_t khz)
 	return khz == seek.at ? 0 : khz;
 }
 
-// A candidate, listened to: 1 a station, 0 not one, -1 not known yet. The pilot and the RDS take some 100 ms to lock
-static int check(const bcast_status_t *st)
+// The point listened to: 1 a station, 0 not one, -1 not known yet. The pilot alone comes for 200 ms on noise too
+static int check(void)
 {
-	seek.n++;
-	seek.pilot += st->stereo;
-	seek.true_ += st->station;
-	seek.rds += st->rds;
-	if (seek.n == 8u && (seek.pilot >= 7u || seek.true_ >= 7u))
+	if (seek.n < FMR_LEVEL_POLLS)
+		return seek.n >= FMR_LOOK_POLLS && seek.pilot + seek.true_ + seek.rds == 0 ? 0 : -1;
+	if (seek.true_ >= FMR_LEVEL_POLLS - 2u && seek.n == FMR_LEVEL_POLLS)
 		return 1;
-	if (seek.rds >= FMR_CHECK_POLLS / 2u)
-		return 1;
+	if (seek.n == FMR_LEVEL_POLLS && seek.pilot < 4u && seek.true_ < 4u && seek.rds < 4u)
+		return 0;
 	if (seek.n < FMR_CHECK_POLLS)
 		return -1;
-	return seek.pilot >= FMR_CHECK_POLLS * 3u / 4u || seek.true_ >= FMR_CHECK_POLLS * 3u / 4u;
+	return seek.pilot >= FMR_CHECK_POLLS * 3u / 4u || seek.true_ >= FMR_CHECK_POLLS * 3u / 4u ||
+	       seek.rds >= FMR_CHECK_POLLS / 2u;
 }
 
 static uint32_t seek_poll(const bcast_status_t *st)
@@ -86,44 +82,36 @@ static uint32_t seek_poll(const bcast_status_t *st)
 
 	if (seek.steps == 0) {			// the start isn't the next station
 		seek.steps = 1;
-		seek.floor = seek.last = st->rssi;	// on a station its other side is still that one
+		seek.last = st->station || st->stereo ? st->rssi : 0;	// its other side is still that station
 		return go(next);
 	}
 	if (st->tuning || st->khz != seek.at)
 		return 0;
-	if (!seek.settled) {
-		seek.settled = true;		// the level and the station flag settle after the tune is done
-		return 0;
-	}
-	if (seek.checking) {
-		int is = check(st);
+	seek.n++;
+	seek.pilot += st->stereo;
+	seek.true_ += st->station;
+	seek.rds += st->rds;
+	if (seek.n == FMR_LEVEL_POLLS)
+		seek.level = st->rssi;
+	if (seek.best != 0) {			// the point after a station: is it the stronger one?
+		if (seek.n < FMR_LEVEL_POLLS)
+			return 0;
+		bool heard = seek.true_ >= FMR_LEVEL_POLLS - 2u || seek.pilot >= FMR_LEVEL_POLLS - 2u;
+		if (seek.level < seek.best_level + (heard ? 1u : FMR_CLIMB))
+			return end(seek.best);
+	} else {
+		int is = check();
 		if (is < 0)
 			return 0;
-		if (is > 0)
-			return end(seek.at);
-		seek.checking = false;		// noise: on from the point after it
-		seek.best = 0;
-		seek.last = 0;
-	} else {
-		uint8_t rise = (uint8_t)(st->rssi - (st->rssi < seek.floor ? st->rssi : seek.floor));
-		bool here = st->rssi >= FMR_SEEK_RSSI && rise >= (st->station || st->stereo ? 1u : FMR_SEEK_RISE);
-
-		seek.floor = st->rssi <= seek.floor ? st->rssi : (uint8_t)(seek.floor + 1u);
-		if (here && st->rssi > (seek.best ? seek.best_rssi : seek.last)) {
-			seek.best = seek.at;
-			seek.best_rssi = st->rssi;
-			seek.clear = rise >= FMR_SEEK_CLEAR;
-		} else if (seek.best) {
-			if (seek.clear)
-				return end(seek.best);
-			seek.checking = true;
-			seek.n = seek.pilot = seek.true_ = seek.rds = 0;
-			return go(seek.best);
+		if (is == 0 || seek.level <= seek.last) {
+			seek.last = is ? seek.level : 0;
+			if (++seek.steps > (FMR_HI_KHZ - FMR_LO_KHZ) / FMR_STEP_KHZ)	// once round
+				return end(seek.from);
+			return go(next);
 		}
-		seek.last = here ? st->rssi : 0;
 	}
-	if (++seek.steps > (FMR_HI_KHZ - FMR_LO_KHZ) / FMR_STEP_KHZ)	// once round
-		return end(seek.from);
+	seek.best = seek.at;
+	seek.best_level = seek.level;
 	return go(next);
 }
 
