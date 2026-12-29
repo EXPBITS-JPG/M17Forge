@@ -355,7 +355,8 @@ To set a basic privacy key on the radio, open **Settings > Privacy** (**OK**, **
 The radio keeps the key across restarts. Setting the type back to Off removes the key and turns privacy off. The codeplug
 doesn't store these basic privacy keys, but a channel in it may carry a key of its own (8-bit, 1 to 255) or have privacy
 off. That channel then uses its own setting for voice and data, whatever the radio's key is, and the Privacy tile says
-"Privacy: set by the channel". The web editor can't set it yet. Developers can also load a key over USB with the debug tool:
+"Privacy: set by the channel". In the web editor, set it in a DMR
+channel's **Basic Privacy** field. CSV and qdmr files don't carry this field. Developers can also load a key over USB with the debug tool:
 
 ```
 tools/rfoundry_debug.py radio privacy moto 5          # 8-bit basic privacy, key 5

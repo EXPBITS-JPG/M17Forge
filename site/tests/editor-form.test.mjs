@@ -342,3 +342,19 @@ test("system form: a pasted list goes into the table, and into the system on Sav
 	assert.deepEqual(s.trafficKeys.map(({ id, algorithm, key, slot }) => [id, algorithm, key, slot]),
 		[[1, 0x25, "BB".repeat(32), 0x1900], [2, 0x21, "0102030405", undefined]]);
 });
+
+test("channel form: a DMR channel offers its own Basic Privacy key and saves it (#21)", () => {
+	const m = empty();
+	const c = { ...newChannel({ name: "A", mode: "dmr" }), number: 1 };
+	m.channels.push(c);
+	let saved = null;
+	const form = openForm(channelForm(m, t, { features: "FM,DMR" }), c, (work) => (saved = work));
+	const select = form.dlg.find((e) => e.id === "f-privacy");
+	assert.ok(select, "the field is there");
+	const row = form.dlg.find((e) => String(e.className).startsWith("form-row") && e.find((x) => x.id === "f-privacy"));
+	assert.equal(!!row.hidden, false, "shown for a DMR channel");
+	assert.equal(select.children.length, 257, "the radio's key, off, and keys 1 to 255");
+	select.selectedIndex = 2 + 4;	// key 5
+	form.dlg.find((e) => e.tagName === "BUTTON" && e.textContent === "editor.save_record").click();
+	assert.equal(saved.privacy, 5);
+});

@@ -9,7 +9,7 @@
 
 import { CodeplugImage } from "./image.js";
 import {
-	LIMITS, CH_SIZE, bankBitmap, channelAddr, decodeChannel, encodeChannel, zoneLayout, decodeZone, encodeZone,
+	LIMITS, CH_SIZE, bankBitmap, channelAddr, decodeChannel, encodeChannel, decodeChannelPrivacy, encodeChannelPrivacy, zoneLayout, decodeZone, encodeZone,
 	ZONE_BITMAP, ZONE_DATA, ZONE_RECORD, CONTACTS, CONTACT_SIZE, decodeContact, encodeContact, LIST_COUNTS, LISTS,
 	LIST_SIZE, decodeList, encodeList, DTMF_CONTACTS, decodeDtmf, encodeDtmf, validDtmf, APRS_BASE, APRS_SIZE,
 	decodeAprs, encodeAprs, decodeGeneral, encodeGeneral, VFO, LUCZ,
@@ -51,8 +51,9 @@ export function decode(image) {
 	}
 	for (let n = 1; n <= LIMITS.channels; n++) {
 		if (!channelUsed(b, n)) continue;
-		const c = decodeChannel(b.subarray(channelAddr(n), channelAddr(n) + CH_SIZE));
-		if (c) m.channels.push(followListen(linkRefs(m, { number: n, ...c })));
+		const r = b.subarray(channelAddr(n), channelAddr(n) + CH_SIZE);
+		const c = decodeChannel(r);
+		if (c) m.channels.push(followListen(linkRefs(m, { number: n, ...c, privacy: decodeChannelPrivacy(r) })));
 	}
 	decodeModes(m, b);
 	for (const a of VFO) {
@@ -168,7 +169,9 @@ export function encode(m) {
 	for (const c of m.channels) {
 		if (!c.number) continue;
 		bits[(c.number - 1) >> 3] |= 1 << ((c.number - 1) & 7);
-		putChannel(b.subarray(channelAddr(c.number), channelAddr(c.number) + CH_SIZE), c);
+		const r = b.subarray(channelAddr(c.number), channelAddr(c.number) + CH_SIZE);
+		putChannel(r, c);
+		encodeChannelPrivacy(c.privacy ?? 0, r);
 	}
 	for (let bank = 0; bank < 8; bank++) b.set(bits.subarray(bank * 16, bank * 16 + 16), bankBitmap(bank));
 	m.vfo.forEach((c, i) => c && putChannel(b.subarray(VFO[i], VFO[i] + CH_SIZE), c));
@@ -262,7 +265,7 @@ export function newChannel(fields = {}) {
 		txTone: "", bw: 12.5, rxOnly: false, allSkip: false, zoneSkip: false, vox: false, squelch: 0, colorCode: 1,
 		timeslot: 1, contact: null, rxList: null, aprs: null, dmrId: 0, noBeep: false, noEco: false, dmo: false,
 		roam: false, aliasTs1: 0, aliasTs2: 0, useLocation: false, lat: 0, lon: 0, sfr: false, sfrA: 0, sfrB: 0,
-		toneBurst: false, altRx: false, acceptBadCrc: false, kind: 0, ...fields,
+		toneBurst: false, altRx: false, acceptBadCrc: false, privacy: 0, kind: 0, ...fields,
 	};
 }
 

@@ -443,6 +443,8 @@ export function channelForm(m, t, { features = null } = {}) {
 		dmr(sel("aliasTs1", "editor.col.alias_ts1", () => aliasOptions(t))),
 		dmr(sel("aliasTs2", "editor.col.alias_ts2", () => aliasOptions(t))),
 		dmr(chk("noBeep", "editor.col.no_beep")),
+		// not a kind's channel, which has its own keys
+		dmr({ ...sel("privacy", "editor.col.privacy", () => privacyOptions(t), { get: (r) => r.privacy ?? 0 }), show: (r) => !r.kind }),
 		{ group: t("editor.form.scan") },
 		chk("zoneSkip", "editor.col.zone_skip"),
 		chk("allSkip", "editor.col.all_skip"),
@@ -464,6 +466,9 @@ export function channelForm(m, t, { features = null } = {}) {
 		sfr(["cc", 0, 15, "sfrB"], "editor.sfr.cc", () => [...Array(16).keys()].map((n) => [n, String(n)])),
 	];
 }
+
+const privacyOptions = (t) => [[0, t("editor.privacy.radio")], [-1, t("editor.privacy.off")],
+	...Array.from({ length: 255 }, (_, i) => [i + 1, t("editor.privacy.key", { n: i + 1 })])];
 
 const aliasOptions = (t) => [[0, t("editor.alias.off")], [1, "APRS"], [2, t("editor.alias.text")], [3, t("editor.alias.both")]];
 

@@ -146,6 +146,20 @@ export function encodeChannel(c, r) {
 	return r;
 }
 
+// A stored channel's own DMR Basic Privacy (7.3.3, issue #18): 1-255 its key, -1 privacy off, 0 the radio's key.
+// Never for a VFO record, where 0x34-0x36 hold the offset and its flags.
+export function decodeChannelPrivacy(r) {
+	const marker = u16(r, 0x34);
+	return marker === 0x5AA8 ? -1 : marker === 0x5AA6 ? r[0x36] : 0;
+}
+
+// Written only on a change, so bytes that hold no marker stay as stored
+export function encodeChannelPrivacy(privacy, r) {
+	if (decodeChannelPrivacy(r) === privacy) return;
+	put16(r, 0x34, privacy > 0 ? 0x5AA6 : privacy < 0 ? 0x5AA8 : 0);
+	r[0x36] = privacy > 0 ? privacy : 0;
+}
+
 function clamp(v, lo, hi) {
 	v = Math.round(Number(v) || 0);
 	return v < lo ? lo : v > hi ? hi : v;
