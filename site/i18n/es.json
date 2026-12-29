@@ -1119,6 +1119,7 @@
  "flash.err.need_stock_for_key": "Selecciona primero tu archivo de firmware original. La utilidad de programación de radios lo necesita para desbloquear el modo de actualización.",
  "flash.err.codec_only_key": "{file} es firmware de {radio}. Aporta el códec de esta radio, pero no su clave de bootloader, que necesita el modo de actualización. Lee primero el firmware de la radio (copia de seguridad de \"otro firmware abierto\"), o selecciona en su lugar un archivo de firmware de {board}, que aporta ambos.",
  "flash.err.stock_as_image": "Ese es un archivo de firmware original, no una imagen de M17Forge. Elige una compilación arriba; el paso del códec pide el archivo de firmware original cuando lo necesita.",
+ "flash.err.other_image": "Este archivo es para la {other}, no para la {name}. No se ha escrito nada.",
  "radio.show_on_radio": "Mostrar en la radio",
  "tools.convert.planned": "Previsto",
  "flash.net.check": "¿No se detecta la radio?",

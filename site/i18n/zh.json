@@ -1119,6 +1119,7 @@
  "flash.err.need_stock_for_key": "请先选择您的原始固件文件。电台编程工具需要它来解锁更新模式。",
  "flash.err.codec_only_key": "{file} 是 {radio} 固件。它提供此电台的编解码器，但不提供更新模式所需的引导程序密钥。请先读取电台的固件（“其他开源固件”备份），或改选 {board} 固件文件，它可同时提供两者。",
  "flash.err.stock_as_image": "那是原始固件文件，不是 M17Forge 镜像。请在上方选择构建；编解码器步骤在需要时会要求原始固件文件。",
+ "flash.err.other_image": "此文件适用于 {other}，而不是 {name}。未写入任何内容。",
  "radio.show_on_radio": "在电台上显示",
  "tools.convert.planned": "计划中",
  "flash.net.check": "未检测到电台？",

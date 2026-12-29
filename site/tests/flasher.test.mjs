@@ -8,10 +8,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { fromHex, toHex, sha256, crc32, u32le, equal } from "../static/js/flasher/bytes.js";
+import { fromHex, toHex, sha256, crc32, u32le, equal, concat } from "../static/js/flasher/bytes.js";
 import * as stockfw from "../static/js/flasher/stockfw.js";
 import { makePlan, KEEP, MERGE, RESTORE, PlanError } from "../static/js/flasher/plan.js";
-import { verify, segments, ManifestError } from "../static/js/flasher/manifest.js";
+import { verify, segments, forDevBuild, ManifestError } from "../static/js/flasher/manifest.js";
 import { Dfu, NormalModeError, WebUsbTransport, dfuRegion, normalMode } from "../static/js/flasher/dfu.js";
 import { Link, LinkError, crc16, frame, parseFrames, probe } from "../static/js/flasher/link.js";
 import { FakeRadio, simulation } from "../static/js/flasher/fake.js";
@@ -597,6 +597,18 @@ test("manifest from rfoundry verifies; tampering is refused", async () => {
 	const bad = image.slice();
 	bad[100] ^= 1;
 	await assert.rejects(verify(fx.manifest, bad, fb), ManifestError);
+});
+
+test("an image that names another radio is refused, one that names its own or none is not", async () => {
+	const [own, other] = [fb.boards.dm1701, fb.boards.md380];
+	const check = async (text) => {
+		const img = concat(new Uint8Array(4096).fill(0x55), new TextEncoder().encode(text), new Uint8Array(64));
+		return verify(await forDevBuild(own, img), img, fb, own.id);
+	};
+	const name = (b) => `${b.debuglink_names[0]}\0`;
+	await assert.rejects(check(name(other)), (e) => e instanceof ManifestError && e.message.includes(other.name));
+	for (const text of [name(own), name(own) + name(other), `${other.debuglink_names[0]}X`, ""])
+		assert.equal((await check(text)).id, own.id);
 });
 
 test("zip round trip", async () => {

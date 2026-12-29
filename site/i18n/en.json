@@ -1119,6 +1119,7 @@
  "flash.err.need_stock_for_key": "Select your stock firmware file first. The radio programming utility requires it to unlock update mode.",
  "flash.err.codec_only_key": "{file} is {radio} firmware. It gives this radio's codec, but not its bootloader key, which update mode needs. Read the radio's firmware first (\"another open firmware\" backup), or select a {board} firmware file instead, which gives both.",
  "flash.err.stock_as_image": "That is an original firmware file, not a M17Forge image. Choose a build above; the codec step asks for the original firmware file when it needs one.",
+ "flash.err.other_image": "This file is for the {other}, not for the {name}. Nothing was written.",
  "radio.show_on_radio": "Show on the radio",
  "tools.convert.planned": "Planned",
  "flash.net.check": "Radio not detected?",
