@@ -226,6 +226,10 @@ endif
 ifeq ($(CONFIG_DMR)$(CONFIG_AIR),yn)
 APP_SRC += core/fec/rx_seen.c
 endif
+# The apps run from RAM, but the TETRAPOL tool's speech tables have their room in the image, where the installer fills it
+ifeq ($(CONFIG_APPS),y)
+APP_SRC += core/tetrapol/tetrapol_tables.c
+endif
 # The 2400 bit/s MBE codec (core/mbe is globbed with the MBE core) only with its own switch; its frame's Golay code
 # from core/fec, which is globbed with the air interface only
 ifneq ($(CONFIG_MBE2400),y)

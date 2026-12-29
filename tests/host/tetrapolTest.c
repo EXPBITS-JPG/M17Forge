@@ -398,19 +398,22 @@ static void follow(void)
 // The speech decoder with made-up tables: the codec's aren't here
 static void speech(void)
 {
-	tetrapol_voice_tables_t t = { .phase_bits = { 3, 4, 4, 6 }, .pulses = { 7, 4, 3, 1 }, .spacing = { 8, 12, 15, 56 } };
-	for (int i = 0; i < 120; i++)
-		t.order[i] = (uint8_t)i;
-	for (int i = 0; i < 10; i++) {
-		t.lar[i][0] = -6600;
-		t.lar[i][1] = 6600;
-	}
+	tetrapol_voice_tables_t t = { .magic = TETRAPOL_TABLES_MAGIC, .version = TETRAPOL_TABLES_VERSION, .len = sizeof t - 16u };
 	for (int i = 0; i < 8; i++)
 		t.gain[i] = (uint16_t)(1200 + 550 * i);
 	for (int i = 0; i < 32; i++)
 		t.pulse[i] = (uint16_t)(i * 115);
-	t.third[16] = 27000;
-	t.third[15] = 5768;
+	t.third[4] = 6750;
+	t.third[5] = 1442;
+	CHECK(sizeof t == 116 && !tetrapol_tables_ok(&t) && !tetrapol_tables_ok(tetrapol_tables_room()), "no tables, or without their CRC");
+	uint32_t c = ~0u;
+	for (unsigned i = 16; i < sizeof t; i++) {
+		c ^= ((const uint8_t *)&t)[i];
+		for (int k = 0; k < 8; k++)
+			c = (c >> 1) ^ (c & 1u ? 0xEDB88320u : 0);
+	}
+	t.crc = ~c;
+	CHECK(tetrapol_tables_ok(&t), "with it");
 	static tetrapol_voice_t v;
 	int16_t pcm[160];
 	uint8_t f[15] = { 0 };
@@ -434,14 +437,13 @@ static void speech(void)
 			loud[n] += labs(pcm[i]);
 	}
 	CHECK(loud[0] > 0 && loud[4] < loud[0] && loud[5] == 0 && loud[6] == 0, "lost frames fade: %ld %ld %ld", loud[0], loud[4], loud[5]);
-	// Flat filter, no pitch: the pulses come out where the frame puts them
-	for (int i = 0; i < 10; i++)
-		t.lar[i][0] = t.lar[i][1] = 0;
+	// A filter nearly flat (the levels next to 0), no pitch: the pulses come out where the frame puts them, 7 of the
+	// strongest every 8 samples from the first
+	static const uint8_t flat[] = { 1, 23, 22, 21, 26, 25, 3, 28, 33, 5, 37, 41, 40, 44, 47, 48, 50,	// 23 6 9 2 8 1 3 2 5 2
+		6, 52, 53, 54, 55, 56, 57, 58, 8, 61, 62, 63, 64 };	// lag 255, pulse 31
 	memset(f, 0, sizeof f);
-	for (int i = 37; i < 45; i++)			// lag 255: none
-		f[i / 8] |= (uint8_t)(1 << i % 8);
-	for (int i = 48; i < 53; i++)			// the strongest pulses, 7 every 8 samples from the first
-		f[i / 8] |= (uint8_t)(1 << i % 8);
+	for (unsigned i = 0; i < sizeof flat; i++)
+		f[flat[i] / 8] |= (uint8_t)(1 << flat[i] % 8);
 	tetrapol_voice_open(&v, &t);
 	tetrapol_voice_decode(&v, f, true, pcm);
 	int hits = 0;

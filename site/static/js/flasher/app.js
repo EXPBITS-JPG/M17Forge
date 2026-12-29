@@ -46,7 +46,8 @@ import { groups as variantGroups } from "./variant.js";
 import { FakeC7000, c7000Simulation, fakeC7000Options } from "./fakec7000.js";
 import { APP_ENTRY } from "./iap.js";
 import { slotBytes, locateCodec } from "./c7000.js";
-import { withTables } from "./tetratables.js";
+import { withTables as withTetra } from "./tetratables.js";
+import { withTables as withTetrapol } from "./tetrapoltables.js";
 import { Stub, StubError } from "./stub.js";
 import { F4Stub, f4Image, registerShort, withCodec } from "./f4stub.js";
 import { f4LoaderReader } from "./readers.js";
@@ -63,6 +64,9 @@ import { DROP_OK, START_KEEP, currentBuild, planUpdate } from "./update.js";
 import { readDfuInfo, choiceFor, hwoptAction, pendingHwopt, majorsFor, runsOriginal, BOOTLOADER } from "./origversion.js";
 import { readOriginal, deviceKind, spiSeconds, Guard } from "./origbackup.js";
 import { toSerial, CLICK_WAIT_MS } from "./netmode.js";
+
+// A firmware record with the speech tables this browser keeps
+const withTables = async (fw) => withTetrapol(await withTetra(fw));
 
 // ---------------------------------------------------------------------------------------------------------------
 // strings and DOM
@@ -1589,7 +1593,7 @@ async function requestBuild(redraw) {
 		await verify(m, img, fb(), S.board.id);
 		for (const [name, value] of Object.entries(S.buildOptions || {}))
 			if (m.build_options?.[name] !== value) throw new Error(t("flash.build.wrong_options", { name, value }));
-		const filled = await withTables({ manifest: m, image: img });	// TETRA voice: the tables kept in this browser
+		const filled = await withTables({ manifest: m, image: img });	// TETRA's and TETRAPOL's speech tables kept in this browser
 		if (!current()) return;
 		// variant: the prebuilt choice this is, for the flash log (the service names every image it builds "custom")
 		S.firmware = { ...filled, source: t("flash.build.built", { version: m.version }), origin: "custom",

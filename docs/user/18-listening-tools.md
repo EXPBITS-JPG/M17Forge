@@ -54,8 +54,15 @@ On many networks every call is.
 3. The calls appear with their group and channel. **>** marks the one you hear.
 4. Choose a call with **Up** and **Down**, and press **OK** to hear only its group. **OK** again: all groups.
 
-The radio keeps the network, the group and the spacing for the next time. **No sound: no tables** means this version doesn't have the
-speech tables: it shows the calls, without sound. In many countries, listening to these networks, or telling what you
+The radio keeps the network, the group and the spacing for the next time.
+
+**The voice.** Three speech tables belong to the TETRAPOL Forum and no image carries them. Before it installs, the web
+installer has a step for them: it links to the Forum's document on Airbus's site and puts the tables into your image on
+your own computer (choose the PDF as it is); it remembers them for the next update. You can go on without the voice: then
+the calls show, and the tool says **No sound: no tables**. A filled image is for your own radio: don't pass it on. On the
+command line: `tools/tetrapol_tables.py DOCUMENT.pdf --image IMAGE.bin -o FILLED.bin`.
+
+In many countries, listening to these networks, or telling what you
 hear, is against the law: check yours. Not tried on air yet.
 
 ## SSB and CW

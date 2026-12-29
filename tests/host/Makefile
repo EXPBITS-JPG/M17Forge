@@ -848,6 +848,7 @@ run-tetra: tetraScanTest tetraTest tetraFollowTest tetraRxTest tetraVoiceTest te
 	./tetraDmoTest | tail -1
 	./tetraTeaTest | tail -1
 	python3 $(ROOT)/tools/tetra_tables.py --self-test
+	python3 $(ROOT)/tools/tetrapol_tables.py --self-test
 
 run-tetrapol: tetrapolTest
 	./tetrapolTest | tail -1

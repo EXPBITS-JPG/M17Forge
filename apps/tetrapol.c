@@ -24,15 +24,6 @@
 #include "task.h"
 #include "storage/storage.h"
 #endif
-// The speech codec's tables are nobody's here to give: a build that has them in codec/ plays the calls, another one
-// only lists them
-#if __has_include("../codec/tetrapol_tables.h")
-#include "../codec/tetrapol_tables.h"
-#define VOICE		1
-#else
-#define VOICE		0
-#endif
-
 #define SCAN_LO		390000000u	// where networks send in the band the receiver can take apart
 #define SCAN_HI		400000000u
 #define SCAN_LOOK_MS	40u		// the level settles
@@ -45,9 +36,8 @@
 #define SHOWN_MS	10000u		// a call not announced for this long is over
 
 static tetrapol_rx_t rx;		// the receiver's task, or the radio's while that one is stopped
-#if VOICE
 static tetrapol_voice_t voice;
-#endif
+static bool tables;			// the image has the speech codec's: else calls are only listed
 static int16_t ring[RING];
 static volatile uint32_t head, tail;	// the receiver's task writes, the audio task reads
 static bool primed, routed;
@@ -84,10 +74,11 @@ static void on_tune(void *ctx, uint32_t hz)
 static void on_voice(void *ctx, const uint8_t data[15], bool ok)
 {
 	(void)ctx;
-#if VOICE
 	int16_t pcm[TETRAPOL_PCM];
 	uint32_t h = head;
 
+	if (!tables)
+		return;
 	tetrapol_voice_decode(&voice, data, ok, pcm);
 	if (RING - (h - tail) < TETRAPOL_PCM)
 		return;
@@ -95,10 +86,6 @@ static void on_voice(void *ctx, const uint8_t data[15], bool ok)
 		ring[(h + i) % RING] = pcm[i];
 	barrier();
 	head = h + TETRAPOL_PCM;
-#else
-	(void)data;
-	(void)ok;
-#endif
 }
 
 static void on_samples(const int16_t *s, uint16_t n, bool gap, void *ctx)
@@ -211,9 +198,8 @@ static void service(bool fm_rx)
 			return;
 		inited = tetrapol_rx_init(&rx, bb->rx_wide_rate_hz, bb->rx_wide_counts_per_khz, bb->rx_wide_eq,
 					  bb->rx_wide_eq_n, on_tune, on_voice, NULL);
-#if VOICE
-		tetrapol_voice_open(&voice, &tetrapol_tables);
-#endif
+		tables = tetrapol_tables_ok(tetrapol_tables_room());
+		tetrapol_voice_open(&voice, tetrapol_tables_room());
 	}
 	if (!inited)
 		return;
@@ -252,9 +238,9 @@ static void service(bool fm_rx)
 		primed = false;
 		running = bb->rx_wide_start(on_samples, NULL);
 		started_ms = now;
-		if (VOICE && running && !scanning && board.audio != NULL && board.audio->start != NULL)
+		if (tables && running && !scanning && board.audio != NULL && board.audio->start != NULL)
 			streaming = board.audio->start(audio, NULL);
-	} else if (VOICE && !streaming && !scanning && board.audio != NULL && board.audio->start != NULL) {
+	} else if (tables && !streaming && !scanning && board.audio != NULL && board.audio->start != NULL) {
 		streaming = board.audio->start(audio, NULL);
 	}
 	if (hz != want && (want != start_hz || now - asked_ms >= ASK_MS)) {
@@ -343,7 +329,7 @@ static const char *status(void)
 		return TR(TETRA_STATE_SCANNING, "Scanning");
 	switch (rx.state) {
 	case TETRAPOL_CALL:
-		return !VOICE ? TR(TETRA_STATE_NO_VOICE, "No sound: no tables") : rx.playing ? TR(TETRA_STATE_LISTENING, "Listening") :
+		return !tables ? TR(TETRA_STATE_NO_VOICE, "No sound: no tables") : rx.playing ? TR(TETRA_STATE_LISTENING, "Listening") :
 		       TR(TETRA_STATE_HELD, "Nobody talks now");
 	case TETRAPOL_CONTROL:
 		return rx.dl.cell_ok ? TR(TETRA_STATE_NO_CALL, "No call") : TR(TETRA_STATE_TRYING, "Looking for the cell");

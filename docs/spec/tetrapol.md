@@ -90,9 +90,30 @@ RP-CELP: 120 bits (20 protected) to 160 samples at 8 kHz every 20 ms. Ten log ar
 56 samples with a pitch in thirds of a sample and evenly spaced pulses. A lost frame repeats the last one, fading out in
 six.
 
-**The codec's tables are not in this repository**: nobody has given permission to copy them. A build that finds them in
-`codec/tetrapol_tables.h` (ignored by git, a `tetrapol_voice_tables_t` named `tetrapol_tables`) plays the calls. Without
-the file the tool lists them and says "No sound: no tables".
+**Tables.** What the decoder needs, and where it comes from:
+
+| Table | From | In the repository |
+|---|---|---|
+| Long term gains, pulse gains, the filter for thirds of a sample | PAS 0001-7 V1.0.3, tables 6, 8 and 5 | No |
+| Levels of the log area ratios | jmbe's estimates: PAS 0001-7 omits them | Yes |
+| Which bit is which | jmbe: PAS 0001-7 omits it | Yes |
+
+The first three are the TETRAPOL Forum's, whose document allows no copy without written permission. So, as with TETRA's
+([tetra.md](tetra.md#voice)), the repository and the published images have an empty room for them
+(`tetrapol_tables_room`, 116 bytes of the firmware, which the app reads), and the user fills it on their own computer:
+
+```sh
+tools/tetrapol_tables.py 17080916172323088_7v103.pdf --image rfoundry.bin -o rfoundry_filled.bin
+```
+
+The web flasher does the same in the browser (`site/static/js/flasher/tetrapoltables.js`) with a step before the install
+one, and keeps the tables for the next update. Both know the document by its SHA-256. Without the tables the tool lists
+the calls and says "No sound: no tables". The apps' check of the firmware counts a filled room as empty, so the same apps
+file goes with both. A filled image is for your own radio.
+
+[jmbe](https://github.com/DSheirer/jmbe) (Dennis Sheirer, GPL-3.0-or-later) fitted the levels to recorded speech and to
+test tones, so a voice comes out a little sharper than it was. The filter's bandwidth is widened a little (1.001 x
+1.05^i) against ringing, and a repeated frame's pitch gain is held to 0.9.
 
 ## 5. Checks
 
@@ -101,5 +122,6 @@ the file the tool lists them and says "No sound: no tables".
 | `tests/host/tetrapolTest.c` | A made-up transmitter, network and speech tables |
 | Recorded channels | 99.8 % of the frames or more |
 | Recorded, noise added, no channel filter | Voice frames good: 96 % at 14 dB of Eb/N0, 88 % at 12 dB |
-| The speech decoder against another one | 57 dB below the speech, over 19 s |
+| The speech decoder, the same tables in both, against another one | 57 dB below the speech, over 19 s |
+| The document's tables, `tools/tetrapol_tables.py` and the browser's code | The same 116 bytes (`RFOUNDRY_PAS_PDF=<pdf> node --test site/tests/tetrapoltables.test.mjs`) |
 | Emulated radio, both RF set-ups | A call followed and played at 32 % of the CPU |

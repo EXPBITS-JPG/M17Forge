@@ -10,6 +10,7 @@
 #include "hal_flash.h"
 #include "hal_vocoder.h"
 #include "storage/storage.h"
+#include "tetrapol/tetrapol_voice.h"
 #include "support/image_hash.h"
 #if CONFIG_TETRA
 #include "tetra/tetra_acelp.h"
@@ -52,6 +53,16 @@ static bool find(uint16_t id, app_header_t *h, uint32_t *at)
 	return false;
 }
 
+// Speech tables, which the user fills in (from their CRC on), count as the empty room the image was built with
+static void as_built(uint8_t *buf, uint32_t at, uint32_t n, const void *room, uint32_t size)
+{
+	uint32_t t = (uint32_t)(uintptr_t)room;
+
+	for (uint32_t i = 0; i < n; i++)
+		if (at + i >= t + 12u && at + i < t + size)
+			buf[i] = 0xFFu;
+}
+
 // About 0.2 s once
 static uint32_t firmware_crc(void)
 {
@@ -66,14 +77,9 @@ static uint32_t firmware_crc(void)
 
 			board.system->read(addr + o, buf, n);
 #if CONFIG_TETRA
-			// ETSI's tables, which the user fills in, count as the empty room the image was built with
-			uint32_t at = addr + o, t = (uint32_t)(uintptr_t)tetra_tables_room(),
-				 e = t + sizeof(tetra_tables_t);
-
-			for (uint32_t i = 0; i < n; i++)
-				if (at + i >= t + 12u && at + i < e)
-					buf[i] = 0xFFu;
+			as_built(buf, addr + o, n, tetra_tables_room(), sizeof(tetra_tables_t));
 #endif
+			as_built(buf, addr + o, n, tetrapol_tables_room(), sizeof(tetrapol_voice_tables_t));
 			c = storage_crc32(c, buf, n);
 		}
 		fw_crc = c;

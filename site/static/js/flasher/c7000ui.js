@@ -34,6 +34,7 @@ import { Usmart, stockVersion, stockName } from "./usmart.js";
 import { Iap, checkInstallImage } from "./iap.js";
 import { BfLoader } from "./bfloader.js";
 import { tablesNotice, tablesStep } from "./tetratables.js";
+import { tablesNotice as tetrapolNotice, tablesStep as tetrapolStep } from "./tetrapoltables.js";
 import { errorNotice, reportLine, reportButton } from "../report.js";
 import * as diag from "../diag.js";
 import { fromSerialInfo, isCh340 } from "./adapter.js";
@@ -1189,13 +1190,15 @@ export async function restoreWrite(stub, c, board, pm, onSector = () => {}) {
 }
 
 export function writeView() {
-	// an image with room for TETRA voice's tables and none in it: they are asked for first, whatever way it is written
+	// an image with room for TETRA's or TETRAPOL's speech tables and none in it: they are asked for first,
+	// whatever way it is written
 	const asked = S().firmware;
-	const step = tablesStep(asked, (next) => {
+	const use = (next) => {
 		if (S().firmware !== asked) return;
 		S().firmware = next;
 		ctx.render();
-	});
+	};
+	const step = tablesStep(asked, use) || tetrapolStep(asked, use);
 	if (step) {
 		S().forward(step.skip);
 		return step.view;
@@ -1221,7 +1224,8 @@ export function writeView() {
 		return panel(t("flash.write.title"), errorNotice(ctx.errorText(e)));
 	}
 	const what = d.mode === "keep" ? t("flash.c7.codec.keep") : d.mode === "none" ? t("flash.c7.codec.none") : t(`flash.c7.codec.from_${d.source}`, { name: d.name || "", tag: String(d.tag ?? "").padStart(3, "0") });
-	const tables = tablesNotice(fw, (filled) => { S().firmware = filled; ctx.render(); });
+	const refill = (filled) => { S().firmware = filled; ctx.render(); };
+	const tables = [tablesNotice(fw, refill), tetrapolNotice(fw, refill)].filter(Boolean);
 	// no codec: asked once more where the click is, with the way back to the check step's file picker (which shows only
 	// while "install without the codec" isn't chosen)
 	const go = button(t("flash.c7.write.go"), async () => {
@@ -1234,7 +1238,7 @@ export function writeView() {
 				h("dt", {}, t("flash.c7.write.firmware")), h("dd", {}, `${fw.source} (${Math.round(fw.image.length / 1024)} KB)`),
 				h("dt", {}, t("flash.c7.write.codec")), h("dd", {}, what)),
 			d.mode === "none" ? noCodecNotice(c.analysis?.notRead) : null,
-			tables,
+			...tables,
 			h("div", { class: "notice" }, h("p", {}, h("b", {}, t("flash.c7.write.careful"))), h("p", {}, t("flash.c7.write.careful_text"))),
 			romEntry(C(), boardId()) !== null ? h("p", { class: "small muted" }, t("flash.c7.write.rom_flag")) : null,
 			prog.el, status, map.el),
