@@ -1232,7 +1232,15 @@ and 0x0C read back by hand, and air band AM.
 
 TETRA takes 0x6440 with 0x48 = 0xB0FF and the AFC off (0x73 bit 4, or it pulls the tuning onto the carrier), tuned 3370 Hz
 below the carrier ([tetra.md](tetra.md#one-branch-of-the-signal)). The words of DMR go back after it. That radio's carrier
-came out 50 Hz low. The firmware's receiver works on that radio (user); its direct mode isn't written for this section.
+came out 50 Hz low.
+
+That output is before the limiter, so a strong cell overloads it. From -77 to -63 dBm it follows the level (843 to 4660
+counts rms); from there its peaks reach the 16 bits' full scale at about -52 dBm, and the detector finds nothing from
+about -46 dBm (simulated). A user with a cell under 1 km away got nothing until the antenna was taken off. So the gain
+loop of 8.7 runs on 0x13 with the 0x67 reading held at 202 (about -59 dBm) and 4 readings of hold, from full gain at
+each tuning. Not yet checked on a radio.
+
+The firmware's receiver works on that radio (user); its direct mode isn't written for this section.
 
 The data flash can't tell the sections apart: a Puya part (JEDEC 852018) is fitted with both. One radio has a Boya part
 (JEDEC 684018; section 10), which works like the others.
