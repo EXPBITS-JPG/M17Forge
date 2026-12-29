@@ -424,7 +424,7 @@ static void draw(void)
 		sb_str(&b, TR(TETRA_VALUE_ALL_GROUPS, "All groups"));
 	}
 	gfx_text(f, 0, y, buf, only != 0 ? ui_col.tx : ui_col.dim);
-	const char *step = wide ? "* 12.5 kHz" : "* 10 kHz";
+	const char *step = wide ? "< 12.5 kHz >" : "< 10 kHz >";
 	gfx_text(f, gfx_width() - gfx_text_width(f, step), y, step, ui_col.dim);
 	y += f->h + 2;
 	n = list(s);
@@ -479,7 +479,7 @@ static bool key(const input_event_t *ev)
 		else
 			rescan = true;
 		return true;
-	} else if (ev->action == ACT_QUICK) {
+	} else if (ev->action == ACT_NAV_LEFT || ev->action == ACT_NAV_RIGHT) {
 		wide = !wide;
 		respace = true;
 		return true;

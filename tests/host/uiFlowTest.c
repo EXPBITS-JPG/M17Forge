@@ -85,11 +85,14 @@ static const flow_t flows_apps[] = {
 	{ "406 beacons: none to open", APP_AT("up up up"), "ok down up back", "screen=tools", 4, false },
 	{ "TETRAPOL opens", "", APP_AT("up up"), "screen=app shows=TETRAPOL shows=All_groups shows=390-400", 5, false },
 	{ "TETRAPOL: a frequency typed", APP_AT("up up") " ctx", "3 9 2 1", "screen=app shows=392.1", 4, false },
-	{ "TETRAPOL: channels 12.5 kHz apart, and 10 again", APP_AT("up up") " ctx", "quick", "screen=app shows=12.5", 1, false },
 	{ "TETRAPOL: a digit taken back, then out", APP_AT("up up") " ctx", "3 back back", "screen=tools", 3, false },	// # forgets what the last one typed: the simulator doesn't clear an app's memory
 	{ "A tool of another build says so", "", APP_AT("up up up up up up"), "screen=app shows=Tool_of_another_version", 9, false },
 	{ "A damaged tool says so", "", APP_AT("up up up up up"), "screen=app shows=Install_the_tools_again", 8, false },
 	{ "A tool: Home from it", APP_AT("up up up up up up up up up"), "long:back", "screen=home", 1, false },
+};
+// On a key map with the Left / Right arrow keys
+static const flow_t flows_apps_arrows[] = {
+	{ "TETRAPOL: channels 12.5 kHz apart", APP_AT("up up") " ctx", "left", "screen=app shows=12.5", 1, false },
 };
 #endif
 
@@ -3109,6 +3112,8 @@ int main(void)
 		run_flow(&flows_apps[i], sim_geom_find("160x120i5"), SIM_MAP_K, "K DM-1701");
 	}
 	printf("# %d flows run\n", flows_run);
+	for (size_t i = 0; i < sizeof flows_apps_arrows / sizeof flows_apps_arrows[0]; i++)
+		run_flow(&flows_apps_arrows[i], sim_geom_find("240x320i10x5"), SIM_MAP_M, "M arrows");
 	crawl(sim_geom_find("240x320i10x5"), SIM_MAP_K, "K DM-1701");
 	printf(fails ? "# FAILED uiFlowTestApps: %d\n" : "# PASSED uiFlowTestApps\n", fails);
 	return fails != 0;
