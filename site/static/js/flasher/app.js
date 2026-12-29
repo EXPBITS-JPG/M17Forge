@@ -433,6 +433,9 @@ async function loadData() {
 	// M17Forge: no build service, so a radio without one of this site's release images has nothing to install
 	if (!API) radios.radios = radios.radios.filter((r) => (TRIAL?.why ? [] : TRIAL?.releases || releases.releases).some((x) => x.board === r.id));
 	const vars = variants.variants.map((v) => ({ ...v, title: tOr(`variant.${v.id}.title`, v.title), summary: tOr(`variant.${v.id}.summary`, v.summary) }));
+	// how to enter update mode (board.toml [flash.bootloader] steps), the same way: flash.loader.<board>.<step from 1>
+	for (const [id, f] of radios.radios.flatMap((r) => [[r.id, r.flash], ...(r.flash.second ? [[r.flash.second.board, r.flash.second]] : [])]))
+		if (f.bootloader) f.bootloader = f.bootloader.map((x, i) => tOr(`flash.loader.${id}.${i + 1}`, x));
 	return { radios: radios.radios, features: feats, groups: features.groups, reported: features.reported || [],
 		variants: vars, fb, releases: releases.releases, site };
 }
