@@ -2,9 +2,8 @@
 // Copyright (c) 2026 The RadioFoundry Authors
 // GD-88 SoC A power key and latch, battery and volume knob on the ADC, status LEDs.
 //
-// PTB12 reads high while the power key is pressed; the latch (PTB13) keeps the radio on. The radio is switched on with
-// the volume knob, so PTB12 is most likely the knob's switch contact; it is handled as a key all the same: once seen
-// low, a high reading switches the radio off. A knob that holds the line high while on never does that. ADC channel 1
+// PTB12 reads high while the volume knob is at off (RadioFoundry #2199); the latch (PTB13) keeps the radio on. Its
+// position counts from the first poll, so a radio turned off while it starts switches off once it is up. ADC channel 1
 // is the knob's position and channel 2 the battery (2S Li-ion): V = (raw + 9) / 7.7 / 10, from two points on a bench
 // supply (453 = 6.00 V, 607 = 8.00 V). A full pack rests at 8.0-8.2 V in this radio (three radios), so 8.0 V reads
 // 100 %. A battery reading below 50 means the supply is going: the radio switches off. The LEDs are on SoC B
@@ -17,8 +16,7 @@
 #include "power/battery/battery.h"
 #include "radio/volume_pot.h"
 
-// TODO(gd88): unknown, needs a radio: whether PTB12 is the knob's contact or a key
-#define KEY_OFF_POLLS		3u	// pressed this many polls in a row (100 ms each) before believing it
+#define KEY_OFF_POLLS		3u	// at off this many polls in a row (100 ms each) before believing it
 #define BAT_GONE_RAW		50u
 #define BAT_GONE_SAMPLES	10u	// a second of readings below it
 #define BAT_FULL_MV		8000u
@@ -32,7 +30,6 @@ static const volume_pot_steps_t vol_cal = { vol_points, 5, 21, 1 };
 
 static battery_avg_t bat;
 static uint8_t off_count, gone_count;
-static bool seen_on;		// the key was seen released
 static volume_pot_t vol_pot;
 // What the knob does when turned off, for the diagnostics page (the radio stays up on the latch): the
 // battery channel's lowest reading, the polls PTB12 read high, and the input bits of each GPIO bank that ever changed
@@ -70,7 +67,6 @@ static void init(void)
 	bat = (battery_avg_t){ 0 };
 	off_count = 0;
 	gone_count = 0;
-	seen_on = false;
 	vol_pot = (volume_pot_t){ 0 };
 	watch = (gd88_power_watch_t){ .bat_min = UINT16_MAX };
 	for (unsigned i = 0; i < 3; i++) {
@@ -115,15 +111,13 @@ static bool switch_on(void)
 	if (gone_count >= BAT_GONE_SAMPLES) {
 		return false;
 	}
-	// The key only counts once it has been seen released (it is held to switch on)
 	bool high = hrc_pin_read(PIN_POWER_KEY);
 	if (high && watch.key_high < UINT16_MAX) {
 		watch.key_high++;
 	}
 	if (!high) {
-		seen_on = true;		// released
 		off_count = 0;
-	} else if (seen_on && off_count < KEY_OFF_POLLS) {
+	} else if (off_count < KEY_OFF_POLLS) {
 		off_count++;
 	}
 	return off_count < KEY_OFF_POLLS;
