@@ -215,6 +215,7 @@ source = ["core/pocsag", "core/radio/radio_pocsag.c", "core/radio/radio_pocsag.h
 planned_tests = ["tests/hil/test_pocsag.py::test_pocsag_page"]
 
 [feature.mbe2400]
+switch = "MBE2400"
 spec = "docs/spec/mbe-2400.md"
 source = ["core/mbe", "core/fec/golay.c", "core/fec/golay.h"]
 
