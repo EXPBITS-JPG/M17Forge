@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (c) 2026 M17Forge contributors
-// TETRAPOL's bits and frames (core/tetrapol/tetrapol_fm.c, tetrapol_frame.c) against a made-up transmitter
+// TETRAPOL's receiver (core/tetrapol) against a made-up transmitter and network
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "tetrapol/tetrapol_fm.h"
 #include "tetrapol/tetrapol_frame.h"
+#include "tetrapol/tetrapol_rx.h"
 
 static int checks, failures;
 #define CHECK(c, ...) do { checks++; if (!(c)) { failures++; printf("FAIL %s:%d: ", __FILE__, __LINE__); printf(__VA_ARGS__); printf("\n"); } } while (0)
@@ -137,8 +138,247 @@ static void send(int kind, uint8_t scr)
 	}
 }
 
+// Messages: an HDLC frame in the blocks a network sends it in
+#define CONTROL_HZ	392155000u
+static tetrapol_rx_t rx;
+static uint32_t tuned;
+static int voices, tunes;
+static void on_tune(void *ctx, uint32_t hz) { (void)ctx; tuned = hz; tunes++; }
+static void on_voice(void *ctx, const uint8_t d[15], bool ok) { (void)ctx; (void)d; voices += ok; }
+
+static unsigned blocks_of(tetrapol_block_t *b, uint8_t cmd, const uint8_t *unit, unsigned len)
+{
+	uint8_t f[72] = { 0xe0, 0xff, cmd };
+	unsigned n = (3 + len + 2 + 7) / 8;
+	memcpy(f + 3, unit, len);
+	uint16_t r = 0xffff;
+	for (unsigned i = 0; i < n * 8 - 2; i++)
+		for (int k = 0; k < 8; k++)
+			r = ((r ^ f[i] >> k) & 1) ? (uint16_t)(r >> 1 ^ 0x8408) : (uint16_t)(r >> 1);
+	r = (uint16_t)~r;
+	f[n * 8 - 2] = (uint8_t)r;
+	f[n * 8 - 1] = (uint8_t)(r >> 8);
+	unsigned sent = n > 2 ? n + 1 : n;
+	memset(b, 0, sent * sizeof *b);
+	for (unsigned i = 0; i < sent; i++) {
+		b[i].type = TETRAPOL_DATA;
+		b[i].ok = true;
+		b[i].fn = n == 1 ? 0 : i == 0 || i == n ? 1 : (n > 2 && (i == 1 || i == n - 1)) ? 2 : 3;
+		if (i < n)
+			memcpy(b[i].data, f + 8 * i, 8);
+		for (int k = 0; i < n && n > 2 && k < 8; k++)
+			b[n].data[k] ^= f[8 * i + k];
+	}
+	return sent;
+}
+
+static unsigned msg_blocks(tetrapol_block_t *b, const uint8_t *msg, unsigned len)
+{
+	uint8_t u[64] = { 0x01, (uint8_t)len };
+	if (len <= 2) {
+		memcpy(u + 1, msg, len);
+		return blocks_of(b, 3, u, 3);
+	}
+	memcpy(u + 2, msg, len);
+	return blocks_of(b, 3, u, len + 2);
+}
+
+static void give(const tetrapol_block_t *b, unsigned n)
+{
+	for (unsigned i = 0; i < n; i++) {
+		rx.ms += 20;
+		tetrapol_rx_block(&rx, &b[i]);
+		tetrapol_rx_tick(&rx);
+	}
+}
+static void say(const uint8_t *msg, unsigned len)
+{
+	tetrapol_block_t b[10];
+	give(b, msg_blocks(b, msg, len));
+}
+static void state(uint8_t cmd, uint8_t a, uint8_t c, unsigned len)
+{
+	tetrapol_block_t b[10];
+	uint8_t u[11] = { a, c };
+	give(b, blocks_of(b, cmd, u, len));
+}
+static void call(uint16_t group, uint16_t ch, uint8_t scr, uint8_t key)
+{
+	say((uint8_t[]){ 0x55, (uint8_t)(group >> 8), (uint8_t)group, 0, (uint8_t)(ch >> 8), (uint8_t)ch, scr, scr, key }, 9);
+}
+static void silence(unsigned ms)	// frames nobody can read
+{
+	tetrapol_block_t b = { .type = TETRAPOL_DATA };
+	for (unsigned i = 0; i < ms / 20; i++)
+		give(&b, 1);
+}
+static void talk(unsigned n)
+{
+	tetrapol_block_t b = { .type = TETRAPOL_VOICE, .ok = true };
+	for (unsigned i = 0; i < n; i++)
+		give(&b, 1);
+}
+
+static const uint8_t sysinfo[17] = { 0x90, 0x00, 0, 33, 0x25, 0, 94, 0x03, 0x20, 1, 90, 0, 0x03 };
+static const uint8_t nbs[9] = { 0x94, 2, 0, 0x19, 0x32, 0x04, 0x28, 0x89, 0x05 };
+
+static void messages(void)
+{
+	static tetrapol_dl_t d;
+	tetrapol_block_t b[10];
+	tetrapol_msg_t m;
+	unsigned n = msg_blocks(b, sysinfo, sizeof sysinfo);
+	CHECK(n == 4, "%u blocks", n);
+	for (int lost = -1; lost < 4; lost++) {		// any one block but the first, whose loss hides the start
+		tetrapol_dl_open(&d, false);
+		int got = 0;
+		for (unsigned i = 0; i < n; i++) {
+			tetrapol_block_t x = b[i];
+			if ((int)i == lost) {
+				x.ok = false;
+				memset(x.data, 0xa5, 8);
+			}
+			got += tetrapol_dl_push(&d, &x, &m);
+		}
+		CHECK(got == (lost != 0) && d.cell_ok == (lost != 0), "block %d lost: %d", lost, got);
+		if (lost)
+			CHECK(d.cell.country == 33 && d.cell.network == 2 && d.cell.version == 5 && d.cell.bn == 94 && d.cell.bs == 3
+			      && d.cell.rsw == 2 && d.cell.access == 3 && d.frame == 3, "cell, frame %u", d.frame);
+	}
+	// Two lost, or a wrong bit, give nothing
+	tetrapol_dl_open(&d, false);
+	int got = 0;
+	for (unsigned i = 0; i < n; i++) {
+		tetrapol_block_t x = b[i];
+		x.ok = i != 1 && i != 2;
+		got += tetrapol_dl_push(&d, &x, &m);
+	}
+	b[2].data[3] ^= 1;
+	for (unsigned i = 0; i < n; i++)
+		got += tetrapol_dl_push(&d, &b[i], &m);
+	CHECK(got == 0 && d.frames_bad == 1, "damaged: %d, %u", got, (unsigned)d.frames_bad);
+	// A paging block or an access answer in the middle of a message is no part of it
+	tetrapol_dl_open(&d, false);
+	n = msg_blocks(b, sysinfo, sizeof sysinfo);
+	for (unsigned i = 0; i < n; i++)
+		(void)tetrapol_dl_push(&d, &b[i], &m);
+	tetrapol_block_t other = { .type = TETRAPOL_DATA, .ok = true, .fn = 2 };
+	for (unsigned i = 4; i < 13; i++)
+		(void)tetrapol_dl_push(&d, &other, &m);
+	n = msg_blocks(b, nbs, sizeof nbs);
+	CHECK(n == 2, "%u blocks", n);
+	got = tetrapol_dl_push(&d, &b[0], &m);
+	got += tetrapol_dl_push(&d, &other, &m);
+	got += tetrapol_dl_push(&d, &b[1], &m);
+	CHECK(got == 1 && d.nb_n == 2 && d.nb[0].channel == 2354 && d.nb[1].channel == 2185 && d.nb[0].access == 4, "neighbors: %d", got);
+	// In segments, with one repeated and one missing
+	uint8_t big[40] = { 0x92 };
+	for (unsigned i = 1; i < sizeof big; i++)
+		big[i] = (uint8_t)i;
+	for (int miss = 0; miss < 2; miss++) {
+		got = 0;
+		tetrapol_dl_open(&d, true);
+		for (unsigned s = 0; s < 3; s++) {
+			uint8_t u[20] = { s < 2 ? 0xc1 : 0x81, 0x85, (uint8_t)s };
+			if (s < 2)
+				memcpy(u + 3, big + 16 * s, 16);
+			else
+				u[3] = 8, memcpy(u + 4, big + 32, 8);
+			n = blocks_of(b, 3, u, 19);
+			for (unsigned i = 0; i < n && !(miss && s == 1); i++)
+				if (tetrapol_dl_push(&d, &b[i], &m))
+					got += m.len == 40 && !memcmp(m.data, big, 40) ? 1 : 100;
+		}
+		CHECK(got == !miss, "segments, missing %d: %d", miss, got);
+	}
+	// Noise that passes the blocks' short check doesn't get through nor out of bounds
+	tetrapol_dl_open(&d, false);
+	got = 0;
+	for (int i = 0; i < 300000; i++) {
+		other.fn = rand() >> 8 & 3;
+		other.ok = rand() >> 8 & 7;
+		for (int k = 0; k < 8; k++)
+			other.data[k] = (uint8_t)(rand() >> 8);
+		got += tetrapol_dl_push(&d, &other, &m);
+	}
+	CHECK(got <= 1, "noise: %d messages", got);
+}
+
+static void follow(void)
+{
+	CHECK(tetrapol_rx_init(&rx, 32000, 1000, on_tune, on_voice, NULL), "init");
+	tetrapol_rx_start(&rx, CONTROL_HZ);
+	CHECK(tuned == CONTROL_HZ && rx.state == TETRAPOL_CONTROL, "start");
+	call(0x123, 2416, 88, 0);
+	CHECK(rx.state == TETRAPOL_CONTROL, "no call before the cell is known");
+	say(sysinfo, sizeof sysinfo);
+	say(nbs, sizeof nbs);
+	call(0x222, 2338, 89, 0x3d);
+	CHECK(rx.state == TETRAPOL_CONTROL && rx.seen[0].used && rx.seen[0].call.key_index == 13, "a ciphered call is listed, not followed");
+	call(0x123, 2416, 88, 0);
+	CHECK(rx.state == TETRAPOL_CALL && tuned == 392805000 && rx.fr.scr == 88 && rx.cell.nb_n == 2, "a call in clear is followed");
+	voices = 0;
+	say((uint8_t[]){ 0x58, 0 }, 2);
+	CHECK(rx.state == TETRAPOL_CALL, "still idle just after the call was sent there");
+	state(0xa3, 1, 0xf0, 11);
+	talk(100);
+	CHECK(voices == 100 && rx.playing, "%d voice frames", voices);
+	state(0xc3, 0, 0, 3);
+	silence(400);
+	CHECK(!rx.playing && rx.state == TETRAPOL_CALL, "a pause between turns");
+	state(0xa3, 1, 0xa0, 11);
+	CHECK(rx.state == TETRAPOL_CONTROL && tuned == CONTROL_HZ, "a turn that turns out ciphered");
+	talk(5);
+	CHECK(voices == 100, "nothing of it is played");
+	call(0x123, 2416, 88, 0);
+	CHECK(rx.state == TETRAPOL_CONTROL, "not at once to the channel just left");
+	call(0x124, 2300, 70, 0);
+	CHECK(rx.state == TETRAPOL_CALL && tuned == 391645000, "but to another one");
+	talk(100);
+	say((uint8_t[]){ 0x0b, 0 }, 2);
+	CHECK(rx.state == TETRAPOL_CONTROL, "sent back to the control channel");
+	for (int i = 0; i < 40; i++)
+		say(nbs, sizeof nbs);
+	for (int i = 0; i < 40; i++)
+		say(sysinfo, sizeof sysinfo);
+	call(0x124, 2300, 70, 0);
+	CHECK(rx.state == TETRAPOL_CALL, "again after a while");
+	silence(1700);
+	CHECK(rx.state == TETRAPOL_CONTROL, "nothing there");
+	say(sysinfo, sizeof sysinfo);
+	call(0x125, 2301, 70, 0);
+	for (int i = 0; i < 450; i++)
+		state(0xc3, 0, 0, 3);
+	CHECK(rx.state == TETRAPOL_CONTROL, "nobody speaks");
+	uint16_t g = 0x321;
+	tetrapol_rx_groups(&rx, &g, 1);
+	say(sysinfo, sizeof sysinfo);
+	call(0x126, 2302, 70, 0);
+	CHECK(rx.state == TETRAPOL_CONTROL, "a group not wanted");
+	call(0x321, 2303, 70, 0);
+	CHECK(rx.state == TETRAPOL_CALL, "the one wanted");
+	tetrapol_rx_groups(&rx, &(uint16_t){ 0x999 }, 1);
+	CHECK(rx.state == TETRAPOL_CONTROL, "no longer wanted");
+	say(sysinfo, sizeof sysinfo);
+	say(nbs, sizeof nbs);
+	silence(5100);
+	CHECK(rx.state == TETRAPOL_TRYING && tuned == 392185000, "the first neighbor: %u", (unsigned)tuned);
+	silence(1700);
+	CHECK(rx.state == TETRAPOL_TRYING && tuned == 390495000, "the second: %u", (unsigned)tuned);
+	say(sysinfo, sizeof sysinfo);
+	CHECK(rx.state == TETRAPOL_CONTROL && rx.control_hz == 390495000, "camped on it");
+	silence(12000);
+	CHECK(rx.state == TETRAPOL_LOST, "none left");
+	int before = tunes;
+	for (int i = 0; i < 20; i++)
+		tetrapol_rx_push(&rx, (int16_t[320]){ 0 }, 320);
+	CHECK(tunes == before, "lost, it waits for its owner");
+}
+
 int main(void)
 {
+	messages();
+	follow();
 	static const uint8_t scrs[] = { 0, 1, 30, 90, 126, 127 };
 	srand(1);
 	for (unsigned i = 0; i < sizeof scrs; i++) {
