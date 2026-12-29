@@ -48,6 +48,7 @@
 #define CODEPLUG_KEY_REFLECTOR	0x1E48u		// u32: the D-STAR reflector linked last (core/dstar/dstar_command.h)
 #define CODEPLUG_KEY_SSB	0x1E60u		// the sideband receiver's memories (apps/ssb.c)
 #define CODEPLUG_KEY_LORA	0x1E68u		// LoRa APRS: the beacon's minutes and power (apps/lora.c)
+#define CODEPLUG_KEY_TETRAPOL	0x1E70u		// TETRAPOL: its control channel and group (apps/tetrapol.c)
 
 // How a key's value is encoded (docs/spec/codeplug-settings.md 3.1): the encoding, never a width. A type is never
 // redefined, only grown by appending bytes

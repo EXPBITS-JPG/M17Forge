@@ -17,7 +17,7 @@ msgctxt "ACARS_TITLE"
 msgid "Aircraft ACARS"
 msgstr "Avions ACARS"
 
-#: apps/acars.c apps/ais.c apps/beacon406.c apps/dsc.c apps/ft8.c apps/lora.c apps/ssb.c apps/weather.c core/ui/ui_fmradio.c core/ui/ui_pager.c
+#: apps/acars.c apps/ais.c apps/beacon406.c apps/dsc.c apps/ft8.c apps/lora.c apps/ssb.c apps/tetrapol.c apps/weather.c core/ui/ui_fmradio.c core/ui/ui_pager.c
 msgctxt "FMR_BODY_PAUSED"
 msgid "Paused"
 msgstr "En pause"
@@ -431,6 +431,66 @@ msgstr "OK choisir  # effacer"
 msgctxt "SSB_HINT"
 msgid "OK step  # mode"
 msgstr "OK pas  # mode"
+
+#: apps/tetrapol.c core/ui/ui_tetra.c
+msgctxt "TETRA_STATE_SCANNING"
+msgid "Scanning"
+msgstr "Balayage"
+
+#: apps/tetrapol.c core/ui/ui_tetra.c
+msgctxt "TETRA_STATE_NO_VOICE"
+msgid "No sound: no tables"
+msgstr "Pas de son : sans tables"
+
+#: apps/tetrapol.c core/ui/ui_tetra.c
+msgctxt "TETRA_STATE_LISTENING"
+msgid "Listening"
+msgstr "Écoute"
+
+#: apps/tetrapol.c core/ui/ui_tetra.c
+msgctxt "TETRA_STATE_HELD"
+msgid "Nobody talks now"
+msgstr "Personne ne parle"
+
+#: apps/tetrapol.c core/ui/ui_tetra.c
+msgctxt "TETRA_STATE_NO_CALL"
+msgid "No call"
+msgstr "Aucun appel"
+
+#: apps/tetrapol.c core/ui/ui_tetra.c
+msgctxt "TETRA_STATE_TRYING"
+msgid "Looking for the cell"
+msgstr "Recherche cellule"
+
+#: apps/tetrapol.c core/ui/ui_tetra.c
+msgctxt "TETRA_STATE_LOST"
+msgid "No cell found"
+msgstr "Aucune cellule"
+
+#: apps/tetrapol.c core/ui/ui_tetra.c
+msgctxt "TETRA_BODY_ONLY"
+msgid "Only "
+msgstr "Seulement "
+
+#: apps/tetrapol.c core/ui/ui_tetra.c
+msgctxt "TETRA_VALUE_ALL_GROUPS"
+msgid "All groups"
+msgstr "Tous les groupes"
+
+#: apps/tetrapol.c
+msgctxt "TPOL_BODY_START"
+msgid "# searches 390-400 MHz, or type a control channel's frequency"
+msgstr "# cherche sur 390-400 MHz, ou tapez la fréquence d'un canal de contrôle"
+
+#: apps/tetrapol.c core/ui/ui_tetra.c
+msgctxt "TETRA_CHIP_ENCRYPTED"
+msgid "Encr."
+msgstr "Chif."
+
+#: apps/tetrapol.c
+msgctxt "TPOL_HINT"
+msgid "OK group  # search"
+msgstr "OK groupe  # chercher"
 
 #: apps/weather.c core/ui/ui_menus.c
 msgctxt "WX_TITLE"
@@ -7368,11 +7428,6 @@ msgid "The offer is gone"
 msgstr "L'offre a expiré"
 
 #: core/ui/ui_tetra.c
-msgctxt "TETRA_STATE_SCANNING"
-msgid "Scanning"
-msgstr "Balayage"
-
-#: core/ui/ui_tetra.c
 msgctxt "TETRA_STATE_SEARCHING"
 msgid "Looking for a network"
 msgstr "Recherche d'un réseau"
@@ -7383,29 +7438,9 @@ msgid "This is a network"
 msgstr "C'est un réseau"
 
 #: core/ui/ui_tetra.c
-msgctxt "TETRA_STATE_LISTENING"
-msgid "Listening"
-msgstr "Écoute"
-
-#: core/ui/ui_tetra.c
-msgctxt "TETRA_STATE_TRYING"
-msgid "Looking for the cell"
-msgstr "Recherche cellule"
-
-#: core/ui/ui_tetra.c
 msgctxt "TETRA_STATE_MEASURING"
 msgid "Measuring neighbors"
 msgstr "Mesure des voisines"
-
-#: core/ui/ui_tetra.c
-msgctxt "TETRA_STATE_LOST"
-msgid "No cell found"
-msgstr "Aucune cellule"
-
-#: core/ui/ui_tetra.c
-msgctxt "TETRA_STATE_NO_CALL"
-msgid "No call"
-msgstr "Aucun appel"
 
 #: core/ui/ui_tetra.c
 msgctxt "TETRA_VALUE_KEY_WRONG"
@@ -7431,16 +7466,6 @@ msgstr "Non"
 msgctxt "TETRA_BODY_FROM"
 msgid "From "
 msgstr "De "
-
-#: core/ui/ui_tetra.c
-msgctxt "TETRA_VALUE_ALL_GROUPS"
-msgid "All groups"
-msgstr "Tous les groupes"
-
-#: core/ui/ui_tetra.c
-msgctxt "TETRA_BODY_ONLY"
-msgid "Only "
-msgstr "Seulement "
 
 #: core/ui/ui_tetra.c
 msgctxt "TETRA_PART_GROUP"
@@ -7488,19 +7513,9 @@ msgid "Hidden call"
 msgstr "Appel masqué"
 
 #: core/ui/ui_tetra.c
-msgctxt "TETRA_STATE_NO_VOICE"
-msgid "No sound: no tables"
-msgstr "Pas de son : sans tables"
-
-#: core/ui/ui_tetra.c
 msgctxt "TETRA_STATE_ENCRYPTED"
 msgid "Encrypted: not played"
 msgstr "Chiffré : non lu"
-
-#: core/ui/ui_tetra.c
-msgctxt "TETRA_STATE_HELD"
-msgid "Nobody talks now"
-msgstr "Personne ne parle"
 
 #: core/ui/ui_tetra.c
 msgctxt "TETRA_STATE_NOT_PLAYED"
@@ -7516,11 +7531,6 @@ msgstr "Données : sans voix"
 msgctxt "TETRA_STATE_NOT_MARKED"
 msgid "Group not marked"
 msgstr "Groupe non marqué"
-
-#: core/ui/ui_tetra.c
-msgctxt "TETRA_CHIP_ENCRYPTED"
-msgid "Encr."
-msgstr "Chif."
 
 #: core/ui/ui_tetra.c
 msgctxt "TETRA_LABEL_LAST"

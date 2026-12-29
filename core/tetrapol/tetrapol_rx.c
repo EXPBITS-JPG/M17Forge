@@ -23,24 +23,26 @@ static void go(tetrapol_rx_t *r, tetrapol_state_t state, uint32_t hz, uint8_t sc
 	r->hz = hz;
 	r->tuned_ms = r->good_ms = r->voice_ms = r->ms;
 	r->playing = false;
-	(void)tetrapol_fm_open(&r->fm, r->rate, r->counts);
+	(void)tetrapol_fm_open(&r->fm, r->rate, r->counts, r->eq, r->eq_n);
 	tetrapol_frame_open(&r->fr, scr);
 	tetrapol_dl_open(&r->dl, state == TETRAPOL_CALL);
 	r->tune(r->ctx, hz);
 }
 
-bool tetrapol_rx_init(tetrapol_rx_t *r, uint32_t rate_hz, uint16_t counts_per_khz, void (*tune)(void *ctx, uint32_t hz),
-	void (*voice)(void *ctx, const uint8_t data[15], bool ok), void *ctx)
+bool tetrapol_rx_init(tetrapol_rx_t *r, uint32_t rate_hz, uint16_t counts_per_khz, const int16_t *eq, uint8_t eq_n,
+	void (*tune)(void *ctx, uint32_t hz), void (*voice)(void *ctx, const uint8_t data[15], bool ok), void *ctx)
 {
 	memset(r, 0, sizeof *r);
 	r->rate = rate_hz;
 	r->counts = counts_per_khz;
+	r->eq = eq;
+	r->eq_n = eq_n;
 	r->tune = tune;
 	r->voice = voice;
 	r->ctx = ctx;
 	r->base_hz = TETRAPOL_BASE_HZ;
 	r->state = TETRAPOL_LOST;
-	return tetrapol_fm_open(&r->fm, rate_hz, counts_per_khz);
+	return tetrapol_fm_open(&r->fm, rate_hz, counts_per_khz, eq, eq_n);
 }
 
 void tetrapol_rx_start(tetrapol_rx_t *r, uint32_t control_hz)

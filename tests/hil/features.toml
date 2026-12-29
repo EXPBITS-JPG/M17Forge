@@ -200,7 +200,7 @@ planned_tests = ["tests/hil/test_clock.py::test_clock_kept"]
 [feature.apps]
 switch = "APPS"
 spec = "docs/spec/apps.md"
-source = ["apps", "core/apps", "core/ui/ui_apptool.c", "core/acars", "core/ais", "core/beacon406", "core/dsc", "core/ft8", "core/ssb", "core/weather"]
+source = ["apps", "core/apps", "core/ui/ui_apptool.c", "core/acars", "core/ais", "core/beacon406", "core/dsc", "core/ft8", "core/ssb", "core/tetrapol", "core/weather"]
 planned_tests = ["tests/hil/test_apps.py::test_apps_open_close"]
 
 [feature.pocsag]

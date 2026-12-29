@@ -19,7 +19,7 @@ msgctxt "ACARS_TITLE"
 msgid "Aircraft ACARS"
 msgstr "飞机 ACARS"
 
-#: apps/acars.c apps/ais.c apps/beacon406.c apps/dsc.c apps/ft8.c apps/lora.c apps/ssb.c apps/weather.c core/ui/ui_fmradio.c core/ui/ui_pager.c
+#: apps/acars.c apps/ais.c apps/beacon406.c apps/dsc.c apps/ft8.c apps/lora.c apps/ssb.c apps/tetrapol.c apps/weather.c core/ui/ui_fmradio.c core/ui/ui_pager.c
 msgctxt "FMR_BODY_PAUSED"
 msgid "Paused"
 msgstr "已暂停"
@@ -433,6 +433,66 @@ msgstr "OK 选择  # 删除"
 msgctxt "SSB_HINT"
 msgid "OK step  # mode"
 msgstr "OK 步进  # 模式"
+
+#: apps/tetrapol.c core/ui/ui_tetra.c
+msgctxt "TETRA_STATE_SCANNING"
+msgid "Scanning"
+msgstr "扫描中"
+
+#: apps/tetrapol.c core/ui/ui_tetra.c
+msgctxt "TETRA_STATE_NO_VOICE"
+msgid "No sound: no tables"
+msgstr "无声音：未加载数据"
+
+#: apps/tetrapol.c core/ui/ui_tetra.c
+msgctxt "TETRA_STATE_LISTENING"
+msgid "Listening"
+msgstr "监听中"
+
+#: apps/tetrapol.c core/ui/ui_tetra.c
+msgctxt "TETRA_STATE_HELD"
+msgid "Nobody talks now"
+msgstr "无人通话"
+
+#: apps/tetrapol.c core/ui/ui_tetra.c
+msgctxt "TETRA_STATE_NO_CALL"
+msgid "No call"
+msgstr "无呼叫"
+
+#: apps/tetrapol.c core/ui/ui_tetra.c
+msgctxt "TETRA_STATE_TRYING"
+msgid "Looking for the cell"
+msgstr "正在搜索小区"
+
+#: apps/tetrapol.c core/ui/ui_tetra.c
+msgctxt "TETRA_STATE_LOST"
+msgid "No cell found"
+msgstr "未找到小区"
+
+#: apps/tetrapol.c core/ui/ui_tetra.c
+msgctxt "TETRA_BODY_ONLY"
+msgid "Only "
+msgstr "仅 "
+
+#: apps/tetrapol.c core/ui/ui_tetra.c
+msgctxt "TETRA_VALUE_ALL_GROUPS"
+msgid "All groups"
+msgstr "全部群组"
+
+#: apps/tetrapol.c
+msgctxt "TPOL_BODY_START"
+msgid "# searches 390-400 MHz, or type a control channel's frequency"
+msgstr "按 # 搜索 390-400 MHz，或输入主信道频率"
+
+#: apps/tetrapol.c core/ui/ui_tetra.c
+msgctxt "TETRA_CHIP_ENCRYPTED"
+msgid "Encr."
+msgstr "加密"
+
+#: apps/tetrapol.c
+msgctxt "TPOL_HINT"
+msgid "OK group  # search"
+msgstr "OK 组  # 搜索"
 
 #: apps/weather.c core/ui/ui_menus.c
 msgctxt "WX_TITLE"
@@ -7370,11 +7430,6 @@ msgid "The offer is gone"
 msgstr "该邀请已失效"
 
 #: core/ui/ui_tetra.c
-msgctxt "TETRA_STATE_SCANNING"
-msgid "Scanning"
-msgstr "扫描中"
-
-#: core/ui/ui_tetra.c
 msgctxt "TETRA_STATE_SEARCHING"
 msgid "Looking for a network"
 msgstr "正在搜索网络"
@@ -7385,29 +7440,9 @@ msgid "This is a network"
 msgstr "这是网络"
 
 #: core/ui/ui_tetra.c
-msgctxt "TETRA_STATE_LISTENING"
-msgid "Listening"
-msgstr "监听中"
-
-#: core/ui/ui_tetra.c
-msgctxt "TETRA_STATE_TRYING"
-msgid "Looking for the cell"
-msgstr "正在搜索小区"
-
-#: core/ui/ui_tetra.c
 msgctxt "TETRA_STATE_MEASURING"
 msgid "Measuring neighbors"
 msgstr "正在测量小区"
-
-#: core/ui/ui_tetra.c
-msgctxt "TETRA_STATE_LOST"
-msgid "No cell found"
-msgstr "未找到小区"
-
-#: core/ui/ui_tetra.c
-msgctxt "TETRA_STATE_NO_CALL"
-msgid "No call"
-msgstr "无呼叫"
 
 #: core/ui/ui_tetra.c
 msgctxt "TETRA_VALUE_KEY_WRONG"
@@ -7433,16 +7468,6 @@ msgstr "无"
 msgctxt "TETRA_BODY_FROM"
 msgid "From "
 msgstr "来自 "
-
-#: core/ui/ui_tetra.c
-msgctxt "TETRA_VALUE_ALL_GROUPS"
-msgid "All groups"
-msgstr "全部群组"
-
-#: core/ui/ui_tetra.c
-msgctxt "TETRA_BODY_ONLY"
-msgid "Only "
-msgstr "仅 "
 
 #: core/ui/ui_tetra.c
 msgctxt "TETRA_PART_GROUP"
@@ -7490,19 +7515,9 @@ msgid "Hidden call"
 msgstr "隐藏呼叫"
 
 #: core/ui/ui_tetra.c
-msgctxt "TETRA_STATE_NO_VOICE"
-msgid "No sound: no tables"
-msgstr "无声音：未加载数据"
-
-#: core/ui/ui_tetra.c
 msgctxt "TETRA_STATE_ENCRYPTED"
 msgid "Encrypted: not played"
 msgstr "已加密：不播放"
-
-#: core/ui/ui_tetra.c
-msgctxt "TETRA_STATE_HELD"
-msgid "Nobody talks now"
-msgstr "无人通话"
 
 #: core/ui/ui_tetra.c
 msgctxt "TETRA_STATE_NOT_PLAYED"
@@ -7518,11 +7533,6 @@ msgstr "数据: 无语音"
 msgctxt "TETRA_STATE_NOT_MARKED"
 msgid "Group not marked"
 msgstr "群组未标记"
-
-#: core/ui/ui_tetra.c
-msgctxt "TETRA_CHIP_ENCRYPTED"
-msgid "Encr."
-msgstr "加密"
 
 #: core/ui/ui_tetra.c
 msgctxt "TETRA_LABEL_LAST"

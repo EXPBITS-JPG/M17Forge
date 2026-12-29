@@ -17,7 +17,7 @@ msgctxt "ACARS_TITLE"
 msgid "Aircraft ACARS"
 msgstr "Aviones ACARS"
 
-#: apps/acars.c apps/ais.c apps/beacon406.c apps/dsc.c apps/ft8.c apps/lora.c apps/ssb.c apps/weather.c core/ui/ui_fmradio.c core/ui/ui_pager.c
+#: apps/acars.c apps/ais.c apps/beacon406.c apps/dsc.c apps/ft8.c apps/lora.c apps/ssb.c apps/tetrapol.c apps/weather.c core/ui/ui_fmradio.c core/ui/ui_pager.c
 msgctxt "FMR_BODY_PAUSED"
 msgid "Paused"
 msgstr "En pausa"
@@ -431,6 +431,66 @@ msgstr "OK elegir  # borrar"
 msgctxt "SSB_HINT"
 msgid "OK step  # mode"
 msgstr "OK paso  # modo"
+
+#: apps/tetrapol.c core/ui/ui_tetra.c
+msgctxt "TETRA_STATE_SCANNING"
+msgid "Scanning"
+msgstr "Escaneando"
+
+#: apps/tetrapol.c core/ui/ui_tetra.c
+msgctxt "TETRA_STATE_NO_VOICE"
+msgid "No sound: no tables"
+msgstr "Sin sonido: sin tablas"
+
+#: apps/tetrapol.c core/ui/ui_tetra.c
+msgctxt "TETRA_STATE_LISTENING"
+msgid "Listening"
+msgstr "Escuchando"
+
+#: apps/tetrapol.c core/ui/ui_tetra.c
+msgctxt "TETRA_STATE_HELD"
+msgid "Nobody talks now"
+msgstr "Nadie habla ahora"
+
+#: apps/tetrapol.c core/ui/ui_tetra.c
+msgctxt "TETRA_STATE_NO_CALL"
+msgid "No call"
+msgstr "Sin llamada"
+
+#: apps/tetrapol.c core/ui/ui_tetra.c
+msgctxt "TETRA_STATE_TRYING"
+msgid "Looking for the cell"
+msgstr "Buscando célula"
+
+#: apps/tetrapol.c core/ui/ui_tetra.c
+msgctxt "TETRA_STATE_LOST"
+msgid "No cell found"
+msgstr "Sin célula"
+
+#: apps/tetrapol.c core/ui/ui_tetra.c
+msgctxt "TETRA_BODY_ONLY"
+msgid "Only "
+msgstr "Solo "
+
+#: apps/tetrapol.c core/ui/ui_tetra.c
+msgctxt "TETRA_VALUE_ALL_GROUPS"
+msgid "All groups"
+msgstr "Todos los grupos"
+
+#: apps/tetrapol.c
+msgctxt "TPOL_BODY_START"
+msgid "# searches 390-400 MHz, or type a control channel's frequency"
+msgstr "# busca en 390-400 MHz, o teclea la frecuencia de un canal de control"
+
+#: apps/tetrapol.c core/ui/ui_tetra.c
+msgctxt "TETRA_CHIP_ENCRYPTED"
+msgid "Encr."
+msgstr "Cifr."
+
+#: apps/tetrapol.c
+msgctxt "TPOL_HINT"
+msgid "OK group  # search"
+msgstr "OK grupo  # buscar"
 
 #: apps/weather.c core/ui/ui_menus.c
 msgctxt "WX_TITLE"
@@ -7368,11 +7428,6 @@ msgid "The offer is gone"
 msgstr "La oferta ya no existe"
 
 #: core/ui/ui_tetra.c
-msgctxt "TETRA_STATE_SCANNING"
-msgid "Scanning"
-msgstr "Escaneando"
-
-#: core/ui/ui_tetra.c
 msgctxt "TETRA_STATE_SEARCHING"
 msgid "Looking for a network"
 msgstr "Buscando red"
@@ -7383,29 +7438,9 @@ msgid "This is a network"
 msgstr "Esto es una red"
 
 #: core/ui/ui_tetra.c
-msgctxt "TETRA_STATE_LISTENING"
-msgid "Listening"
-msgstr "Escuchando"
-
-#: core/ui/ui_tetra.c
-msgctxt "TETRA_STATE_TRYING"
-msgid "Looking for the cell"
-msgstr "Buscando célula"
-
-#: core/ui/ui_tetra.c
 msgctxt "TETRA_STATE_MEASURING"
 msgid "Measuring neighbors"
 msgstr "Midiendo vecinas"
-
-#: core/ui/ui_tetra.c
-msgctxt "TETRA_STATE_LOST"
-msgid "No cell found"
-msgstr "Sin célula"
-
-#: core/ui/ui_tetra.c
-msgctxt "TETRA_STATE_NO_CALL"
-msgid "No call"
-msgstr "Sin llamada"
 
 #: core/ui/ui_tetra.c
 msgctxt "TETRA_VALUE_KEY_WRONG"
@@ -7431,16 +7466,6 @@ msgstr "No"
 msgctxt "TETRA_BODY_FROM"
 msgid "From "
 msgstr "De "
-
-#: core/ui/ui_tetra.c
-msgctxt "TETRA_VALUE_ALL_GROUPS"
-msgid "All groups"
-msgstr "Todos los grupos"
-
-#: core/ui/ui_tetra.c
-msgctxt "TETRA_BODY_ONLY"
-msgid "Only "
-msgstr "Solo "
 
 #: core/ui/ui_tetra.c
 msgctxt "TETRA_PART_GROUP"
@@ -7488,19 +7513,9 @@ msgid "Hidden call"
 msgstr "Llamada oculta"
 
 #: core/ui/ui_tetra.c
-msgctxt "TETRA_STATE_NO_VOICE"
-msgid "No sound: no tables"
-msgstr "Sin sonido: sin tablas"
-
-#: core/ui/ui_tetra.c
 msgctxt "TETRA_STATE_ENCRYPTED"
 msgid "Encrypted: not played"
 msgstr "Cifrada: no se oye"
-
-#: core/ui/ui_tetra.c
-msgctxt "TETRA_STATE_HELD"
-msgid "Nobody talks now"
-msgstr "Nadie habla ahora"
 
 #: core/ui/ui_tetra.c
 msgctxt "TETRA_STATE_NOT_PLAYED"
@@ -7516,11 +7531,6 @@ msgstr "Datos: sin voz"
 msgctxt "TETRA_STATE_NOT_MARKED"
 msgid "Group not marked"
 msgstr "Grupo sin marcar"
-
-#: core/ui/ui_tetra.c
-msgctxt "TETRA_CHIP_ENCRYPTED"
-msgid "Encr."
-msgstr "Cifr."
 
 #: core/ui/ui_tetra.c
 msgctxt "TETRA_LABEL_LAST"

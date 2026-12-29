@@ -10,15 +10,15 @@
 #include "position/position.h"
 #include "ui/ui_svc.h"
 
-extern const app_ops_t weather_ops, ais_ops, dsc_ops, acars_ops, beacon406_ops;
+extern const app_ops_t weather_ops, ais_ops, dsc_ops, acars_ops, beacon406_ops, tetrapol_ops;
 static const app_ops_t *const linked[] = {
 	[APP_ID_WEATHER] = &weather_ops, [APP_ID_AIS] = &ais_ops, [APP_ID_DSC] = &dsc_ops, [APP_ID_ACARS] = &acars_ops,
-	[APP_ID_BEACON406] = &beacon406_ops,
+	[APP_ID_BEACON406] = &beacon406_ops, [APP_ID_TETRAPOL] = &tetrapol_ops,
 };
 static const app_ops_t *open;
 static uint32_t rx_hz;
 
-bool apps_installed(uint16_t id) { return id >= APP_ID_WEATHER && id <= APP_ID_BEACON406; }
+bool apps_installed(uint16_t id) { return id >= APP_ID_WEATHER && id <= APP_ID_TETRAPOL; }
 
 apps_err_t apps_open(uint16_t id)
 {
@@ -59,3 +59,8 @@ bool ui_svc_position_last(ui_position_t *out, uint32_t *date)
 	*date = 260720;
 	return true;
 }
+
+// The speaker's side of an app that plays: no sound here
+void rx_level_start(uint8_t mode, uint32_t id) { (void)mode; (void)id; }
+void rx_level(int16_t *pcm, bool speech) { (void)pcm; (void)speech; }
+bool beep_mix(int16_t *pcm) { (void)pcm; return false; }

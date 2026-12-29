@@ -10,6 +10,8 @@
 #define SPAN		(SYNC_BITS + TETRAPOL_CODED_BITS + 1u + SYNC_BITS)	// sync word to sync word, both in
 #define MISS_MAX	12		// sync words, a quarter of a second
 #define BAD_MAX		12
+#define FIRST_BAD_MAX	5		// before the scrambling is known: a sync word found by chance is left sooner
+#define FIRST_ERRS	6u	// corrected in the frames the scrambling is taken from
 #define ERRS_MAX	14		// more corrected bits than this in a block: noise that happens to fit its CRC
 
 const uint8_t tetrapol_il_voice[TETRAPOL_CODED_BITS] = {
@@ -220,9 +222,10 @@ bool tetrapol_frame_push(tetrapol_frame_t *f, int8_t soft, tetrapol_block_t *b)
 		raw[i] = f->in[(f->pos + at + SYNC_BITS + i) % sizeof f->in];
 	uint8_t scr = f->scr == TETRAPOL_SCR_NONE ? scr_guess(raw) : f->scr;
 	tetrapol_frame_decode(raw, scr, b);
-	if (b->ok)
-		f->bad = 0;
-	else if (++f->bad > BAD_MAX) {			// a sync word that was chance, or a new call's constant
+	if (b->ok) {
+		if (f->scr != TETRAPOL_SCR_NONE)
+			f->bad = 0;
+	} else if (++f->bad > (f->scr == TETRAPOL_SCR_NONE ? FIRST_BAD_MAX : BAD_MAX)) {			// a sync word that was chance, or a new call's constant
 		f->bad = 0;
 		if (f->scr_given || f->scr == TETRAPOL_SCR_NONE)
 			f->sync = false;
@@ -230,8 +233,15 @@ bool tetrapol_frame_push(tetrapol_frame_t *f, int8_t soft, tetrapol_block_t *b)
 			f->scr = TETRAPOL_SCR_NONE;
 	}
 	if (f->scr == TETRAPOL_SCR_NONE) {
-		if (!b->ok)
+		// A channel that repeats one frame repeats a sync word found by chance in it too, and what it reads there may
+		// pass the short check every time, though never with few corrections
+		if (!b->ok || b->errs > (b->type == TETRAPOL_DATA ? FIRST_ERRS : FIRST_ERRS / 3)) {
+			if (b->ok && ++f->bad > FIRST_BAD_MAX) {
+				f->bad = 0;
+				f->sync = false;
+			}
 			return false;
+		}
 		f->scr_hits = scr == f->scr_try ? (uint8_t)(f->scr_hits + 1u) : 1;
 		f->scr_try = scr;
 		if (f->scr_hits < 2u)

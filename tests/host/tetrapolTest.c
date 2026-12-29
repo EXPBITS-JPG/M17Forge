@@ -78,6 +78,7 @@ static double gauss(void)
 	return sqrt(-2 * log((rand() + 1.0) / (RAND_MAX + 1.0))) * cos(2 * M_PI * rand() / RAND_MAX);
 }
 
+static const int16_t *path_eq;	// the samples go through a tap that turns them upside down with an echo, and this undoes it
 typedef struct { int out, ok, wrong, first; uint8_t scr; int32_t off; } result_t;
 
 // GMSK, BT 0.25, through a discriminator. noise: of the discriminator's samples, Hz; ppm: the sender's clock
@@ -87,8 +88,9 @@ static result_t run(int rate, int counts, double off_hz, double noise, double pp
 	tetrapol_fm_t m;
 	tetrapol_frame_t f;
 	tetrapol_block_t b;
-	CHECK(tetrapol_fm_open(&m, (uint32_t)rate, (uint16_t)counts), "open");
+	CHECK(tetrapol_fm_open(&m, (uint32_t)rate, (uint16_t)counts, path_eq, path_eq ? 8 : 0), "open");
 	tetrapol_frame_open(&f, scr);
+	double echo = 0;
 	double spb = rate / 8000.0 * (1 + ppm / 1e6);
 	for (long i = 0;; i++) {
 		double t = i / spb;
@@ -101,6 +103,11 @@ static result_t run(int rate, int counts, double off_hz, double noise, double pp
 				dev += (air[q] ? 2000 : -2000) * 0.5 * (erf((t - q) / s / M_SQRT2) - erf((t - q - 1) / s / M_SQRT2));
 		int8_t soft;
 		double x = (dev + off_hz + noise * gauss()) * counts / 1000;
+		if (path_eq) {
+			double y = -(x + 0.6 * echo);
+			echo = x;
+			x = y;
+		}
 		if (!tetrapol_fm_push(&m, (int16_t)lrint(x), &soft) || !tetrapol_frame_push(&f, soft, &b))
 			continue;
 		int n = (int)((t - 4) / 160) - 1;	// this frame ended with the sync word after it
@@ -307,7 +314,7 @@ static void messages(void)
 
 static void follow(void)
 {
-	CHECK(tetrapol_rx_init(&rx, 32000, 1000, on_tune, on_voice, NULL), "init");
+	CHECK(tetrapol_rx_init(&rx, 32000, 1000, NULL, 0, on_tune, on_voice, NULL), "init");
 	tetrapol_rx_start(&rx, CONTROL_HZ);
 	CHECK(tuned == CONTROL_HZ && rx.state == TETRAPOL_CONTROL, "start");
 	call(0x123, 2416, 88, 0);
@@ -451,6 +458,11 @@ int main(void)
 		CHECK(r.ok >= FRAMES - 6 && !r.wrong, "tap %u: %d good, %d wrong", i, r.ok, r.wrong);
 		CHECK(abs(r.off * 1000 / tap[i].counts - (int)tap[i].off) < 80, "tap %u: offset %d", i, (int)r.off);
 	}
+	static const int16_t undo[8] = { -16384, 9830, -5898, 3539, -2123, 1274, -764, 459 };
+	path_eq = undo;
+	result_t e = run(32000, 1000, 200, 300, 10, TETRAPOL_SCR_NONE);
+	CHECK(e.ok >= FRAMES - 6 && !e.wrong, "through a tap with an echo: %d good, %d wrong", e.ok, e.wrong);
+	path_eq = NULL;
 	// Noise the code corrects: nothing wrong may come out as good
 	result_t r = run(32000, 1000, 100, 900, 0, 90);
 	CHECK(r.ok > FRAMES * 8 / 10 && r.wrong <= 2, "noise: %d good, %d wrong", r.ok, r.wrong);
@@ -466,12 +478,12 @@ int main(void)
 	tetrapol_block_t b;
 	int8_t soft;
 	int n = 0;
-	tetrapol_fm_open(&m, 32000, 1000);
+	tetrapol_fm_open(&m, 32000, 1000, NULL, 0);
 	tetrapol_frame_open(&f, TETRAPOL_SCR_NONE);
 	for (long i = 0; i < 32000 * 60; i++)
 		n += tetrapol_fm_push(&m, (int16_t)(2500 * gauss()), &soft) && tetrapol_frame_push(&f, soft, &b) && b.ok;
 	CHECK(n == 0, "noise: %d frames", n);
-	CHECK(!tetrapol_fm_open(&m, 8000, 1000), "8 kHz is too slow");
+	CHECK(!tetrapol_fm_open(&m, 8000, 1000, NULL, 0), "8 kHz is too slow");
 	printf("tetrapolTest: %d checks, %d failures\n", checks, failures);
 	return failures != 0;
 }

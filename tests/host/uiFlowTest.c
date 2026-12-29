@@ -69,23 +69,26 @@ typedef struct {
 #if UI_FLOW_APPS
 #pragma GCC diagnostic ignored "-Wunused-function"	// this build runs the flows of the data flash's tools only
 #pragma GCC diagnostic ignored "-Wunused-const-variable"
-// Up from the top of Tools: Panorama, 406 beacons, LoRa, FT8, SSB, ACARS, DSC, AIS, Weather, SSTV
+// Up from the top of Tools: Panorama, TETRAPOL, 406 beacons, LoRa, FT8, SSB, ACARS, DSC, AIS, Weather, SSTV
 #define APP_AT(ups)	"ok 6 " ups " ok"
 static const flow_t flows_apps[] = {
-	{ "Weather sensors open", "", APP_AT("up up up up up up up up up"), "screen=app shows=Weather_433 shows=433.9 shows=Waiting", 12, false },
-	{ "Weather: OK fixes the frequency", APP_AT("up up up up up up up up up"), "ok wait:1000", "screen=app hides=Auto", 1, false },
-	{ "Weather: Back leaves", APP_AT("up up up up up up up up up"), "back", "screen=tools", 1, false },
-	{ "Ships open", "", APP_AT("up up up up up up up up"), "screen=app shows=Ships_AIS shows=Waiting_for_ships", 11, false },
-	{ "Ships: # the channel", APP_AT("up up up up up up up up"), "ctx ctx ok down up wait:1000", "screen=app shows=Waiting_for_ships", 5, false },
-	{ "Marine DSC opens", "", APP_AT("up up up up up up up"), "screen=app shows=Marine_DSC shows=156.525", 10, false },
-	{ "Marine DSC: no calls to open", APP_AT("up up up up up up up"), "ok down up back", "screen=tools", 4, false },
-	{ "ACARS opens", "", APP_AT("up up up up up up"), "screen=app shows=Aircraft_ACARS shows=131.", 9, false },
-	{ "ACARS: # the channel", APP_AT("up up up up up up"), "ctx wait:1000", "screen=app shows=131.", 1, false },
-	{ "406 beacons open", "", APP_AT("up up"), "screen=app shows=406_beacons shows=406.031 shows=Waiting", 5, false },
-	{ "406 beacons: none to open", APP_AT("up up"), "ok down up back", "screen=tools", 4, false },
-	{ "A tool of another build says so", "", APP_AT("up up up up up"), "screen=app shows=Tool_of_another_version", 8, false },
-	{ "A damaged tool says so", "", APP_AT("up up up up"), "screen=app shows=Install_the_tools_again", 7, false },
-	{ "A tool: Home from it", APP_AT("up up up up up up up up"), "long:back", "screen=home", 1, false },
+	{ "Weather sensors open", "", APP_AT("up up up up up up up up up up"), "screen=app shows=Weather_433 shows=433.9 shows=Waiting", 13, false },
+	{ "Weather: OK fixes the frequency", APP_AT("up up up up up up up up up up"), "ok wait:1000", "screen=app hides=Auto", 1, false },
+	{ "Weather: Back leaves", APP_AT("up up up up up up up up up up"), "back", "screen=tools", 1, false },
+	{ "Ships open", "", APP_AT("up up up up up up up up up"), "screen=app shows=Ships_AIS shows=Waiting_for_ships", 12, false },
+	{ "Ships: # the channel", APP_AT("up up up up up up up up up"), "ctx ctx ok down up wait:1000", "screen=app shows=Waiting_for_ships", 5, false },
+	{ "Marine DSC opens", "", APP_AT("up up up up up up up up"), "screen=app shows=Marine_DSC shows=156.525", 11, false },
+	{ "Marine DSC: no calls to open", APP_AT("up up up up up up up up"), "ok down up back", "screen=tools", 4, false },
+	{ "ACARS opens", "", APP_AT("up up up up up up up"), "screen=app shows=Aircraft_ACARS shows=131.", 10, false },
+	{ "ACARS: # the channel", APP_AT("up up up up up up up"), "ctx wait:1000", "screen=app shows=131.", 1, false },
+	{ "406 beacons open", "", APP_AT("up up up"), "screen=app shows=406_beacons shows=406.031 shows=Waiting", 6, false },
+	{ "406 beacons: none to open", APP_AT("up up up"), "ok down up back", "screen=tools", 4, false },
+	{ "TETRAPOL opens", "", APP_AT("up up"), "screen=app shows=TETRAPOL shows=All_groups shows=390-400", 5, false },
+	{ "TETRAPOL: a frequency typed", APP_AT("up up") " ctx", "3 9 2 1", "screen=app shows=392.1", 4, false },
+	{ "TETRAPOL: a digit taken back, then out", APP_AT("up up") " ctx", "3 back back", "screen=tools", 3, false },	// # forgets what the last one typed: the simulator doesn't clear an app's memory
+	{ "A tool of another build says so", "", APP_AT("up up up up up up"), "screen=app shows=Tool_of_another_version", 9, false },
+	{ "A damaged tool says so", "", APP_AT("up up up up up"), "screen=app shows=Install_the_tools_again", 8, false },
+	{ "A tool: Home from it", APP_AT("up up up up up up up up up"), "long:back", "screen=home", 1, false },
 };
 #endif
 

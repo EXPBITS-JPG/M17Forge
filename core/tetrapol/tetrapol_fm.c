@@ -2,6 +2,7 @@
 // Copyright (c) 2026 M17Forge contributors
 #include "tetrapol/tetrapol_fm.h"
 
+#include <stddef.h>
 #include <string.h>
 
 #define WINDOW	48u	// bits: long enough for two equal bits of each kind
@@ -11,26 +12,34 @@
 // Half a Hann window, Q8, from its middle to its end in 16 steps
 static const uint16_t hann[17] = { 256, 254, 246, 234, 219, 199, 177, 153, 128, 103, 79, 57, 37, 22, 10, 2, 0 };
 
-bool tetrapol_fm_open(tetrapol_fm_t *m, uint32_t rate_hz, uint16_t counts_per_khz)
+bool tetrapol_fm_open(tetrapol_fm_t *m, uint32_t rate_hz, uint16_t counts_per_khz, const int16_t *eq, uint8_t eq_n)
 {
 	memset(m, 0, sizeof *m);
-	if (rate_hz < 24000u || rate_hz > 48000u || !counts_per_khz)
+	if (rate_hz < 24000u || rate_hz > 48000u || !counts_per_khz || (eq != NULL && (eq_n == 0 || eq_n > TETRAPOL_FM_EQ_MAX)))
 		return false;
 	m->step = (int32_t)((rate_hz << 14) / (TETRAPOL_BIT_RATE / 4u));	// Q16
 	// Low-pass: a Hann window two bits long
 	uint32_t half = (uint32_t)m->step, sum = 0;	// samples from the middle to the end, Q16
 	int n = (int)(half >> 16) * 2 - 1;
-	if (n > TETRAPOL_FM_TAPS_MAX)
-		n = TETRAPOL_FM_TAPS_MAX - 1;
 	uint32_t w[TETRAPOL_FM_TAPS_MAX];
 	for (int i = 0; i < n; i++) {
 		uint32_t d = (uint32_t)(i < n / 2 ? n / 2 - i : i - n / 2);
 		w[i] = hann[(d << 20) / half];
 		sum += w[i];
 	}
+	// In one with the tap's inverse; the window is the same from either end, the inverse's newest sample comes last here
+	static const int16_t flat[1] = { 16384 };
+	if (eq == NULL) {
+		eq = flat;
+		eq_n = 1;
+	}
+	int32_t c[TETRAPOL_FM_TAPS_MAX] = { 0 };
+	m->n_taps = (uint8_t)(n + eq_n - 1);
 	for (int i = 0; i < n; i++)
-		m->tap[i] = (int16_t)((w[i] << 14) / sum);
-	m->n_taps = (uint8_t)n;
+		for (int k = 0; k < eq_n; k++)
+			c[m->n_taps - 1 - i - k] += (int32_t)((w[i] << 14) / sum) * eq[k] / 16;
+	for (int i = 0; i < m->n_taps; i++)
+		m->tap[i] = (int16_t)(c[i] / 1024);
 	m->next = m->step / 2;
 	m->loose = 255;
 	m->top = INT16_MIN;

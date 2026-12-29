@@ -10436,7 +10436,7 @@ static void app_tune(radio_sm_t *sm, uint32_t hz, bool busy, uint32_t now_ms)
 		}
 		return;
 	}
-	if (busy || sm->ptt || !radio_app_wanted() || !board_in_band(hz, false) || app_other_chip(hz)) {
+	if (busy || sm->ptt || !radio_app_wanted() || !board_tetra_in_band(hz) || app_other_chip(hz)) {
 		return;
 	}
 	radio_app_release();

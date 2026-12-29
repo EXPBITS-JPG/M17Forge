@@ -48,6 +48,8 @@ typedef struct {
 	tetrapol_frame_t fr;
 	uint32_t rate;
 	uint16_t counts;
+	const int16_t *eq;
+	uint8_t eq_n;
 	uint32_t part;
 	uint32_t tuned_ms, good_ms, voice_ms, skip_ms;
 	uint16_t skip;			// a channel left in silence: not again before skip_ms
@@ -56,8 +58,9 @@ typedef struct {
 	uint32_t try_hz[TETRAPOL_NB_MAX + 1];
 } tetrapol_rx_t;
 
-bool tetrapol_rx_init(tetrapol_rx_t *r, uint32_t rate_hz, uint16_t counts_per_khz, void (*tune)(void *ctx, uint32_t hz),
-	void (*voice)(void *ctx, const uint8_t data[15], bool ok), void *ctx);
+// rate_hz to eq_n: tetrapol_fm_open's; eq stays the caller's
+bool tetrapol_rx_init(tetrapol_rx_t *r, uint32_t rate_hz, uint16_t counts_per_khz, const int16_t *eq, uint8_t eq_n,
+	void (*tune)(void *ctx, uint32_t hz), void (*voice)(void *ctx, const uint8_t data[15], bool ok), void *ctx);
 void tetrapol_rx_start(tetrapol_rx_t *r, uint32_t control_hz);
 void tetrapol_rx_groups(tetrapol_rx_t *r, const uint16_t *group, uint8_t n);	// n 0: all
 void tetrapol_rx_push(tetrapol_rx_t *r, const int16_t *x, unsigned n);		// the discriminator's samples

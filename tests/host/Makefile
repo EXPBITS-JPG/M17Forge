@@ -1067,9 +1067,9 @@ uiFlowTestOok: uiFlowTest.c $(UIDEPS)
 
 # The tools of the data flash (CONFIG_APPS): the apps themselves, but for the ones that need the RTOS
 TESTS   += uiFlowTestApps
-SIMAPPS := weather ais dsc acars beacon406
+SIMAPPS := weather ais dsc acars beacon406 tetrapol
 SIMAPPS_SRC := sim/apps_sim.c $(CORE)/ui/ui_apptool.c $(CORE)/weather/weather.c $(CORE)/ais/ais.c $(CORE)/dsc/dsc.c \
-	$(CORE)/acars/acars.c $(CORE)/beacon406/beacon406.c $(CORE)/qr/qr.c $(CORE)/data9600/fsk9600.c $(CORE)/aprs/hdlc.c $(CORE)/aprs/ax25.c $(CORE)/aprs/aprs_fmt.c
+	$(CORE)/acars/acars.c $(CORE)/beacon406/beacon406.c $(TETRAPOL) $(CORE)/qr/qr.c $(CORE)/data9600/fsk9600.c $(CORE)/aprs/hdlc.c $(CORE)/aprs/ax25.c $(CORE)/aprs/aprs_fmt.c
 UIAPPSFLAGS := $(UIFLAGS) -DCONFIG_P25=1 -DCONFIG_NXDN=1 -DCONFIG_DPMR=1 -DCONFIG_CLOCK=1 -DCONFIG_APPS=1 -DUI_FLOW_APPS=1
 out/sim-app-%.o: $(ROOT)/apps/%.c $(UIDEPS) $(CORE)/apps/apps.h
 	$(CC) $(UIAPPSFLAGS) -Dapp_ops=$*_ops -c -o $@ $<

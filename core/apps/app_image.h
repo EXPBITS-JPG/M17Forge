@@ -17,7 +17,7 @@
 #define APP_ALIGN	4096u		// every app starts on an erase unit
 
 enum { APP_ID_SSTV = 1, APP_ID_WEATHER = 2, APP_ID_AIS = 3, APP_ID_DSC = 4, APP_ID_ACARS = 5, APP_ID_SSB = 6, APP_ID_FT8 = 7,
-       APP_ID_LORA = 8, APP_ID_BEACON406 = 9 };		// app_header_t.id: which tool it is (a tool keeps its row and number)
+       APP_ID_LORA = 8, APP_ID_BEACON406 = 9, APP_ID_TETRAPOL = 10 };		// app_header_t.id: which tool it is (a tool keeps its row and number)
 
 typedef struct {
 	uint32_t magic;
