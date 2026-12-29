@@ -41,6 +41,21 @@ Spain, 366 the United States). Many beacons send no position, and the newest, se
 
 **This is not a safety watch.** The satellites are. Not tried with a real beacon yet.
 
+## TETRAPOL
+
+**Tools > TETRAPOL** finds a TETRAPOL network on 390-400 MHz and shows its group calls. It goes to the ones sent in
+clear by itself and plays them. It only listens. Calls marked **Encr.** are encrypted: they are shown, never played.
+On many networks every call is.
+
+1. Press **#** to search. It takes a few minutes. If you know a control channel, type its frequency instead: 392155 is
+   392.155 MHz.
+2. The calls appear with their group and channel. **>** marks the one you hear.
+3. Choose a call with **Up** and **Down**, and press **OK** to hear only its group. **OK** again: all groups.
+
+The radio keeps the network and the group for the next time. **No sound: no tables** means this version doesn't have the
+speech tables: it shows the calls, without sound. In many countries, listening to these networks, or telling what you
+hear, is against the law: check yours. Not tried on air yet.
+
 ## SSB and CW
 
 **Tools > SSB and CW** plays single sideband voice and Morse, and writes Morse and RTTY as text. It opens on the

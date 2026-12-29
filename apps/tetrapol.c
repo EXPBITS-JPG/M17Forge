@@ -345,7 +345,8 @@ static void draw(void)
 
 	if (!loaded)
 		load();
-	if (!scanning && new_hz == 0 && rx.state == TETRAPOL_CONTROL && rx.dl.cell_ok && (kept.hz != rx.control_hz || kept.group != only)) {
+	if (!scanning && new_hz == 0 && (rx.state == TETRAPOL_CONTROL || rx.state == TETRAPOL_CALL) && rx.cell.cell_ok &&
+	    (kept.hz != rx.control_hz || kept.group != only)) {
 		kept.hz = rx.control_hz;
 		kept.group = only;
 		store();

@@ -18,6 +18,7 @@ and an apps area in its data flash (`hal_flash_map_t.apps_addr`, `apps_size`; `a
 | 7 | FT8 | [ft8.md](ft8.md) |
 | 8 | LoRa APRS | [lora.md](lora.md) |
 | 9 | 406 beacons | [beacon406.md](beacon406.md) |
+| 10 | TETRAPOL | [tetrapol.md](tetrapol.md) |
 
 An id keeps its tool for good. All of them only receive, but LoRa APRS with `CONFIG_LORA_TX`.
 

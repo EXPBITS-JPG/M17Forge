@@ -23,6 +23,7 @@ Past bugs, by subsystem: [gotchas.md](gotchas.md). Contributors read [docs/dev](
 | [dsc.md](dsc.md) | Marine digital selective calling, channel 70 |
 | [acars.md](acars.md) | Airliners' text messages |
 | [beacon406.md](beacon406.md) | Cospas-Sarsat distress beacons, 406 MHz |
+| [tetrapol.md](tetrapol.md) | TETRAPOL networks, receive |
 | [ssb.md](ssb.md) | Single sideband and Morse receive |
 | [ft8.md](ft8.md) | FT8 receive |
 | [position.md](position.md) | The radio's position: sources, settings, who reads it |

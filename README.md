@@ -18,7 +18,7 @@ with new modes added:
 | **TETRA** (DM-32UV, receive only) | Networks (TMO) and direct mode (DMO), unencrypted calls | ✅ | 16 memories | — | Demodulator, protocol and speech decoder in software; the voice needs a free file from ETSI ([below](#using-tetra-dm-32uv)) |
 | **FM radio** (DM-32UV, receive only) | Broadcast stations, **Tools > FM radio**, with RDS | ✅ | 20 memories | — | The radio's own RDA5807M receiver; RDS decoder from WaveX and EA7JRS, screen after RadioWorks |
 | **LoRa APRS** (DM-32UV) | Stations, messages and your position on 433.775 MHz, without a LoRa chip | — | — | — | Our own chirps from the FM chip. Receives less far than a LoRa tracker; tried at 500 mW with RF set-up A ([how to use it](docs/user/18-listening-tools.md#lora-aprs)) |
-| **Listening tools** (DM-32UV, receive only) | Weather sensors, ships (AIS), marine DSC, aircraft (ACARS), 406 MHz distress beacons, SSB and CW, FT8, SSTV | — | 16 for SSB | FT8 log, SSTV pictures | Kept in the external memory and loaded by the web installer ([how to use them](docs/user/18-listening-tools.md)). Not every one has been heard on air yet |
+| **Listening tools** (DM-32UV, receive only) | Weather sensors, ships (AIS), marine DSC, aircraft (ACARS), 406 MHz distress beacons, TETRAPOL, SSB and CW, FT8, SSTV | — | 16 for SSB | FT8 log, SSTV pictures | Kept in the external memory and loaded by the web installer ([how to use them](docs/user/18-listening-tools.md)). Not every one has been heard on air yet |
 
 One callsign serves M17, D-STAR and YSF (**Settings > M17 / D-STAR / YSF**). In the VFO, **\*** (quick settings)
 **> Mode** steps FM, DMR, P25, NXDN, dPMR, M17, D-STAR, YSF, and TETRA on the DM-32UV. Every image carries every mode
