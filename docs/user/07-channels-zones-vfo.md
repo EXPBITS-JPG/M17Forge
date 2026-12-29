@@ -650,7 +650,7 @@ VFO you were on comes back when you leave.
 | Knob | 100 kHz up or down |
 | Digits, then **OK** | a frequency; the point comes by itself: 9 8 1 is 98.1 MHz, 1 0 1 3 is 101.3 MHz |
 | **#** (or a long **OK**) | save the station in the first free memory, with its name if it was heard |
-| **OK** | the 20 memories |
+| **OK** | the 20 memories; over them, the stations here and Follow station |
 | Back | clear the digits, else leave |
 
 In the memories, **OK** or the number (the first ten) plays a station, or saves the one playing in an empty memory after asking for its name. **#**
@@ -659,6 +659,14 @@ edits a memory: change the name, put the station playing in it, or delete it.
 The screen shows the signal, Stereo or Mono and, with RDS, the station's name and its text. A station sends them a piece
 at a time: the name takes a few seconds, and needs a good signal. "No RDS" means that none arrives: the signal is too weak for
 it, though the sound may be fine, or the station sends none. "RDS: reading..." means that it is on its way.
+
+**The stations here.** Press **OK**, go **Up** to **Stations here** and press **OK**. The radio goes through the whole band and
+lists each station with its name. It takes one to two minutes, without sound. **OK** plays a station, **#** saves it in a
+memory. The list stays until you turn the radio off; its first row searches again.
+
+**Follow station.** Many stations send the same programme on several frequencies, and RDS says which. When the signal gets
+bad, the radio tries the others and stays on the best one that is the same station. You hear a short silence. It needs the
+list to have come in before, while the signal was good. Turn it off over the memories (**OK**, then **Up**).
 
 While you listen, the radio doesn't hear the channel. **PTT** still talks on it; the station comes back once the channel
 has been quiet for five seconds. VOX is off while a station plays.

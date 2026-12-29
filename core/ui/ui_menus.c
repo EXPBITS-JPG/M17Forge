@@ -80,7 +80,7 @@ extern const ui_scr_def_t ui_pager_screen, ui_pager_set_screen;	// ui_pager.c
 extern const ui_scr_def_t ui_pin_screen;	// ui_pin.c
 extern const ui_scr_def_t ui_dstar_screen;	// ui_dstar.c
 #if CONFIG_FM_RADIO
-extern const ui_scr_def_t ui_fmr_screen, ui_fmr_mems_screen, ui_fmr_mem_screen;	// ui_fmradio.c
+extern const ui_scr_def_t ui_fmr_screen, ui_fmr_mems_screen, ui_fmr_found_screen, ui_fmr_mem_screen;	// ui_fmradio.c
 #endif
 #if CONFIG_APPS
 #include "apps/app_image.h"
@@ -8998,7 +8998,7 @@ const ui_scr_def_t *const ui_scr[SCR_COUNT] = {
 #endif
 #if CONFIG_FM_RADIO
 	[SCR_FMR] = &ui_fmr_screen, [SCR_FMR_MEMS] = &ui_fmr_mems_screen,
-	[SCR_FMR_MEM] = &ui_fmr_mem_screen,
+	[SCR_FMR_FOUND] = &ui_fmr_found_screen, [SCR_FMR_MEM] = &ui_fmr_mem_screen,
 #endif
 #if CONFIG_APPS
 	[SCR_APP] = &ui_app_screen,

@@ -116,7 +116,7 @@ continuation keeps the reserved bytes and the header length as it found them.
 | 0x1D00 | Zone tags | record list | 0x1D00-0x1DFF: reserved for per-zone mode records ([channel-modes.md](channel-modes.md) 5.6) | none | none yet |
 | 0x1E00 | OOK remotes | record list | 0x1E00-0x1E0F: OOK remote memory n ([ook.md](ook.md)) | none | OOK remotes in the build (`CONFIG_OOK`) |
 | 0x1E10 | TETRA memories | record list | 0x1E10-0x1E1F: TETRA memory n ([tetra.md](tetra.md#memories)) | none | TETRA in the build (`CONFIG_TETRA`) |
-| 0x1E20 | FM radio memories | record list | 0x1E20-0x1E33: FM radio memory n; 0x1E3F: the station played last ([airband-and-broadcast.md](airband-and-broadcast.md#46-fm-radio)) | none | the FM radio in the build (`CONFIG_FM_RADIO`) |
+| 0x1E20 | FM radio memories | record list | 0x1E20-0x1E33: FM radio memory n; 0x1E3E: 1 = a station isn't followed to its other frequencies; 0x1E3F: the station played last ([airband-and-broadcast.md](airband-and-broadcast.md#46-fm-radio)) | none | the FM radio in the build (`CONFIG_FM_RADIO`) |
 | 0x1E50 | OOK timers | record | When the OOK remotes are sent ([ook.md](ook.md#5-timers)) | none | OOK remotes and the clock in the build (`CONFIG_OOK`, `CONFIG_CLOCK`) |
 | 0x1E40 | Pager | record | The pager's frequency, RICs, flags and time zone ([pocsag.md](pocsag.md#7-the-pager)) | none | POCSAG in the build (`CONFIG_POCSAG`) |
 | 0x1E48 | D-STAR reflector | record | A u32, the reflector linked last: command 4 in bits 0-2, network in 3-7 (REF, XRF, DCS, XLX), number in 8-17, module in 18-22 ([dstar.md](dstar.md#21-gateway-commands)) | none | D-STAR in the build (`CONFIG_DSTAR_COMMANDS`) |

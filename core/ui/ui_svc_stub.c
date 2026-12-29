@@ -57,6 +57,8 @@ WEAK void ui_svc_tetra_watch(void) {}
 WEAK bool ui_svc_tetra_reselect(void) { return false; }
 WEAK void ui_svc_tetra_search_auto(bool on) { (void)on; }
 #if CONFIG_FM_RADIO
+WEAK bool ui_svc_fmr_found(uint8_t i, radio_fmr_found_t *f) { (void)i; (void)f; return false; }
+WEAK void ui_svc_fmr_follow(bool on) { (void)on; }
 WEAK void ui_svc_fmr_view(radio_fmr_view_t *v) { memset(v, 0, sizeof *v); v->pty = RDS_PTY_NONE; }
 #endif
 #if CONFIG_SSTV

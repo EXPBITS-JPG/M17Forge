@@ -1741,7 +1741,25 @@ void radio_req_fmr(uint32_t hz)
 	view.rssi_dbm = hz == 98000000u ? -54 : -79;
 	changed();
 }
-void radio_req_fmr_seek(int8_t dir) { radio_req_fmr(dir > 0 ? 98000000u : 96200000u); }
+static uint8_t fmr_found;		// a sweep ends at once with 3 stations
+
+void radio_req_fmr_seek(int8_t dir)
+{
+	if (dir == FMR_SWEEP)
+		fmr_found = 3;
+	else
+		radio_req_fmr(dir > 0 ? 98000000u : 96200000u);
+}
+void ui_svc_fmr_follow(bool on) { (void)on; }
+bool ui_svc_fmr_found(uint8_t i, radio_fmr_found_t *f)
+{
+	static const radio_fmr_found_t s[3] = { { 94200, 47, "UNA FM  " }, { 98000, 53, "RADIO \xD1 " }, { 102800, 44, "" } };
+
+	if (i >= fmr_found)
+		return false;
+	*f = s[i];
+	return true;
+}
 #if CONFIG_OOK
 void radio_req_ook(const ook_mem_t *m)
 {
@@ -1823,6 +1841,7 @@ void ui_svc_fmr_view(radio_fmr_view_t *v)
 {
 	memset(v, 0, sizeof *v);
 	v->pty = RDS_PTY_NONE;
+	v->found = fmr_found;
 	if (!view.fmr || view.ch.rx_hz != 98000000u)
 		return;
 	v->stereo = v->rds = true;

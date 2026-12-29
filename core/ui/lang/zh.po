@@ -269,12 +269,12 @@ msgctxt "LORA_VALUE_CAMP"
 msgid "Camp"
 msgstr "野营"
 
-#: apps/lora.c core/ui/ui_aprs.c core/ui/ui_dmrmon.c core/ui/ui_menus.c core/ui/ui_pager.c core/ui/ui_screens.c core/ui/ui_tetra.c
+#: apps/lora.c core/ui/ui_aprs.c core/ui/ui_dmrmon.c core/ui/ui_fmradio.c core/ui/ui_menus.c core/ui/ui_pager.c core/ui/ui_screens.c core/ui/ui_tetra.c
 msgctxt "VALUE_ON"
 msgid "On"
 msgstr "开"
 
-#: apps/lora.c core/ui/fmt.c core/ui/ui_aprs.c core/ui/ui_dmrmon.c core/ui/ui_menus.c core/ui/ui_ook.c core/ui/ui_pager.c core/ui/ui_satellite.c core/ui/ui_screens.c core/ui/ui_tetra.c
+#: apps/lora.c core/ui/fmt.c core/ui/ui_aprs.c core/ui/ui_dmrmon.c core/ui/ui_fmradio.c core/ui/ui_menus.c core/ui/ui_ook.c core/ui/ui_pager.c core/ui/ui_satellite.c core/ui/ui_screens.c core/ui/ui_tetra.c
 msgctxt "VALUE_OFF"
 msgid "Off"
 msgstr "关"
@@ -2379,6 +2379,16 @@ msgctxt "FMR_TOAST_NOT_BCAST"
 msgid "Not an FM broadcast frequency"
 msgstr "不是调频广播频率"
 
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_ROW_BAND"
+msgid "Stations here"
+msgstr "本地电台"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_ROW_FOLLOW"
+msgid "Follow station"
+msgstr "跟随电台"
+
 #: core/ui/ui_fmradio.c core/ui/ui_ook.c core/ui/ui_tetra.c
 msgctxt "OOK_ROW_EMPTY"
 msgid "(empty)"
@@ -2393,6 +2403,16 @@ msgstr "调频存储"
 msgctxt "FMR_HINT_MEMS"
 msgid "OK play or save  # edit"
 msgstr "OK 播放或保存  # 编辑"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_ROW_AGAIN"
+msgid "Search again"
+msgstr "重新搜索"
+
+#: core/ui/ui_fmradio.c
+msgctxt "FMR_HINT_FOUND"
+msgid "OK play  # save"
+msgstr "OK 播放  # 保存"
 
 #: core/ui/ui_fmradio.c core/ui/ui_menus.c core/ui/ui_ook.c core/ui/ui_tetra.c
 msgctxt "LABEL_NAME"

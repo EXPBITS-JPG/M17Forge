@@ -107,7 +107,7 @@ static void core_section(const radio_view_t *v, dl_text_t *t)
 	if (v->bcast) {
 		radio_fmr_view_t f;
 		ui_svc_fmr_view(&f);
-		dl_text(t, "fmr=%u\nfmr.seeking=%u\nfmr.stereo=%u\nrds.sync=%u\nrds.pi=%04X\nrds.pty=%u\nrds.name=%s\nrds.text=%s\n", v->fmr, f.seeking, f.stereo, f.rds, f.pi,
+		dl_text(t, "fmr=%u\nfmr.seeking=%u\nfmr.stereo=%u\nfmr.found=%u\nrds.af=%u\nrds.sync=%u\nrds.pi=%04X\nrds.pty=%u\nrds.name=%s\nrds.text=%s\n", v->fmr, f.seeking, f.stereo, f.found, f.af, f.rds, f.pi,
 			f.pty, f.name, f.text);
 	}
 #endif

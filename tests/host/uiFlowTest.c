@@ -283,6 +283,14 @@ static const flow_t flows[] = {
 	  "screen=fmradio-mems toast=Deleted hides=RADIO", 2, true },
 	{ "FM radio: an empty memory asks for the name", "bcast " FMR_OPEN " up wait:1000 ok down", "ok ok",
 	  "screen=fmradio-mems toast=Saved shows=RADIO", 2, true },
+	{ "FM radio: the stations here, with their names", "bcast " FMR_OPEN, "ok up up ok wait:1000",
+	  "screen=fmradio-found shows=Search_again shows=UNA_FM shows=94.2 shows=102.8", 4, false },
+	{ "FM radio: one of them plays", "bcast " FMR_OPEN " ok up up ok wait:1000", "down down ok wait:1000",
+	  "screen=fmradio shows=98.0 shows=RADIO", 3, false },
+	{ "FM radio: one of them saved", "bcast " FMR_OPEN " ok up up ok wait:1000", "down ctx",
+	  "screen=fmradio-found toast=Saved_in_memory_1 shows=M1__94.2", 2, true },
+	{ "FM radio: the station isn't followed", "bcast " FMR_OPEN " ok up", "ok",
+	  "screen=fmradio-mems focus=Follow_station shows=Off", 1, true },
 #endif
 #if CONFIG_PANORAMA
 	// Tools > Panorama: the last tool where there is no TETRA, the one before it where there is

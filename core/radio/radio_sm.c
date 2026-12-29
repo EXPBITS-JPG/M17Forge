@@ -1022,7 +1022,7 @@ static void outputs(radio_sm_t *sm)
 	// A refused PTT doesn't silence the station: nothing is transmitted that it could disturb
 	bool bcast_play = bcast && (open || (!tx && bcast_listening(sm)));
 #if CONFIG_FM_RADIO
-	bcast_play = bcast_play && !radio_fmr_seeking();	// quiet between stations
+	bcast_play = bcast_play && !radio_fmr_quiet();	// quiet between stations
 #endif
 	if (sm->bcast_on && sm->bcast_audio_out != (int8_t)bcast_play) {
 		sm->bcast_audio_out = (int8_t)bcast_play;
@@ -11173,7 +11173,7 @@ void radio_sm_request(radio_sm_t *sm, const radio_req_t *req, uint32_t now_ms)
 	case RREQ_FMR: fmr_tune(sm, (uint32_t)req->arg, busy, now_ms); break;
 	case RREQ_FMR_SEEK:
 		if (sm->view.fmr && sm->view.bcast && !sm->view.bcast_fault && req->arg != 0) {
-			radio_fmr_seek(sm->view.ch.rx_hz / 1000u, req->arg > 0 ? 1 : -1);
+			radio_fmr_seek(sm->view.ch.rx_hz / 1000u, req->arg);
 		}
 		break;
 #endif
