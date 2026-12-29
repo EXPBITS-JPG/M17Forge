@@ -27,6 +27,8 @@ typedef enum { APPS_OK, APPS_NONE, APPS_OTHER_FW, APPS_NO_RAM, APPS_DAMAGED } ap
 // The UI task
 bool apps_installed(uint16_t id);	// the header is there, for this firmware or another
 apps_err_t apps_open(uint16_t id);
+// After APPS_OTHER_FW: this firmware's CRC-32 and the one the app was built with, for a report
+void apps_crcs(uint32_t *fw, uint32_t *app);
 void apps_close(void);
 const app_ops_t *apps_ops(void);	// the open app, NULL none
 bool apps_must_close(void);		// the window is wanted back (a firmware upload)

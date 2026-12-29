@@ -86,7 +86,7 @@ static const flow_t flows_apps[] = {
 	{ "TETRAPOL opens", "", APP_AT("up up"), "screen=app shows=TETRAPOL shows=All_groups shows=390-400", 5, false },
 	{ "TETRAPOL: a frequency typed", APP_AT("up up") " ctx", "3 9 2 1", "screen=app shows=392.1", 4, false },
 	{ "TETRAPOL: a digit taken back, then out", APP_AT("up up") " ctx", "3 back back", "screen=tools", 3, false },	// # forgets what the last one typed: the simulator doesn't clear an app's memory
-	{ "A tool of another build says so", "", APP_AT("up up up up up up"), "screen=app shows=The_tools_are_of", 9, false },
+	{ "A tool of another build says so", "", APP_AT("up up up up up up"), "screen=app shows=The_tools_are_of shows=12345678_9abcdef0", 9, false },
 	{ "A damaged tool says so", "", APP_AT("up up up up up"), "screen=app shows=Install_the_tools_again", 8, false },
 	{ "A tool: Home from it", APP_AT("up up up up up up up up up"), "long:back", "screen=home", 1, false },
 };

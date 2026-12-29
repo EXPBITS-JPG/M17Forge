@@ -56,7 +56,7 @@ task runs the receiver (`service`), the UI task the screen (`draw`, `key`). One 
 
 | Shown | Why |
 |---|---|
-| The tools are of another version... | The CRC-32 differs: the firmware changed and the tools did not |
+| The tools are of another version... | The CRC-32 differs: the firmware changed and the tools did not. Under it, the CRC-32 of this firmware and the one the tool was built with |
 | Busy: try again | The window is not free: another app is closing |
 | Install the tools again | Nothing in the area, or the code's CRC-32 is wrong |
 
