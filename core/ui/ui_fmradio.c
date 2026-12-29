@@ -582,8 +582,11 @@ static void found_item(uint16_t i, ui_item_t *it)
 	}
 	if (!ui_svc_fmr_found((uint8_t)(i - 1u), &s))
 		return;
-	str_copy(it->label, sizeof it->label, s.name[0] ? s.name : "FM");
 	uint8_t m = mem_of(s.khz);
+	char known[NAME_MAX + 1u] = "";
+	if (m && !s.name[0])
+		(void)recall((uint8_t)(m - 1u), known);	// none heard: the memory's
+	str_copy(it->label, sizeof it->label, s.name[0] ? s.name : known[0] ? known : "FM");
 	if (m) {
 		sb_str(&b, "M");
 		sb_u32(&b, m, 1);
