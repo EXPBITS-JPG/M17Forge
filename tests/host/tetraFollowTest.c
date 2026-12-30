@@ -476,6 +476,21 @@ static void testInCall(void)
 	speak(4000, 50);
 	CHECK(f.speech_asked == 1 && f.cell_hz == HZ(B), "seconds of bad speech: to the better cell (%u)",
 	      (unsigned)f.speech_asked);
+	// Opened on a poor cell in the middle of a call: no neighbor was ever measured, a quarter of bad speech is enough
+	start();
+	level[B] = -60;
+	on_air[A] = 1ull << 10;
+	call(100, 10, A, TETRA_D_SETUP, GROUP_VOICE, 9);
+	run(200);
+	speak(6000, 25);
+	CHECK(f.speech_asked == 1 && f.cell_hz == HZ(B), "a poor first cell left in a call (%u)", (unsigned)f.speech_asked);
+	start();
+	level[B] = -84;
+	on_air[A] = 1ull << 10;
+	call(100, 10, A, TETRA_D_SETUP, GROUP_VOICE, 9);
+	run(200);
+	speak(60000, 25);
+	CHECK(f.cell_hz == HZ(A) && f.speech_asked == 1, "no better one: asked once (%u)", (unsigned)f.speech_asked);
 	// No better one: measured ever less often, the call heard meanwhile
 	start();
 	level[B] = -84;

@@ -555,7 +555,7 @@ static bool again(tetra_dl_t *m)
 {
 	uint8_t d[BURST_BITS / 2];
 
-	if (m->again == NULL || m->again_done || m->guess || m->again_credit < AGAIN_COST || ((m->pending | m->w) & 1u))
+	if (m->again == NULL || m->again_not || m->again_done || m->guess || m->again_credit < AGAIN_COST || ((m->pending | m->w) & 1u))
 		return false;
 	m->again_done = true;
 	if (!m->again(m->res_ctx, (m->w - m->pending) / 2u, sizeof d, d))

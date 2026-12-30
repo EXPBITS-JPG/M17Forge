@@ -424,6 +424,20 @@ static bool overloaded(void)
 #endif
 }
 
+// Time to read bad bursts again: not with samples waiting, nor while the idle task is kept out
+#define SPARE_MS	150u
+
+static bool spare(uint32_t waiting)
+{
+#if CONFIG_WATCHDOG
+	const watchdog_state_t *w = watchdog_state();
+
+	if (w->seen && hal_millis() - w->last_idle_ms >= SPARE_MS)
+		return false;
+#endif
+	return waiting < RING / 4u;
+}
+
 static void run(void *arg)
 {
 	mem_t *m = arg;
@@ -447,6 +461,7 @@ static void run(void *arg)
 			longest(&st.wait_us, t0 - done);
 			xSemaphoreTake(lock, portMAX_DELAY);
 			longest(&st.lock_us, hal_micros() - t0);
+			tetra_rx_spare(&m->rx, spare(head - t));
 			tetra_rx_samples(&m->rx, &m->ring[t % RING], BLOCK);
 			xSemaphoreGive(lock);
 			if (snap != NULL && snap_n < SNAP) {

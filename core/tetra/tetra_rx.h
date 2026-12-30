@@ -186,6 +186,8 @@ bool tetra_rx_group(const tetra_rx_t *m, uint8_t i, tetra_heard_t *g);
 bool tetra_rx_mark(tetra_rx_t *m, uint32_t ssi, bool on);
 // A marked group one place up, before the one above it; false for the first one and for one not marked
 bool tetra_rx_raise(tetra_rx_t *m, uint32_t ssi);
+// Whether there is time to read bad bursts again (at first there is): a busy CPU hears more without it
+void tetra_rx_spare(tetra_rx_t *m, bool spare);
 void tetra_rx_forget(tetra_rx_t *m, uint32_t ssi);	// out of the list, until it is heard again
 void tetra_rx_remember(tetra_rx_t *m, uint32_t ssi, bool enc);	// a group heard in an earlier session
 void tetra_rx_filter(tetra_rx_t *m, bool on);

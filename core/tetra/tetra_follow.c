@@ -689,7 +689,8 @@ void tetra_follow_speech(tetra_follow_t *f, unsigned frames, unsigned bad)
 }
 
 // The call's speech, judged as the cell's blocks are: a third of it bad for about three seconds measures the neighbors,
-// every 10 s at most (doubled by each measurement that found nothing better)
+// every 10 s at most (doubled by each measurement that found nothing better). On a cell whose neighbors have no level yet
+// an eighth is enough, and at once: with calls all the time it was the first one found, not the best
 static void speech(tetra_follow_t *f, int16_t rssi)
 {
 	bool in_call = f->state == TETRA_FOLLOWING || (f->state == TETRA_CAMPED && f->play_um);
@@ -702,14 +703,14 @@ static void speech(tetra_follow_t *f, int16_t rssi)
 	if (!in_call) {
 		f->speech_weak = 0;
 	} else if (f->speech_n >= SPEECH_MIN) {
-		if (f->speech_bad * 3u > f->speech_n)
+		if (f->speech_bad * (f->meas_n ? 3u : 8u) > f->speech_n)
 			f->speech_weak = (uint8_t)(f->speech_weak < WEAK_MAX ? f->speech_weak + 2u : WEAK_MAX);
 		else if (f->speech_weak)
 			f->speech_weak--;
 	}
 	f->speech_n = f->speech_bad = 0;
 	if (in_call && f->roam && f->speech_weak >= WEAK_MIN &&
-	    f->now - f->scan_ms > (SPEECH_SCAN_MS << f->futile) && measure_in_call(f, rssi))
+	    (!f->meas_n || f->now - f->scan_ms > (SPEECH_SCAN_MS << f->futile)) && measure_in_call(f, rssi))
 		f->speech_asked++;
 }
 

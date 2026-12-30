@@ -285,6 +285,11 @@ bool tetra_rx_raw(tetra_rx_t *m, const hal_baseband_raw_t *raw)
 	return sym_open(m);
 }
 
+void tetra_rx_spare(tetra_rx_t *m, bool spare)
+{
+	m->dl.again_not = !spare;
+}
+
 void tetra_rx_ring(tetra_rx_t *m, const int16_t *ring, uint32_t mask)
 {
 	m->ring = ring;

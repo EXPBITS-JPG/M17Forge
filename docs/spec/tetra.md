@@ -13,7 +13,7 @@ positions are not read.
 |---|---|---|
 | `core/tetra/tetra_fm.c` | Symbols from an FM discriminator | 212 B |
 | `core/tetra/tetra_iq.c` | Symbols from one mixer branch, where the discriminator can't give them ([One branch](#one-branch-of-the-signal)) | about 2.4 KB, 1.8 KB of it tables |
-| `core/tetra/tetra_iq_wide.c` | A burst of it that failed, read again with 32 states | about 1.7 KB of stack while it runs |
+| `core/tetra/tetra_iq_wide.c` | A burst of it that failed, read again with 32 states, when no samples wait and the idle task ran in the last 150 ms | about 1.7 KB of stack while it runs |
 | `core/tetra/tetra_dl.c` | Trunked downlink: bursts, cell, time, clear signaling | 1104 B |
 | `core/tetra/tetra_burst.c` | Direct mode: single bursts from the discriminator | 1148 B |
 | `core/tetra/tetra_burst_iq.c` | Direct mode: single bursts from one branch of the signal | 3.8 KB, instead of `tetra_burst.c`'s |
@@ -193,7 +193,8 @@ repeater), about 200 traffic timeslots each, on a computer:
 - **In a call** (on its carrier or the main one), the neighbors are measured too when:
   - the user asks: the knob on the TETRA screen while a call plays (`tetra_follow_reselect`, debug link
     `tetra.asked`);
-  - the call's speech is bad: a third of its frames lost or in error for about 3 s (`tetra_follow_speech`, from
+  - the call's speech is bad: a third of its frames lost or in error for about 3 s, or an eighth while no neighbor
+    has been measured yet (`tetra_follow_speech`, from
     `tetra_rx`; stolen halves aren't counted). At most every 10 s, doubled by each measurement that found nothing
     better (`tetra.speech_asked`, `tetra.speech_weak`).
 

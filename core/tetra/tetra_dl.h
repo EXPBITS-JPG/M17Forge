@@ -108,6 +108,7 @@ typedef struct {
 	bool guess;			// the pending burst's training sequence wasn't seen: read where the cadence puts it
 	uint8_t again_credit;		// timeslots gone by since the last ones read again
 	bool again_done;		// the pending burst was
+	bool again_not;			// no time for it now: the owner's, set as the samples come
 	uint8_t at_en, at_ep;		// errors in the two training sequences where the last one was due
 	uint8_t train_err;		// the pending burst's: errors in its training sequence (guessed: where it was due)
 	int8_t slip;			// ... bits off the count where it was found (0 on it, guessed or the first)
