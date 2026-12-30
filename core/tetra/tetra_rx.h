@@ -36,7 +36,7 @@ typedef struct {
 	uint32_t party;			// who talked last, 0 not known
 	uint32_t ms;			// when, with heard
 	bool heard;			// since the start (else only marked)
-	bool mark;			// the filter lets it through
+	uint8_t mark;			// the filter lets it through: its place among them from 1 on, the most wanted first; 0 not marked
 	bool enc;			// its last call was encrypted
 	bool before;			// in the list from an earlier session
 } tetra_heard_t;
@@ -180,10 +180,12 @@ void tetra_rx_tick(tetra_rx_t *m, uint32_t now_ms, int16_t rssi_dbm);
 void tetra_rx_watch(tetra_rx_t *m);
 void tetra_rx_view(const tetra_rx_t *m, tetra_view_t *v);
 
-// The groups: marked ones first, then the latest heard. Row i, false past the end
+// The groups: marked ones first in their order, then the latest heard. Row i, false past the end
 bool tetra_rx_group(const tetra_rx_t *m, uint8_t i, tetra_heard_t *g);
 // Marks or unmarks a group, heard or not; false when there is no room for another
 bool tetra_rx_mark(tetra_rx_t *m, uint32_t ssi, bool on);
+// A marked group one place up, before the one above it; false for the first one and for one not marked
+bool tetra_rx_raise(tetra_rx_t *m, uint32_t ssi);
 void tetra_rx_forget(tetra_rx_t *m, uint32_t ssi);	// out of the list, until it is heard again
 void tetra_rx_remember(tetra_rx_t *m, uint32_t ssi, bool enc);	// a group heard in an earlier session
 void tetra_rx_filter(tetra_rx_t *m, bool on);

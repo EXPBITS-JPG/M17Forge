@@ -8,6 +8,7 @@
 #define QUALITY_MS	1000u
 #define UM_NONE		0xFFu		// no usage marker: they have 6 bits
 #define PLAY_GAP_MS	800u		// network: a call heard stays on the screen over a gap (the follower gave it 400 ms)
+#define NOISE_COST	80u		// half a timeslot of noise costs the speech decoder 85 to 120, one of speech about 5
 #define VOICE_GAP_MS	250u		// silent this long, someone else talks or starts again: afresh
 #define STALE_MS	40u		// from a retune to the first samples of the new carrier
 #define SHOWN_MS	2000u		// a network, or signaling encrypted whole, shows this long after it was last heard
@@ -122,11 +123,12 @@ static void note(tetra_rx_t *m, char c, const uint8_t *slot, const uint8_t *sure
 // it, and two carried over are heard as a stutter at the end of an over. But a run that begins in speech, not stolen
 // (an over ends with its signaling), fades out instead: its first two frames whole (the decoder's own fading), then half
 // and a quarter of the level, then silence. Silencing them was a hole of 30 to 90 ms in a call at a good level (a
-// timeslot or two lost now and then, the tap's margin), heard as a blink
+// timeslot or two lost now and then, the tap's margin), heard as a blink. One stolen in the middle of speech, as some
+// networks do every second, is carried over at half and at a quarter of the level
 static void speak(tetra_rx_t *m, uint8_t um, const uint8_t slot[54], const uint8_t *sure, bool stolen, uint16_t *surv)
 {
 	uint8_t frame[2][TETRA_FRAME_BYTES], second[54];
-	bool bad[2] = { true, true }, alone;
+	bool bad[2] = { true, true }, alone, dip;
 
 	if (um != m->voice_um || m->now - m->voice_ms > VOICE_GAP_MS) {
 		tetra_acelp_reset(&m->acelp, m->acelp.tab);
@@ -137,8 +139,9 @@ static void speak(tetra_rx_t *m, uint8_t um, const uint8_t slot[54], const uint8
 	m->voice_ms = m->now;
 	if (slot) {
 		m->cost = tetra_speech_decode(slot, stolen, sure, surv, frame, bad);
-		// Not in a run of them: the network's, without speech
-		if (!m->direct && (bad[1] || (bad[0] && !stolen)) && m->bad_run < 3u && tetra_dl_slot_again(&m->dl, second)) {
+		// Not in a run of them: the network's, without speech. Nor when as many bits are off as in noise: there is no
+		// speech in it to be read (the second half of a stolen timeslot, which this network sends every 17)
+		if (!m->direct && (bad[1] || (bad[0] && !stolen)) && m->bad_run < 3u && m->cost < (stolen ? NOISE_COST : 2u * NOISE_COST) && tetra_dl_slot_again(&m->dl, second)) {
 			slot = second;
 			m->cost = tetra_speech_decode(slot, stolen, sure, surv, frame, bad);
 			m->dl.again_good += !bad[1];
@@ -148,6 +151,7 @@ static void speak(tetra_rx_t *m, uint8_t um, const uint8_t slot[54], const uint8
 	} else
 		memset(frame, 0, sizeof frame);
 	alone = !stolen && !m->bad_run && m->acelp.good_seen;	// the timeslot before had speech
+	dip = stolen && !m->bad_run && m->acelp.good_seen;
 	if (!m->bad_run)
 		m->in_speech = alone;
 	alone = m->in_speech && !stolen;
@@ -165,7 +169,7 @@ static void speak(tetra_rx_t *m, uint8_t um, const uint8_t slot[54], const uint8
 		{
 			// The level as a shift: whole, half, a quarter; 16 silence
 			unsigned sh = !m->bad_run ? 0 : alone ? (m->bad_run <= 2 ? 0u : m->bad_run <= 4 ? m->bad_run - 2u : 16u)
-							      : (m->bad_run == 1 ? 1u : 16u);
+							      : (m->bad_run == 1 ? 1u : dip && m->bad_run == 2 ? 2u : 16u);
 
 			for (unsigned k = 0; sh && k < TETRA_PCM_SAMPLES; k++)
 				m->pcm[k] = (int16_t)(sh >= 16 ? 0 : m->pcm[k] >> sh);
@@ -596,7 +600,7 @@ void tetra_rx_view(const tetra_rx_t *m, tetra_view_t *v)
 	v->quality = m->quality;
 	v->rssi_dbm = !m->direct && m->follow.look ? v->cell_dbm : m->rssi;
 	for (unsigned i = 0; i < TETRA_HEARD_MAX; i++)
-		v->marks = (uint8_t)(v->marks + m->heard[i].mark);
+		v->marks = (uint8_t)(v->marks + (m->heard[i].mark != 0));
 	v->hide_enc = m->hide_enc;
 	if (m->hide_enc && v->enc) {
 		v->hidden = true;
@@ -617,14 +621,14 @@ void tetra_rx_view(const tetra_rx_t *m, tetra_view_t *v)
 	v->last_ms = m->last_ms;
 }
 
-// a goes above b: marked first, then heard, then the latest; the number breaks a tie
+// a goes above b: marked first, in their order, then heard, then the latest; the number breaks a tie
 static bool above(const tetra_heard_t *a, const tetra_heard_t *b)
 {
-	if (a->mark != b->mark)
-		return a->mark;
-	if (!a->mark && a->heard && b->heard && a->ms != b->ms)
+	if (a->mark || b->mark)
+		return a->mark && (!b->mark || a->mark < b->mark);
+	if (a->heard && b->heard && a->ms != b->ms)
 		return (int32_t)(a->ms - b->ms) > 0;
-	return a->ssi < b->ssi;		// marked ones by number: they stay where they are
+	return a->ssi < b->ssi;
 }
 
 bool tetra_rx_group(const tetra_rx_t *m, uint8_t i, tetra_heard_t *g)
@@ -649,13 +653,43 @@ static void apply(tetra_rx_t *m)
 	uint32_t ssi[TETRA_GROUPS_MAX];
 	uint8_t n = 0;
 
-	if (m->filter)
-		for (unsigned i = 0; i < TETRA_HEARD_MAX && n < TETRA_GROUPS_MAX; i++)
-			if (m->heard[i].mark)
-				ssi[n++] = m->heard[i].ssi;
+	_Static_assert(TETRA_GROUPS_MAX >= TETRA_HEARD_MAX, "every group may be marked");
+	for (unsigned i = 0; m->filter && i < TETRA_HEARD_MAX; i++)
+		if (m->heard[i].mark) {
+			ssi[m->heard[i].mark - 1u] = m->heard[i].ssi;
+			n++;
+		}
 	if (!n)
 		m->filter = false;		// nothing marked: hearing nothing at all helps nobody
 	tetra_follow_groups(&m->follow, ssi, n);
+}
+
+// Its mark off: the ones below move up
+static void unmark(tetra_rx_t *m, tetra_heard_t *h)
+{
+	for (unsigned i = 0; h->mark && i < TETRA_HEARD_MAX; i++)
+		if (m->heard[i].mark > h->mark)
+			m->heard[i].mark--;
+	h->mark = 0;
+}
+
+bool tetra_rx_raise(tetra_rx_t *m, uint32_t ssi)
+{
+	tetra_heard_t *h = NULL, *over = NULL;
+
+	for (unsigned i = 0; ssi && i < TETRA_HEARD_MAX; i++)
+		if (m->heard[i].ssi == ssi)
+			h = &m->heard[i];
+	if (!h || h->mark < 2u)
+		return false;
+	for (unsigned i = 0; i < TETRA_HEARD_MAX; i++)
+		if (m->heard[i].mark == h->mark - 1u)
+			over = &m->heard[i];
+	if (over)
+		over->mark++;
+	h->mark--;
+	apply(m);
+	return true;
 }
 
 bool tetra_rx_mark(tetra_rx_t *m, uint32_t ssi, bool on)
@@ -664,7 +698,15 @@ bool tetra_rx_mark(tetra_rx_t *m, uint32_t ssi, bool on)
 
 	if (!h)
 		return false;
-	h->mark = on;			// without it, it stays in the list
+	if (!on) {
+		unmark(m, h);		// without it, it stays in the list
+	} else if (!h->mark) {		// after the ones there are
+		uint8_t n = 1;
+
+		for (unsigned i = 0; i < TETRA_HEARD_MAX; i++)
+			n = (uint8_t)(n + (m->heard[i].mark != 0));
+		h->mark = n;
+	}
 	apply(m);
 	return true;
 }
@@ -672,8 +714,10 @@ bool tetra_rx_mark(tetra_rx_t *m, uint32_t ssi, bool on)
 void tetra_rx_forget(tetra_rx_t *m, uint32_t ssi)
 {
 	for (unsigned i = 0; i < TETRA_HEARD_MAX; i++)
-		if (ssi && m->heard[i].ssi == ssi)
+		if (ssi && m->heard[i].ssi == ssi) {
+			unmark(m, &m->heard[i]);
 			memset(&m->heard[i], 0, sizeof m->heard[i]);
+		}
 	apply(m);
 }
 

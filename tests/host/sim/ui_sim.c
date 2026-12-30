@@ -2866,6 +2866,7 @@ bool ui_svc_tetra_view(tetra_view_t *v)
 
 bool ui_svc_tetra_group(uint8_t i, tetra_heard_t *g) { return tetra_rx_group(&sim_tetra, i, g); }
 bool ui_svc_tetra_mark(uint32_t ssi, bool on) { return tetra_rx_mark(&sim_tetra, ssi, on); }
+bool ui_svc_tetra_raise(uint32_t ssi) { return tetra_rx_raise(&sim_tetra, ssi); }
 void ui_svc_tetra_forget(uint32_t ssi) { tetra_rx_forget(&sim_tetra, ssi); }
 void ui_svc_tetra_filter(bool on) { tetra_rx_filter(&sim_tetra, on); }
 bool ui_svc_tetra_key(uint16_t mcc, uint16_t mnc, uint8_t alg, const uint8_t *key)

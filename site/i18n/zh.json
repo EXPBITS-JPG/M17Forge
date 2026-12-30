@@ -2705,7 +2705,7 @@
  "editor.tetra.private": "个呼",
  "editor.tetra.groups": "组",
  "editor.tetra.title": "{name} 的组",
- "editor.tetra.groups_help": "每行一个组号。",
+ "editor.tetra.groups_help": "每行一个组号，最重要的排在最前：列表中靠前的组的呼叫会打断靠后的组。",
  "editor.err.too_many_groups": "最多 {max} 个组。",
  "editor.field.groups": "组",
  "editor.problem.tetra_no_groups": "仅收听其组但没有组：电台会收听所有组。"

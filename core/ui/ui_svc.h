@@ -277,6 +277,7 @@ bool ui_svc_tetra_resume(void);		// at start-up, once: TETRA was open at power o
 bool ui_svc_tetra_view(tetra_view_t *v);
 bool ui_svc_tetra_group(uint8_t i, tetra_heard_t *g);
 bool ui_svc_tetra_mark(uint32_t ssi, bool on);
+bool ui_svc_tetra_raise(uint32_t ssi);		// a marked group one place up: the first ones cut in on the others
 void ui_svc_tetra_forget(uint32_t ssi);	// out of the list
 void ui_svc_tetra_filter(bool on);
 // The network's key into the codeplug, in place of the one it had, and into the receiver: alg 1-3 (TEA), key 10 bytes; alg

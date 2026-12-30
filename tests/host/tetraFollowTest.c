@@ -97,13 +97,51 @@ static void testGroups(void)
 	CHECK(f.play_um == 40, "its group plays: %u", f.play_um);
 	call(100, 11, A, TETRA_D_SETUP, GROUP_VOICE, 7);
 	on_air[A] |= 1ull << 11;
+	run(100);
+	CHECK(f.play_um == 11, "the first group of the list cuts in on the second");
 	run(1000);
-	CHECK(f.play_um == 40, "a call being heard is not cut by another");
-	on_air[A] &= ~(1ull << 40);
+	CHECK(f.play_um == 11, "not cut by the one below");
+	on_air[A] &= ~(1ull << 11);
 	run(1000);
 	CHECK(f.play_um == 0, "its place is kept a moment");
 	run(400);
-	CHECK(f.play_um == 11, "then the other");
+	CHECK(f.play_um == 40, "then the other");
+	call(100, 11, A, TETRA_D_SETUP, GROUP_VOICE, 7);
+	run(100);
+	CHECK(f.play_um == 11 || f.play_um == 40, "announced again");
+	on_air[A] |= 1ull << 11;
+	run(100);
+	CHECK(f.play_um == 11, "and cuts in again");
+	// Announced on another carrier
+	call(100, 0, A, TETRA_D_SETUP, GROUP_VOICE, 7);
+	on_air[A] = 1ull << 40;
+	run(2000);
+	CHECK(f.play_um == 40 && f.state == TETRA_CAMPED, "the second again");
+	on_air[A2] = 1ull << 20 | 1ull << 21;
+	call(100, 20, A2, TETRA_D_SETUP, GROUP_VOICE, 7);
+	run(100);
+	CHECK(f.state == TETRA_FOLLOWING && f.play_um == 20, "the first, on another carrier: there (%u)", f.play_um);
+	on_air[A] = on_air[A2] = 0;
+	run(8000);
+	CHECK(f.state == TETRA_CAMPED && f.play_um == 0, "and back");
+	call(200, 41, A2, TETRA_D_SETUP, GROUP_VOICE, 7);
+	on_air[A2] = 1ull << 41;
+	run(100);
+	call(100, 42, A2, TETRA_D_SETUP, GROUP_VOICE, 7);
+	on_air[A2] = 1ull << 41 | 1ull << 42;
+	run(100);
+	CHECK(f.state == TETRA_FOLLOWING && f.play_um == 42, "there the first of the list too: %u", f.play_um);
+	on_air[A2] = 1ull << 42;
+	run(20000);
+	CHECK(f.state == TETRA_FOLLOWING && f.play_um == 42, "the call left there ends: this one goes on");
+	on_air[A2] = 0;
+	run(8000);
+	call(200, 43, A2, TETRA_D_SETUP, GROUP_VOICE, 7);
+	run(100);
+	CHECK(f.state == TETRA_FOLLOWING, "to the second's carrier");
+	on_air[A2] = 0;
+	run(8000);
+	CHECK(f.state == TETRA_CAMPED, "back");
 	// The marker goes to a group that isn't wanted
 	call(300, 11, A, TETRA_D_SETUP, GROUP_VOICE, 7);
 	run(40);
@@ -460,7 +498,7 @@ static void testWatch(void)
 	m = f.measures;
 	level[C] = -78;
 	watched(60000);
-	CHECK(f.looks >= 5 && f.looks <= 7, "%u in a minute", f.looks);
+	CHECK(f.looks >= 11 && f.looks <= 14, "%u in a minute", f.looks);
 	CHECK(tetra_follow_nb_dbm(&f, HZ(B)) == -84 && tetra_follow_nb_dbm(&f, HZ(C)) == -78, "their levels");
 	CHECK(f.cell_hz == HZ(A) && f.measures == m, "a little better: not enough to move");
 	CHECK(tetra_follow_cell_dbm(&f, -80) == -80, "this cell's");
@@ -476,7 +514,7 @@ static void testWatch(void)
 	start();
 	level[B] = -84;
 	watched(5000);
-	CHECK(f.looks == 1, "soon after the start");
+	CHECK(f.looks == 2, "soon after the start: %u", f.looks);
 	call(100, 10, A, TETRA_D_SETUP, GROUP_VOICE, 9);
 	on_air[A] = 1ull << 10;
 	m = f.looks;
@@ -536,7 +574,7 @@ static void testNoRoam(void)
 	CHECK(!tetra_follow_reselect(&f), "no manual measurement either");
 	// Somebody looks: the levels are measured, on a poor cell too, and still it stays
 	watched(60000);
-	CHECK(f.looks >= 5 && f.looks <= 7 && tetra_follow_nb_dbm(&f, HZ(B)) == -55, "watched: %u looks", f.looks);
+	CHECK(f.looks >= 11 && f.looks <= 14 && tetra_follow_nb_dbm(&f, HZ(B)) == -55, "watched: %u looks", f.looks);
 	CHECK(f.cell_hz == HZ(A) && f.state == TETRA_CAMPED && f.moves == 0, "25 dB better: stays");
 	// No good block at all, the bursts still there: neither given up
 	bad_share = 100;

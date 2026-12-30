@@ -106,6 +106,21 @@ static void testBefore(void)
 	tetra_rx_mark(&m, 12001, true);
 	tetra_rx_mark(&m, 12001, false);
 	CHECK(tetra_rx_group(&m, 1, &g) && g.ssi == 12001, "unmarked, still there");
+	// The marked ones' order
+	tetra_rx_mark(&m, 500, true);
+	tetra_rx_mark(&m, 400, true);
+	CHECK(tetra_rx_group(&m, 2, &g) && g.ssi == 400 && g.mark == 3, "in the order they were marked");
+	CHECK(tetra_rx_raise(&m, 400) && tetra_rx_raise(&m, 400) && !tetra_rx_raise(&m, 400), "up to the first place");
+	CHECK(!tetra_rx_raise(&m, 12001) && !tetra_rx_raise(&m, 999), "only a marked one");
+	CHECK(tetra_rx_group(&m, 0, &g) && g.ssi == 400 && tetra_rx_group(&m, 1, &g) && g.ssi == 10201 && tetra_rx_group(&m, 2, &g) && g.ssi == 500 &&
+	      g.mark == 3, "the others below");
+	tetra_rx_filter(&m, true);
+	CHECK(m.follow.groups_n == 3 && m.follow.groups[0] == 400 && m.follow.groups[1] == 10201 && m.follow.groups[2] == 500, "as the follower has them");
+	tetra_rx_filter(&m, false);
+	tetra_rx_mark(&m, 400, false);
+	tetra_rx_forget(&m, 400);
+	CHECK(tetra_rx_group(&m, 0, &g) && g.ssi == 10201 && g.mark == 1 && tetra_rx_group(&m, 1, &g) && g.ssi == 500 && g.mark == 2, "no gap left");
+	tetra_rx_forget(&m, 500);
 	run(1000, 1, 0, 0);
 	for (uint8_t i = 0; i < TETRA_HEARD_MAX; i++) {
 		call(13000u + i, 12, false, 0);

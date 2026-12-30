@@ -69,9 +69,11 @@ typedef struct {
 	bool poor;
 	// A measurement in a call: where to come back to when no neighbor is better, and the speech heard meanwhile
 	bool ask, urgent;
-	bool watch, look;		// somebody watches the levels; this measurement is only for them
+	bool watch, look;		// somebody watches the levels; this measurement is only for them, of one neighbor
+	bool round;			// every neighbor once, though nobody watches: a good cell's, every few minutes
+	uint8_t look_at;		// the next one of them
 	bool stale;			// tuned from another cell's carrier: the owner drops what it still has of it
-	uint8_t better;			// looks in a row that found better_hz better than the cell
+	uint8_t better;			// times in a row better_hz was seen better than the cell
 	uint32_t better_hz;
 	uint32_t watch_ms;
 	tetra_follow_state_t back;
@@ -92,7 +94,8 @@ typedef struct {
 void tetra_follow_init(tetra_follow_t *f, tetra_dl_t *dl, void (*tune)(void *ctx, uint32_t hz), void *ctx);
 // On a carrier found by a search or kept from the last use
 void tetra_follow_start(tetra_follow_t *f, uint32_t hz, uint32_t now_ms);
-// The groups to hear, n 0: all. A call being heard that is no longer wanted ends
+// The groups to hear, n 0: all, the most wanted first: a call of one higher in the list cuts in on one of a lower one,
+// when it is on the same carrier or is announced on the one listened to. A call being heard that is no longer wanted ends
 void tetra_follow_groups(tetra_follow_t *f, const uint32_t *ssi, uint8_t n);
 // Private calls too (off at first), never encrypted ones. With groups set, only when one of the two radios has talked in
 // one of them since they were set
@@ -110,7 +113,7 @@ void tetra_follow_tick(tetra_follow_t *f, uint32_t now_ms, int16_t rssi_dbm);
 // cell, roaming off, no neighbors)
 bool tetra_follow_reselect(tetra_follow_t *f);
 // Somebody looks at the neighbors' levels: call it at least every few seconds meanwhile. Out of a call and with the cell
-// received well, they are measured about every 10 s, only to be shown: the moves and their timing stay as they are
+// received well, one is measured every 2.5 s or more, only to be shown: the moves and their timing stay as they are
 void tetra_follow_watch(tetra_follow_t *f);
 // This cell's level: the one now, or on another carrier (a call's, a neighbor measured) the last one here. 0 not known
 int16_t tetra_follow_cell_dbm(const tetra_follow_t *f, int16_t rssi_dbm);

@@ -2705,7 +2705,7 @@
  "editor.tetra.private": "Llamadas privadas",
  "editor.tetra.groups": "Grupos",
  "editor.tetra.title": "Grupos de {name}",
- "editor.tetra.groups_help": "Un número de grupo por línea.",
+ "editor.tetra.groups_help": "Un número de grupo por línea, el más importante primero: la llamada de uno de arriba corta la de uno de más abajo.",
  "editor.err.too_many_groups": "Como máximo {max} grupos.",
  "editor.field.groups": "grupos",
  "editor.problem.tetra_no_groups": "Escucha solo sus grupos y no tiene ninguno: la radio los escuchará todos."

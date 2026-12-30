@@ -947,8 +947,10 @@ static void note_marks(const tetra_rx_t *rx)
 {
 	keep.n = 0;
 	for (unsigned i = 0; i < TETRA_HEARD_MAX; i++)
-		if (rx->heard[i].ssi && rx->heard[i].mark)
-			keep.mark[keep.n++] = rx->heard[i].ssi;
+		if (rx->heard[i].ssi && rx->heard[i].mark) {	// in their order
+			keep.mark[rx->heard[i].mark - 1u] = rx->heard[i].ssi;
+			keep.n++;
+		}
 	keep.filter = rx->filter;		// off with the last mark
 	unsaved = true;
 }
@@ -957,6 +959,18 @@ bool ui_svc_tetra_mark(uint32_t ssi, bool on)
 {
 	tetra_rx_t *rx = take();
 	bool ok = rx != NULL && tetra_rx_mark(rx, ssi, on);
+
+	if (ok)
+		note_marks(rx);
+	if (rx != NULL)
+		xSemaphoreGive(lock);
+	return ok;
+}
+
+bool ui_svc_tetra_raise(uint32_t ssi)
+{
+	tetra_rx_t *rx = take();
+	bool ok = rx != NULL && tetra_rx_raise(rx, ssi);
 
 	if (ok)
 		note_marks(rx);

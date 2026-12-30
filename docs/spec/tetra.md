@@ -180,7 +180,8 @@ repeater), about 200 traffic timeslots each, on a computer:
 - **Neighbors**: those of each D-NWRK-BROADCAST (a cell names up to 7 at a time, some names more over several) are
   kept, the last broadcast's first, up to 12 (`tetra_dl_neighbors`); another cell starts the list again.
 - **Roaming**: it measures the neighbors when many blocks fail (at most every 20 s, 10 s when a third fail), and
-  every 3 minutes otherwise. During a call, its pauses between turns too (10 s after the last), only when the cell is
+  every 3 minutes otherwise, then one at a time as when they are shown, and all in a row only to move to one found
+  better. During a call, its pauses between turns too (10 s after the last), only when the cell is
   being lost: not a block good for 2 s in a row (a few good ones, 13 % for 3 s indoors, come and go within a call).
   While none is good it measures every 3 s, in a call too, with the fast reselection's margin. It moves if the best
   one beats this cell by the network's own hysteresis, or 6 dB when the network sends none.
@@ -200,9 +201,13 @@ repeater), about 200 traffic timeslots each, on a computer:
   last one (its level averaged over about 8 s: indoors it swings 15 dB second by second) starts it again. Indoors a
   weak cell was measured every 10 s, deaf a moment each time.
 - **Shown on the screen** (`tetra_follow_watch`, each time the cells are drawn with the backlight on): the neighbors are
-  measured every 10 s, or 2.5 s for each of them when that is more (4 % of the time), only for their levels
-  (`tetra.looks`). Not with a call heard in the last 10 s, nor with a block failing in a third or more. Two in a row
-  that find the same neighbor better by the margin move there, without waiting for the 3 minutes.
+  measured one at a time, a round in 10 s or 2.5 s between two when that is more (4 % of the time), only for their levels
+  (`tetra.looks`). All in a row they left the receiver deaf for 1.5 s with 11 neighbors, enough to miss how a call
+  starts. Not with a call heard in the last 10 s, nor with a block failing in a third or more. Two rounds
+  that find the same neighbor better by the margin measure them all and move there, without waiting for the 3 minutes.
+- **Priority**: with groups marked, their order is their priority. A call of a group higher in the list cuts in on the one
+  heard, on the same carrier (seen by the usage markers) or announced on the control carrier while a call on it is heard;
+  private calls come after every group. On a call's own carrier nothing of the control one is received.
 - **What a neighbor sends while it is measured is dropped**, and the first 40 ms after a retune: its SYSINFO, taken for
   this cell's, named another main carrier and the receiver went to it, 20 dB weaker (seen on the air).
 - **Cell lost**, no burst or no good block for 6 s: the neighbors in turn, the strongest at the last measurement

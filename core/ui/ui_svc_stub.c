@@ -37,6 +37,7 @@ WEAK void ui_svc_tetra_run(bool on) { (void)on; }
 WEAK bool ui_svc_tetra_view(tetra_view_t *v) { (void)v; return false; }
 WEAK bool ui_svc_tetra_group(uint8_t i, tetra_heard_t *g) { (void)i; (void)g; return false; }
 WEAK bool ui_svc_tetra_mark(uint32_t ssi, bool on) { (void)ssi; (void)on; return false; }
+WEAK bool ui_svc_tetra_raise(uint32_t ssi) { (void)ssi; return false; }
 WEAK bool ui_svc_tetra_resume(void) { return false; }
 WEAK void ui_svc_tetra_forget(uint32_t ssi) { (void)ssi; }
 WEAK void ui_svc_tetra_filter(bool on) { (void)on; }
