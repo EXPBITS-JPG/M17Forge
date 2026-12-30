@@ -28,6 +28,7 @@
 #include "tetra/tetra_netkey.h"
 #include "ui/i18n.h"
 #include "dsp/rx_agc.h"
+#include "radio/radio_air_mem.h"
 
 #define RING		4096u	// samples, a power of two: 128 ms at 32 kHz; a call and a redraw together take their time
 #define BLOCK		128u	// samples a turn
@@ -37,7 +38,7 @@
 #define PRIME_BLOCKS	2u	// and this many blocks more: a call that starts at that frame leaves 7 ms without them
 #define CUT_MS		600u	// the queue ran dry and speech goes on within this: a hole in a call
 #define TASK_STACK	256u	// words, the RTOS's; the work runs on the one below (on_stack.h)
-#define STACK		6144u
+#define STACK		5632u
 #define STACK_FILL	0x5AA5A55Au
 // The radio task's, below audio and the modem. Above input: where the keypad shares the display's bus, a key scan waiting
 // for it lends the UI the input task's priority for a whole redraw, 80 ms
@@ -52,6 +53,7 @@ typedef struct {
 	int16_t pcm[PCM_RING];
 	uint64_t stack[STACK / 8u];
 } mem_t;
+_Static_assert(sizeof(mem_t) <= RADIO_AIR_TETRA_BYTES, "TETRA does not fit the air modes' memory (radio_air_mem.h)");
 
 static mem_t *volatile mem;		// while running
 // Snapshots of the tap for the debug link (tetra_ev section): SNAP samples into the lent memory past mem_t when it has

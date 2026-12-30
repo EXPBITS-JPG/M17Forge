@@ -578,7 +578,11 @@ static void view_network(const tetra_rx_t *m, tetra_view_t *v)
 		v->nb_hz[v->nb_n] = tetra_dl_hz(d, d->nb[i].carrier, d->nb[i].band, d->nb[i].offset);
 		v->nb_la[v->nb_n] = d->nb[i].la;
 		v->nb_dbm[v->nb_n] = level8(tetra_follow_nb_dbm(f, v->nb_hz[v->nb_n]));
-		if (v->nb_hz[v->nb_n])
+		bool shown = false;			// two far cells on one carrier: heard as one
+
+		for (unsigned k = 0; k < v->nb_n; k++)
+			shown |= v->nb_hz[k] == v->nb_hz[v->nb_n];
+		if (v->nb_hz[v->nb_n] && !shown)
 			v->nb_n++;
 	}
 }

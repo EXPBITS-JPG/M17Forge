@@ -21,6 +21,7 @@
 #endif
 #if CONFIG_LORA_TX
 #include "lora/lora_tx.h"
+#include "app/watchdog.h"
 #include "FreeRTOS.h"
 #include "task.h"
 #endif
@@ -1329,13 +1330,19 @@ static void lora_play(void)
 	uint32_t t0 = hrc_cycles(), t = 0, last = 0, due = 0, phase = 0;
 	int32_t set = lora_dev_hz16(lora_dev_word(-62500));
 	bool up = false;		// PTT was seen up: a line held low by the cable is no press
-	uint32_t high = 0;
+	uint32_t high = 0, fed = 0;
 	while (transmitting && (t = (hrc_cycles() - t0) / 21u * 4u) < air) {
 		if (hrc_pin_read(PIN_PTT)) {
 			up = true;
 			high = t;
 		} else if (up && t - high >= LORA_PTT_US * 16u) {
 			break;		// PTT: the user's turn. Longer than a character of the serial line it shares
+		}
+		if (t - fed >= 500000u * 16u) {
+			fed = t;
+#if CONFIG_WATCHDOG
+			watchdog_kick(hal_millis());	// no idle task meanwhile: a packet over 3 s restarted the radio
+#endif
 		}
 		if (t < due)
 			continue;

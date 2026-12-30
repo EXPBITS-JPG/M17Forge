@@ -385,7 +385,7 @@ static void pick(tetra_follow_t *f)
 	f->play_um = f->held_um = c ? c->um : 0;
 }
 
-// The neighbors to measure or try, in the order the network gives them
+// The neighbors to measure or try, in the order the network gives them. Far cells that share a carrier are one here
 static void neighbors(tetra_follow_t *f)
 {
 	f->cand_n = 0;
@@ -393,6 +393,9 @@ static void neighbors(tetra_follow_t *f)
 	for (unsigned i = 0; i < f->dl->nb_n && i < TETRA_NB_MAX; i++) {
 		uint32_t hz = tetra_dl_hz(f->dl, f->dl->nb[i].carrier, f->dl->nb[i].band, f->dl->nb[i].offset);
 
+		for (unsigned k = 0; hz && k < f->cand_n; k++)
+			if (same_hz(f->cand[k], hz))
+				hz = 0;
 		if (hz && !same_hz(hz, f->cell_hz))
 			f->cand[f->cand_n++] = hz;
 	}

@@ -46,9 +46,10 @@ static void run(uint32_t ms)
 				dl.band = 4;
 				dl.main_hz = main_c ? tuned : HZ(A);
 				dl.sysinfo = true;
-				dl.nb_n = 2;
+				dl.nb_n = 3;
 				dl.nb[0].carrier = c == A || c == A2 ? B : A;
 				dl.nb[1].carrier = c == C ? B : C;
+				dl.nb[2].carrier = dl.nb[1].carrier;	// another cell on it, far away
 			}
 		}
 		tetra_follow_tick(&f, now, level[c] ? level[c] : -125);
@@ -449,6 +450,7 @@ static void testInCall(void)
 	CHECK(f.state == TETRA_FOLLOWING && f.play_um == 20, "following the call");
 	t = tunes;
 	CHECK(tetra_follow_reselect(&f), "neighbors to measure");
+	CHECK(f.cand_n == 2, "two cells on one carrier are measured once: %u", (unsigned)f.cand_n);
 	run(600);
 	CHECK(tunes - t >= 3 && f.asked == 1, "measured: %u tunes", (unsigned)(tunes - t));
 	CHECK(f.state == TETRA_FOLLOWING && tuned == HZ(A2) && f.cell_hz == HZ(A), "back on the call's carrier");
