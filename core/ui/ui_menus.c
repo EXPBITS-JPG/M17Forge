@@ -17,6 +17,7 @@
 #include "fmt.h"
 #include "text_edit.h"
 #include "codeplug/codeplug.h"
+#include "codeplug/codeplug_kv.h"
 #include "codeplug/codeplug_modes.h"
 #include "codeplug/codeplug_tag.h"
 #if CONFIG_P25
@@ -448,6 +449,17 @@ static const ui_scr_def_t actions_screen = {
 static const tr_id_t canned[] = { TRN(MSG_BODY_CANNED_OK, "OK"), TRN(MSG_BODY_CANNED_ON_MY_WAY, "On my way"),
 	TRN(MSG_BODY_CANNED_CALL_ME, "Call me"), TRN(MSG_BODY_CANNED_CANT_TALK, "Can't talk now") };
 #define CANNED_N	(sizeof canned / sizeof canned[0])
+// The user's own, from the codeplug (CODEPLUG_KEY_MESSAGES), go before those: compose_enter counts them, and each is
+// read when it is drawn or sent
+#define OWN_MSGS	8u
+#define OWN_MSG_MAX	APRS_MSG_TEXT_MAX	// what an APRS message takes, DMR's take more
+static uint8_t own_n;
+static void own_msg(uint16_t i, char out[OWN_MSG_MAX + 1])
+{
+	int n = codeplug_kv_get((uint16_t)(CODEPLUG_KEY_MESSAGES + i), out, OWN_MSG_MAX);
+
+	out[n < 0 ? 0 : n < (int)OWN_MSG_MAX ? n : (int)OWN_MSG_MAX] = 0;
+}
 // The inbox body and composer cannot be on screen at the same time.
 static char message_buffer[UI_MSG_TEXT_MAX + 48];
 static char aprs_to[AX25_CALL_LEN + 4];
@@ -468,7 +480,7 @@ void ui_aprs_compose(const char *call)
 	ui_push(SCR_COMPOSE, 1);
 }
 
-static uint16_t compose_count(void) { return CANNED_N + 1u + (compose_aprs() ? 3u : 0u); }
+static uint16_t compose_count(void) { return (uint16_t)(own_n + CANNED_N + 1u + (compose_aprs() ? 3u : 0u)); }
 
 static void compose_item(uint16_t i, ui_item_t *it)
 {
@@ -480,15 +492,19 @@ static void compose_item(uint16_t i, ui_item_t *it)
 		}
 		i--;
 	}
-	if (i < CANNED_N) {
+	uint16_t c = (uint16_t)(i - own_n);	// i is one of theirs while it is under own_n
+	if (i < own_n + CANNED_N) {
+		char own[OWN_MSG_MAX + 1];
 		sbuf_t b;
+		if (i < own_n)
+			own_msg(i, own);
 		sb_init(&b, it->label, sizeof it->label);
 		sb_chr(&b, '"');
-		sb_str(&b, tr(canned[i]));
+		sb_str(&b, i < own_n ? own : tr(canned[c]));
 		sb_chr(&b, '"');
-	} else if (i == CANNED_N) {
+	} else if (c == CANNED_N) {
 		str_copy(it->label, sizeof it->label, TR(MSG_ROW_WRITE, "Write..."));
-	} else if (i == CANNED_N + 1u) {
+	} else if (c == CANNED_N + 1u) {
 		str_copy(it->label, sizeof it->label, TR(MSG_LABEL_REQUEST_ACK, "Request acknowledgment"));
 		str_copy(it->value, sizeof it->value, tr((aprs_message_flags & APRS_MSG_ACK) ? TRN(VALUE_ON, "On") :
 			TRN(VALUE_OFF, "Off")));
@@ -549,6 +565,13 @@ static void compose_select(uint16_t i, bool hold)
 		}
 		i--;
 	}
+	if (i < own_n) {
+		char own[OWN_MSG_MAX + 1];
+		own_msg(i, own);
+		send_text(own, compose_aprs(), -1);
+		return;
+	}
+	i = (uint16_t)(i - own_n);
 	if (i < CANNED_N) {
 		bool aprs = compose_aprs();
 		send_text(tr(canned[i]), aprs, -1);
@@ -578,6 +601,9 @@ static void compose_enter(void)
 	str_copy(aprs_to, sizeof aprs_to, compose_aprs() ? aprs_compose_to : "");
 	aprs_compose_to[0] = 0;
 	aprs_message_flags = APRS_MSG_ACK;
+	char c;
+	for (own_n = 0; own_n < OWN_MSGS && codeplug_kv_get((uint16_t)(CODEPLUG_KEY_MESSAGES + own_n), &c, 1) > 0; own_n++) {
+	}
 }
 
 static const ui_scr_def_t compose_screen = {
@@ -2265,9 +2291,15 @@ static void ui_text_open_message(bool aprs)
 __attribute__((unused)) static void ui_text_open(char *target, uint8_t max) { text_open(target, max, SCR_TEXT); }	// no caller with every editor off
 #endif
 #if CONFIG_OOK || CONFIG_TETRA || CONFIG_FM_RADIO || CONFIG_LORA_TX
+static void text_enter(void);
 void ui_menus_name_text(char *target, uint8_t max, void (*done)(void))
 {
 	text_open(target, max, SCR_TEXT);
+	if (max > CODEPLUG_NAME_LEN && max < sizeof message_buffer) {	// more than a name takes: the composer's buffer
+		text_buf = message_buffer;
+		text_max = max;
+		text_enter();
+	}
 	text_done = done;
 }
 #endif

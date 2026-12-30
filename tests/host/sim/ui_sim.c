@@ -2039,6 +2039,14 @@ void radio_req_ptt(bool down) { ptt(down); }
 // talkgroup's name, a talkgroup we don't listen to
 static char rx_info[DMR_IDDB_TEXT_MAX + 1], rx_tg_name[CODEPLUG_NAME_LEN + 1];
 static bool rx_other;
+// The database as core/ui reads it (P25 and NXDN callers): rx_info for any ID
+bool dmr_iddb_lookup(uint32_t id, char *out, size_t len)
+{
+	if (id == 0 || rx_info[0] == 0)
+		return false;
+	snprintf(out, len, "%s", rx_info);
+	return true;
+}
 
 static void rx_start(uint32_t src, uint32_t dst, bool group, const char *alias)
 {
@@ -2682,7 +2690,7 @@ bool ui_svc_position(ui_position_t *out)
 #include "codeplug/codeplug_kv.h"
 #include "storage/storage.h"
 #define SIM_KV	128u		// 0x1E00-0x1E7F
-static struct { uint16_t key; int len; uint8_t rec[64]; } sim_kv[SIM_KV];
+static struct { uint16_t key; int len; uint8_t rec[80]; } sim_kv[SIM_KV];
 
 int codeplug_kv_get(uint16_t key, void *buf, uint16_t max)
 {
@@ -3990,6 +3998,17 @@ static bool run_token(char *t, char *err, size_t len)
 			if (*p == '_')
 				*p = ' ';
 		return true;
+	}
+	if (strcmp(t, "ownmsg") == 0 && arg != NULL) {	// one more of the user's own quick messages, "_" for a space
+		uint16_t key = CODEPLUG_KEY_MESSAGES;
+		char text[80], c;
+		snprintf(text, sizeof text, "%s", arg);
+		for (char *p = text; *p; p++)
+			if (*p == '_')
+				*p = ' ';
+		while (key < CODEPLUG_KEY_MESSAGES + 8u && codeplug_kv_get(key, &c, 1) > 0)
+			key++;
+		return codeplug_kv_set(key, text, (uint16_t)strlen(text));
 	}
 	if (strcmp(t, "other") == 0 && arg != NULL) {
 		rx_other = strcmp(arg, "on") == 0;

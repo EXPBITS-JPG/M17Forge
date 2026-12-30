@@ -2800,14 +2800,20 @@ static void air_call_line(const air_call_t *c, const font_t *f, int y)
 		gfx_text(f, 0, y, fit, ui_col.warn);
 		return;
 	}
-	// Too wide: keep the marker and destination, then cut the destination if needed
-	for (int with_id = c->src != 0; with_id >= 0; with_id--) {
+	// The caller's name, which Recent has looked up; too wide, the ID, then only the marker and destination, cut if needed
+	const ui_recent_t *r = ui_recent_get(0);
+	const char *name = r != NULL && !r->out && r->src == c->src ? r->name : "";
+	for (int with_id = c->src == 0 ? 0 : name[0] ? 2 : 1; with_id >= 0; with_id--) {
 		sb_init(&b, buf, sizeof buf);
 		if (c->enc)
 			sb_str(&b, "ENC ");
 		if (with_id) {
-			sb_str(&b, "ID ");
-			sb_u32(&b, c->src, 1);
+			if (with_id == 2) {
+				sb_str(&b, name);
+			} else {
+				sb_str(&b, "ID ");
+				sb_u32(&b, c->src, 1);
+			}
 			sb_str(&b, " " GLYPH_ARROW " ");
 		}
 		if (c->unit) {

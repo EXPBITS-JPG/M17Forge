@@ -16,6 +16,7 @@
 #include <string.h>
 #include "board.h"
 #include "radio/radio_bands.h"
+#include "codeplug/dmr_iddb.h"
 #include "ui_app.h"
 #include "ui_nav.h"
 #include "ui_pin.h"
@@ -631,13 +632,17 @@ static void recent_heard(uint8_t mode, uint32_t src, uint32_t dst, bool group, c
 		char d[sizeof r.dst_call + 1];
 		str_cut(d, sizeof d, to != NULL ? to : "");
 		memcpy(r.dst_call, d, sizeof r.dst_call);	// 8 characters at most, no terminator at 8
-	} else {
-		ui_contact_name(src, false, r.name);
 	}
 	if (recent_n > 0 && recent_same(&recent[0], &r)) {
 		recent[0].ms = r.ms;	// the same call still going (or again): only its time
 		return;
 	}
+#if CONFIG_DMR
+	// By ID: the contact's name, else the ID database's (one table: RadioID's NXDN IDs are under 65536, DMR's over)
+	char text[DMR_IDDB_TEXT_MAX + 1];
+	if (call == NULL && !ui_contact_name(src, false, r.name) && dmr_iddb_lookup(src, text, sizeof text))
+		str_cut(r.name, sizeof r.name, text);
+#endif
 	recent_add(&r);
 }
 
