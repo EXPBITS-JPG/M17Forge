@@ -936,6 +936,72 @@ static void clock_kept(double ppm)
 	CHECK(lost == 0 && worst <= 16, "the instant follows the clock");
 }
 
+// The kind of call, from the shortest D-SETUP (36 bits, as a network announces a call again every 2 s) and from a
+// D-CONNECT that brings it: read, not left at 0, which is a private one
+static struct {
+	unsigned n, service, call_id;
+	bool has;
+} kind;
+
+static void kind_res(void *ctx, const tetra_res_t *r)
+{
+	(void)ctx;
+	kind.n++;
+	kind.service = r->service;
+	kind.has = r->has_service;
+	kind.call_id = r->call_id;
+}
+
+static void call_kind(unsigned pdu, unsigned bits, uint64_t body, unsigned service, bool has)
+{
+	static tetra_dl_t dl;
+	uint8_t mr[268] = { 0 }, si[124] = { 0 };
+	unsigned p;
+
+	ntx = 0;
+	bits_put(mr, 13, 6, 3);
+	p = bits_put(mr, 16, GROUP, 24);
+	p = bits_put(mr, p, MARKER, 6);
+	p = bits_put(mr, p, 0, 3);		// neither power control nor timeslot nor allocation
+	p = bits_put(mr, p, 2, 4);
+	p = bits_put(mr, p, 2, 3);
+	p = bits_put(mr, p, pdu, 5);
+	for (unsigned i = 0; i < bits; i++)
+		mr[p++] = body >> (bits - 1u - i) & 1u;
+	if (p & 7u) {
+		mr[2] = 1;
+		mr[p++] = 1;
+		p = (p + 7u) & ~7u;
+	}
+	bits_put(mr, 7, p / 8, 6);
+	bits_put(si, 0, 2, 2);
+	for (unsigned i = 0; i < 64; i++) {
+		if (i % 8 == 0)
+			sync_burst(1, i / 4 % 18 + 1, 1);
+		else
+			normal_burst(mr, NULL, NULL, 0);
+	}
+	memset(&kind, 0, sizeof kind);
+	tetra_dl_init(&dl, kind_res, NULL);
+	for (unsigned i = 0; i < ntx / 2; i++)
+		tetra_dl_rx(&dl, (uint8_t)(tx[2 * i] * 2 + tx[2 * i + 1]));
+	CHECK(kind.n > 10 && kind.has == has && (!has || (kind.service == service && kind.call_id == 777)),
+	      "PDU %u of %u bits: %u read, service %u %02x, call %u", pdu, bits, kind.n, kind.has, kind.service, kind.call_id);
+}
+
+static void testCallKind(void)
+{
+	const uint64_t id = 777;
+
+	// call identifier 14, time-out 4, hook 1, simplex 1, service 8, grant 2, permission 1, priority 4, no options 1
+	call_kind(TETRA_D_SETUP, 36, id << 22 | 0x04u << 8 | 3u << 6, 0x04, true);
+	call_kind(TETRA_D_SETUP, 36, id << 22 | 0x14u << 8 | 3u << 6, 0x14, true);
+	call_kind(TETRA_D_SETUP, 20, id << 6, 0, false);
+	// call identifier 14, time-out 4, hook 1, simplex 1, grant 2, permission 1, ownership 1, options 1; priority 0, service
+	call_kind(TETRA_D_CONNECT, 35, id << 21 | 1u << 10 | 1u << 8 | 0x04u, 0x04, true);
+	call_kind(TETRA_D_CONNECT, 25, id << 11, 0, false);
+}
+
 int main(void)
 {
 	static tetra_fm_t fm;
@@ -989,6 +1055,7 @@ int main(void)
 	receive_again(20, 2, 0);
 	receive_again(16, -2, 0);
 	receive_again(14, 2, 12);
+	testCallKind();
 	printf("tetraTest: %d checks, %d failed\n", checks, failures);
 	return failures ? 1 : 0;
 }

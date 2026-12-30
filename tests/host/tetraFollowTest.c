@@ -59,7 +59,7 @@ static void run(uint32_t ms)
 static void call(uint32_t ssi, uint8_t um, uint16_t carrier, uint8_t pdu, uint8_t service, uint32_t party)
 {
 	tetra_res_t r = { .ssi = ssi, .usage_marker = um, .addr_type = 6, .alloc = carrier != 0, .carrier = carrier,
-			  .timeslots = 4, .pdu = pdu, .service = service, .party = party };
+			  .timeslots = 4, .pdu = pdu, .service = service, .has_service = pdu == TETRA_D_SETUP, .party = party };
 
 	tetra_follow_res(&f, &r);
 }
@@ -159,7 +159,7 @@ static void testGroups(void)
 static void callId(uint32_t ssi, uint8_t um, uint8_t pdu, uint8_t service, uint32_t party, uint16_t id)
 {
 	tetra_res_t r = { .ssi = ssi, .usage_marker = um, .addr_type = um ? 6 : 1, .alloc = um != 0, .carrier = um ? A : 0,
-			  .timeslots = 4, .pdu = pdu, .service = service, .party = party, .call_id = id,
+			  .timeslots = 4, .pdu = pdu, .service = service, .has_service = pdu == TETRA_D_SETUP, .party = party, .call_id = id,
 			  .person = pdu == TETRA_D_CONNECT || (pdu == TETRA_D_TX_GRANTED && !party) };
 
 	tetra_follow_res(&f, &r);
@@ -695,7 +695,7 @@ static void testLost(void)
 
 static void setup(uint32_t ssi, uint8_t service, uint32_t party)	// an announcement, no channel yet
 {
-	tetra_res_t r = { .ssi = ssi, .addr_type = 1, .pdu = TETRA_D_SETUP, .service = service, .party = party };
+	tetra_res_t r = { .ssi = ssi, .addr_type = 1, .pdu = TETRA_D_SETUP, .service = service, .has_service = true, .party = party };
 
 	tetra_follow_res(&f, &r);
 }
@@ -724,6 +724,17 @@ static void testPrivate(void)
 	CHECK(!hears(5001, 21, 0, 0, 0), "announced as private, then a channel: not taken for a group");
 	setup(100, GROUP_VOICE | 0x10, 5002);
 	CHECK(!hears(100, 21, 0, 0, 0), "announced as encrypted");
+	{	// A D-SETUP cut before its service says nothing of the kind of call: a group's, heard with the private ones off
+		tetra_res_t r = { .ssi = 700, .usage_marker = 23, .addr_type = 6, .pdu = TETRA_D_SETUP };
+
+		on_air[A] = 1ull << 23;
+		tetra_follow_res(&f, &r);
+		run(200);
+		const tetra_call_t *c = tetra_follow_playing(&f);
+		CHECK(c && c->ssi == 700 && !c->individual, "a group call isn't taken for a private one");
+		on_air[A] = 0;
+		run(4000);
+	}
 	tetra_follow_private(&f, true);
 	CHECK(hears(5001, 20, TETRA_D_SETUP, 0, 5002), "every group: every private call");
 	CHECK(!hears(5001, 20, TETRA_D_SETUP, 0x10, 5002), "never an encrypted one");

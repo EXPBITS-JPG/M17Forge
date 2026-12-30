@@ -267,7 +267,7 @@ void tetra_follow_res(void *follow, const tetra_res_t *r)
 				f->call[i].party = r->party;
 				tetra_follow_learn(f, &f->call[i]);
 			}
-		if (r->pdu == TETRA_D_SETUP && r->ssi) {
+		if (r->pdu == TETRA_D_SETUP && r->has_service && r->ssi) {
 			unsigned i = 0;
 
 			while (i < TETRA_SETUPS_MAX && f->setup[i].ssi != r->ssi)
@@ -317,7 +317,7 @@ void tetra_follow_res(void *follow, const tetra_res_t *r)
 		c->call_id = r->call_id;
 	if (r->enc && !r->dec)
 		c->enc = true;		// not decrypted: its traffic can't be heard
-	if (r->pdu == TETRA_D_SETUP || r->has_service) {
+	if (r->has_service) {		// never guessed: a service of 0 would be a private call
 		service(c, r->service);
 		said = c->told = true;
 	} else if (!c->told) {

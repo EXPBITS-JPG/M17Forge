@@ -239,7 +239,7 @@ static void sdu(tetra_dl_t *m, tetra_res_t *r, const uint8_t *b, unsigned q, uns
 	r->pdu = (uint8_t)tetra_val(b, q + 3, 5);
 	q += 8;
 	if (r->pdu == TETRA_D_SETUP) {
-		if (q + 40 > end)
+		if (q + 36 > end)		// all of it with nothing optional: as a call is announced again to latecomers
 			return;
 		r->call_id = (uint16_t)tetra_val(b, q, 14);
 		r->service = (uint8_t)tetra_val(b, q + 20, 8);

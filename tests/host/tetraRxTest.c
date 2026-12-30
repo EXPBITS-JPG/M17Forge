@@ -37,7 +37,7 @@ static void run(uint32_t ms, unsigned good, unsigned bad, uint32_t um)
 static void call(uint32_t ssi, uint8_t um, bool enc, uint32_t party)
 {
 	// D-SETUP, point to multipoint speech, clear or end-to-end encrypted (as tetraFollowTest)
-	tetra_res_t r = { .ssi = ssi, .usage_marker = um, .addr_type = 6, .pdu = TETRA_D_SETUP, .service = enc ? 0x14 : 0x04,
+	tetra_res_t r = { .ssi = ssi, .usage_marker = um, .addr_type = 6, .pdu = TETRA_D_SETUP, .has_service = true, .service = enc ? 0x14 : 0x04,
 			  .party = party, .timeslots = 4 };
 
 	m.dl.on_res(m.dl.res_ctx, &r);
@@ -77,7 +77,7 @@ static void testCall(void)
 // With no filter a group is never "not marked": quiet for a moment, or data
 static void testAll(void)
 {
-	tetra_res_t r = { .ssi = 12002, .usage_marker = 13, .addr_type = 6, .pdu = TETRA_D_SETUP, .service = 0x24, .timeslots = 4 };
+	tetra_res_t r = { .ssi = 12002, .usage_marker = 13, .addr_type = 6, .pdu = TETRA_D_SETUP, .has_service = true, .service = 0x24, .timeslots = 4 };
 
 	start();
 	run(1000, 1, 0, 0);
@@ -238,7 +238,7 @@ static void testRoam(void)
 
 static void testHideEnc(void)
 {
-	tetra_res_t r = { .ssi = 7001, .usage_marker = 21, .addr_type = 6, .pdu = TETRA_D_SETUP, .service = 0x14, .party = 7002 };
+	tetra_res_t r = { .ssi = 7001, .usage_marker = 21, .addr_type = 6, .pdu = TETRA_D_SETUP, .has_service = true, .service = 0x14, .party = 7002 };
 
 	start();
 	run(1000, 1, 0, 0);
@@ -260,7 +260,7 @@ static void testHideEnc(void)
 
 static void testPrivate(void)
 {
-	tetra_res_t r = { .ssi = 5001, .usage_marker = 20, .addr_type = 6, .pdu = TETRA_D_SETUP, .party = 5002 };
+	tetra_res_t r = { .ssi = 5001, .usage_marker = 20, .addr_type = 6, .pdu = TETRA_D_SETUP, .has_service = true, .party = 5002 };
 
 	start();
 	run(1000, 1, 0, 0);
