@@ -28,6 +28,7 @@
 #include "hal_baseband.h"
 #include "hal_rx2.h"
 #include "hal_hwopt.h"
+#include "hal_traits.h"
 
 typedef struct {
 	uint32_t lo_hz;
@@ -178,6 +179,12 @@ typedef struct {
 } board_t;
 
 extern const board_t board;
+// board.rx2 for the core: NULL at compile time on a radio without one (hal_traits.h RX2)
+#if RFOUNDRY_RX2
+#define board_rx2	(board.rx2)
+#else
+#define board_rx2	((const hal_rx2_t *)0)
+#endif
 
 // The entries of board.bands in force now: the receive-only extension counts only while it is on
 static inline uint8_t board_band_count(void)

@@ -1168,6 +1168,9 @@ the last request's command, so a slow one (a flash write) never trips the watch.
 count: the hold and the watch follow the cable only. On = 0, or a hold without a watch, stops it. A build
 without `CONFIG_WATCHDOG` and `CONFIG_CRASH_LOG` answers unavailable to a watch.
 
+Only radios whose host port is a UART have it (`BOARD_LINK_HOLD`, set by the platform): a USB port has no line noise.
+The others answer unknown command (1), show no `hostlink.noise_bytes`, and the host tool goes on without the hold.
+
 ## 4. Safety
 
 - PTT: a firmware time-out on every injected PTT (10 s maximum); the host tool refuses longer holds; the radio

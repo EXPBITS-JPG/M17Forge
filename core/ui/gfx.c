@@ -960,11 +960,17 @@ static uint32_t hash_row(int y)
 	return h;
 }
 
+#if GFX_SEND_BANDS
 static void (*rest_hook)(void);
+#endif
 
 void gfx_set_rest(void (*rest)(void))
 {
+#if GFX_SEND_BANDS
 	rest_hook = rest;
+#else
+	(void)rest;
+#endif
 }
 
 static void send_rows(int y0, int y1)
@@ -981,6 +987,7 @@ static void send_rows(int y0, int y1)
 // In bands that end on a multiple of GFX_SEND_ROWS, so a panel written in 8-row pages never gets a page twice
 static void send(int y0, int y1)
 {
+#if GFX_SEND_BANDS
 	while (y0 < y1) {
 		int y = (y0 / GFX_SEND_ROWS + 1) * GFX_SEND_ROWS;
 
@@ -991,6 +998,9 @@ static void send(int y0, int y1)
 		if (rest_hook != NULL)
 			rest_hook();
 	}
+#else
+	send_rows(y0, y1);
+#endif
 }
 
 void gfx_flush(void)

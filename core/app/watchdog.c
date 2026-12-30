@@ -12,7 +12,9 @@
 #endif
 
 static watchdog_state_t st;
+#if RFOUNDRY_LINK_HOLD
 static uint32_t (*link_cause)(uint32_t now_ms);
+#endif
 
 void watchdog_idle(uint32_t now_ms)
 {
@@ -60,6 +62,7 @@ bool watchdog_stalled(uint32_t now_ms)
 	return st.passed && !st.starving && now_ms - st.last_pass_ms >= WATCHDOG_STALL_MS;
 }
 
+#if RFOUNDRY_LINK_HOLD
 void watchdog_link_watch(uint32_t now_ms, uint32_t limit_ms, uint32_t (*cause)(uint32_t now_ms))
 {
 	link_cause = cause;
@@ -78,6 +81,7 @@ bool watchdog_link_lost(uint32_t now_ms)
 {
 	return (st.link_limit_ms != 0) && !st.starving && !st.link_busy && ((now_ms - st.link_last_ms) >= st.link_limit_ms);
 }
+#endif
 
 #if CONFIG_CRASH_LOG
 void watchdog_tick(void)
@@ -90,9 +94,11 @@ void watchdog_tick(void)
 	if (watchdog_stalled(now) && hal_watchdog_timeout_ms() != 0) {	// as the hang check: not with the watchdog stopped
 		hal_crash_hang(CRASH_KIND_STALL, now - st.last_pass_ms);
 	}
+#if RFOUNDRY_LINK_HOLD
 	if (watchdog_link_lost(now)) {
 		hal_crash_hang(CRASH_KIND_LINK, (link_cause != NULL) ? link_cause(now) : 0u);
 	}
+#endif
 }
 #endif
 

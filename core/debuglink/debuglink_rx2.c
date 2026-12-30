@@ -24,7 +24,7 @@ static bool on_air(void)
 
 static uint8_t flags(void)
 {
-	const hal_rx2_t *r = board.rx2;
+	const hal_rx2_t *r = board_rx2;
 	if (r == NULL) {
 		return 0;
 	}
@@ -49,7 +49,7 @@ size_t debuglink_cmd_rx2(const uint8_t *req, uint16_t len, uint8_t *out, size_t 
 		return 2;
 	}
 	if (req[0] == DL_RX2_OP_FORWARD) {
-		const hal_rx2_t *r = board.rx2;
+		const hal_rx2_t *r = board_rx2;
 		if (len < 2) {
 			out[0] = DL_ST_BAD_ARG;
 			return 1;
@@ -68,7 +68,7 @@ size_t debuglink_cmd_rx2(const uint8_t *req, uint16_t len, uint8_t *out, size_t 
 		return 1;
 	}
 	uint32_t token = (uint32_t)req[1] | (uint32_t)req[2] << 8 | (uint32_t)req[3] << 16 | (uint32_t)req[4] << 24;
-	const hal_rx2_t *r = board.rx2;
+	const hal_rx2_t *r = board_rx2;
 	void (*op)(void) = r == NULL ? NULL : req[0] == DL_RX2_OP_BRIDGE ? r->bridge : r->restart;
 	if (op == NULL) {
 		out[0] = DL_ST_UNAVAILABLE;
@@ -99,5 +99,5 @@ void debuglink_rx2_service(void)
 	if (on_air()) {
 		return;		// a PTT came in meanwhile
 	}
-	board.rx2->bridge();	// does not return
+	board_rx2->bridge();	// does not return
 }

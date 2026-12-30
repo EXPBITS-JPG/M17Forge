@@ -126,7 +126,7 @@ void sfrRunnerStart(sfrRunner_t *r, const hal_dmr_modem_t *modem, const sfrConfi
 		r->up_ops = *up;
 	}
 	r->state = SFR_RUN_IDLE;
-	r->stats.tx_split = (modem->tx_split != NULL) && modem->tx_split(true);
+	r->stats.tx_split = RFOUNDRY_TX_SPLIT && (modem->tx_split != NULL) && modem->tx_split(true);
 }
 
 void sfrRunnerStop(sfrRunner_t *r)
@@ -134,7 +134,7 @@ void sfrRunnerStop(sfrRunner_t *r)
 	if ((r->state == SFR_RUN_KEYED) || (r->state == SFR_RUN_ENDING)) {
 		r->modem->tx_abort();
 	}
-	if (r->stats.tx_split) {
+	if (RFOUNDRY_TX_SPLIT && r->stats.tx_split) {
 		r->modem->tx_split(false);
 		r->stats.tx_split = false;
 	}
@@ -454,6 +454,9 @@ static void rx_voice_fec(sfrRunner_t *r, const sfrBurst_t *s)
 // failed) puts the repeat back on this modem, whose chip then reports its own bursts as heard: the echo check is needed again
 static bool split_now(sfrRunner_t *r)
 {
+	if (!RFOUNDRY_TX_SPLIT) {
+		return false;
+	}
 	if (!r->stats.tx_split || (r->modem->tx_split_stats == NULL)) {
 		return r->stats.tx_split;
 	}

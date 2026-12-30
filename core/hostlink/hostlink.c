@@ -74,6 +74,9 @@
 #ifndef HAL_HOST_PORT_UART
 #define HAL_HOST_PORT_UART	0
 #endif
+#if HAL_HOST_PORT_UART && !RFOUNDRY_LINK_HOLD
+#error "a UART host port counts its line noise in the link hold's code: BOARD_LINK_HOLD := y"
+#endif
 
 #ifndef RFOUNDRY_GIT
 #define RFOUNDRY_GIT "unknown"
@@ -91,6 +94,7 @@ static bool ppp_on;				// the port carries PPP: its bytes go to core/net/ppp.c, 
 #endif
 static hostlink_cps_fn cps_handler;
 static bool (*cps_mid_request)(void);
+#if RFOUNDRY_LINK_HOLD
 static bool (*cps_request_start_fn)(uint8_t b);
 static uint32_t (*cps_answered_fn)(void);
 static uint32_t cps_answered_at_entry;
@@ -105,6 +109,7 @@ static struct {
 	bool fend_held;
 	bool rx_seen;
 } sniff;
+#endif
 static const hostlink_side_t *side;
 static const hostlink_tnc_t *tnc;
 static uint32_t last_byte_ms;
@@ -179,6 +184,18 @@ void hostlink_request_ppp(bool on)
 }
 #endif
 
+// A debug client holds the port
+static bool side_held(uint32_t now)
+{
+#if RFOUNDRY_LINK_HOLD
+	return hostlink_side_hold_active(&side_hold, now);
+#else
+	(void)now;
+	return false;
+#endif
+}
+
+#if RFOUNDRY_LINK_HOLD
 uint32_t hostlink_noise_bytes(void)
 {
 	return noise_bytes;
@@ -204,14 +221,20 @@ void hostlink_side_frame(uint32_t now_ms)
 		mode = HOSTLINK_IDLE;	// noise opened it: no request was ever answered
 	}
 }
+#endif
 
 void hostlink_set_cps_handler(hostlink_cps_fn fn, bool (*mid_request)(void), bool (*request_start)(uint8_t b),
 			      uint32_t (*answered)(void))
 {
 	cps_handler = fn;
 	cps_mid_request = mid_request;
+#if RFOUNDRY_LINK_HOLD
 	cps_request_start_fn = request_start;
 	cps_answered_fn = answered;
+#else
+	(void)request_start;
+	(void)answered;
+#endif
 }
 
 void hostlink_set_side_protocol(const hostlink_side_t *p)
@@ -451,7 +474,7 @@ static size_t tnc_probe(const uint8_t *buf, size_t len, uint32_t now, bool new_r
 // The other protocols: returns the bytes taken (all of them, except in hotspot mode before a side frame)
 static size_t dispatch_main(const uint8_t *buf, size_t len, uint32_t now, bool new_request)
 {
-	bool held = hostlink_side_hold_active(&side_hold, now);
+	bool held = side_held(now);
 
 #if CONFIG_HOTSPOT
 	if ((mode != HOSTLINK_HOTSPOT) && hotspot_allowed && !held) {
@@ -477,6 +500,7 @@ static size_t dispatch_main(const uint8_t *buf, size_t len, uint32_t now, bool n
 		return len;
 	}
 	if (cps_handler != NULL) {
+#if RFOUNDRY_LINK_HOLD
 		// A session holds the side protocol off, so only a request can open one: a letter byte at a request
 		// boundary, not one in the middle of a burst of noise or of a debug link frame whose start was lost
 		if ((mode == HOSTLINK_IDLE) && (held || ((cps_request_start_fn != NULL) &&
@@ -487,6 +511,7 @@ static size_t dispatch_main(const uint8_t *buf, size_t len, uint32_t now, bool n
 		if ((mode == HOSTLINK_IDLE) && (cps_answered_fn != NULL)) {
 			cps_answered_at_entry = cps_answered_fn();
 		}
+#endif
 		mode = HOSTLINK_CPS;
 		cps_handler(buf, len, now);
 	}
@@ -580,7 +605,7 @@ static size_t port_ppp(const uint8_t *buf, size_t len, uint32_t now)
 		bool boundary = side_ended || ((now - last_byte_ms) >= CPS_GAP_MS);
 
 		if ((buf[0] != PPP_FLAG) || (mode != HOSTLINK_IDLE) || !boundary || hostlink_network_mode() ||
-		    hostlink_side_hold_active(&side_hold, now) ||
+		    side_held(now) ||
 		    ((side != NULL) && side->in_frame(now))) {
 			return 0;
 		}
@@ -713,8 +738,10 @@ static void hostlink_task(void *arg)
 			if (n == 0) {
 				break;
 			}
+#if RFOUNDRY_LINK_HOLD
 			sniff.last_rx_ms = now;
 			sniff.rx_seen = true;
+#endif
 #if CONFIG_NET_PPP
 			size_t p = port_ppp(buf, n, now);
 

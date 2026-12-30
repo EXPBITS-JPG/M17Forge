@@ -400,6 +400,19 @@
 #endif
 // APRS receive from the shared PCM stream, on a board whose audio tap gives FM receive audio (board.mk BOARD_APRS_TAP;
 // the Makefile defines it for every firmware build). Host builds have both receive paths
+// Traits only some radios have (hal_traits.h has the others): the other images carry no code for them, the host tests
+// build it all. LINK_HOLD: a debug client can hold a UART host port against line noise, with the link watch
+// (docs/spec/debuglink.md 3.32). TX_SPLIT: a second transmitter (hal_dmr_modem_t.tx_split). SPK_BOOST: a gain on
+// decoded voice at the speaker (hal_radio_t.spk_voice_db)
+#ifndef RFOUNDRY_LINK_HOLD
+#define RFOUNDRY_LINK_HOLD		1
+#endif
+#ifndef RFOUNDRY_TX_SPLIT
+#define RFOUNDRY_TX_SPLIT		1
+#endif
+#ifndef RFOUNDRY_SPK_BOOST
+#define RFOUNDRY_SPK_BOOST		1
+#endif
 #ifndef RFOUNDRY_APRS_TAP
 #define RFOUNDRY_APRS_TAP		1
 #endif

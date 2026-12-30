@@ -82,7 +82,7 @@ MCU_DEFS += -DCONFIG_LANG_ONLY=$(if $(LANG_ONLY),1,0)
 # Hardware options (hal/hal_hwopt.h): a board that has some says BOARD_HWOPTS := y in its board.mk. The others build
 # none of the code that lists, asks for and stores them
 # Hardware traits (hal/hal_traits.h): BOARD_<TRAIT> := y in a board.mk. The other boards' images carry no code for it
-BOARD_TRAITS := PACKET_MODEM NO_PCM SLOPE_TAP HP_TAP VOLUME_B TEMP
+BOARD_TRAITS := PACKET_MODEM NO_PCM SLOPE_TAP HP_TAP VOLUME_B TEMP RX2 TX_SPLIT SPK_BOOST LINK_HOLD
 MCU_DEFS += $(foreach t,$(BOARD_TRAITS),-DRFOUNDRY_$(t)=$(if $(filter y,$(BOARD_$(t))),1,0))
 MCU_DEFS += -DRFOUNDRY_HWOPTS=$(if $(filter y,$(BOARD_HWOPTS)),1,0)
 # APRS receive from the shared PCM stream: a board whose audio tap gives FM receive audio (hal_audio_tap.h

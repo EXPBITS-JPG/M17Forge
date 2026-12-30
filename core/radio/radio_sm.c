@@ -1048,11 +1048,11 @@ static void outputs(radio_sm_t *sm)
 	}
 #if CONFIG_DUAL_WATCH
 	// The second receiver has the speaker while the selected channel is quiet: that one's calls always win
-	if (board.rx2 != NULL) {
+	if (board_rx2 != NULL) {
 		int8_t on = (int8_t)(sm->rx2_on && !tx && !(green && !muted));	// a muted APRS carrier doesn't hold it
 		if (sm->rx2_audio_out != on) {
 			sm->rx2_audio_out = on;
-			board.rx2->audio(on != 0);
+			board_rx2->audio(on != 0);
 		}
 	}
 #endif
@@ -5158,9 +5158,9 @@ static void rx2_publish(radio_sm_t *sm)
 
 static void rx2_release(radio_sm_t *sm)
 {
-	if (sm->rx2_on) {
+	if (RFOUNDRY_RX2 && sm->rx2_on) {
 		sm->rx2_on = false;
-		board.rx2->stop();
+		board_rx2->stop();
 		outputs(sm);
 		rx2_publish(sm);
 	}
@@ -5171,7 +5171,7 @@ static bool rx2_engage(radio_sm_t *sm, uint32_t now_ms)
 {
 	rx2_tune_t t;
 	sm->rx2_try_ms = sm->rx2_refresh_ms = now_ms;
-	if (board.rx2 == NULL || !rx2_settings(sm, (uint8_t)!sm->dual_sel, &t) || !board.rx2->tune(&t)) {
+	if (board_rx2 == NULL || !rx2_settings(sm, (uint8_t)!sm->dual_sel, &t) || !board_rx2->tune(&t)) {
 		rx2_release(sm);
 		return false;
 	}
@@ -5192,7 +5192,7 @@ static bool rx2_engage(radio_sm_t *sm, uint32_t now_ms)
 static bool rx2_service(radio_sm_t *sm, uint32_t now_ms)
 {
 	rx2_status_t st;
-	board.rx2->status(&st);
+	board_rx2->status(&st);
 	if (!sm->rx2_on) {
 		if (st.up && now_ms - sm->rx2_try_ms >= RADIO_RX2_RETRY_MS) {
 			return rx2_engage(sm, now_ms);
@@ -5211,7 +5211,7 @@ static bool rx2_service(radio_sm_t *sm, uint32_t now_ms)
 		rx2_tune_t t;
 		sm->rx2_refresh_ms = now_ms;
 		if (rx2_settings(sm, (uint8_t)!sm->dual_sel, &t)) {
-			board.rx2->tune(&t);	// a codeplug edit or a squelch change; the same settings again send nothing
+			board_rx2->tune(&t);	// a codeplug edit or a squelch change; the same settings again send nothing
 		}
 	}
 	if (!dual_here(sm, sm->dual_sel) && dual_tune(sm, sm->dual_sel, now_ms)) {
@@ -5614,7 +5614,7 @@ static void dual_start(radio_sm_t *sm, const radio_dual_ref_t ref[2], uint8_t se
 	}
 	if (running && here) {
 #if CONFIG_DUAL_WATCH
-		if (board.rx2 != NULL) {
+		if (board_rx2 != NULL) {
 			rx2_engage(sm, now_ms);	// the selection may have changed: the receivers swap channels
 			scan_publish(sm);
 		}
@@ -5628,7 +5628,7 @@ static void dual_start(radio_sm_t *sm, const radio_dual_ref_t ref[2], uint8_t se
 		activity(sm, now_ms);
 	}
 #if CONFIG_DUAL_WATCH
-	if (board.rx2 != NULL && rx2_engage(sm, now_ms)) {
+	if (board_rx2 != NULL && rx2_engage(sm, now_ms)) {
 		scan_publish(sm);
 		return;
 	}
@@ -5783,7 +5783,7 @@ static void scan_service(radio_sm_t *sm, const radio_status_t *st, uint32_t now_
 {
 	scan_t *sc = &sm->scan;
 #if CONFIG_DUAL_WATCH
-	if (sc->kind == SCAN_DUAL && board.rx2 != NULL && rx2_service(sm, now_ms)) {
+	if (sc->kind == SCAN_DUAL && board_rx2 != NULL && rx2_service(sm, now_ms)) {
 		scan_publish(sm);
 		return;
 	}
@@ -6395,9 +6395,9 @@ static bool at_rest_but_scan(const radio_sm_t *sm)
 	if (dual_peeking(sm)) {
 		return false;
 	}
-	if (sm->rx2_on) {
+	if (RFOUNDRY_RX2 && sm->rx2_on) {
 		rx2_status_t st;
-		board.rx2->status(&st);
+		board_rx2->status(&st);
 		if (st.active) {
 			return false;
 		}
@@ -6496,7 +6496,7 @@ static void aprs_rf_end(radio_sm_t *sm, aprs_rf_result_t r, uint32_t now_ms)
 		scan_tuned(&sm->scan, now_ms);
 		scan_publish(sm);
 #if CONFIG_DUAL_WATCH
-		if (board.rx2 != NULL) {
+		if (board_rx2 != NULL) {
 			rx2_engage(sm, now_ms);
 		}
 #endif
@@ -6709,7 +6709,7 @@ static void ook_end(radio_sm_t *sm, uint32_t now_ms)
 		scan_tuned(&sm->scan, now_ms);
 		scan_publish(sm);
 #if CONFIG_DUAL_WATCH
-		if (board.rx2 != NULL) {
+		if (board_rx2 != NULL) {
 			rx2_engage(sm, now_ms);
 		}
 #endif
@@ -6876,7 +6876,7 @@ static uint8_t lora_key(radio_sm_t *sm, uint32_t hz, uint8_t power, bool timed, 
 		scan_tuned(&sm->scan, now_ms);
 		scan_publish(sm);
 #if CONFIG_DUAL_WATCH
-		if (dual_running(sm) && board.rx2 != NULL) {
+		if (dual_running(sm) && board_rx2 != NULL) {
 			rx2_engage(sm, now_ms);
 		}
 #endif

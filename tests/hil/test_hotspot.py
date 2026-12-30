@@ -24,6 +24,8 @@ def test_line_noise_no_mode_change(radio):
         skip("not_built", "built without the hotspot")
     import mmdvm_probe
     before = radio.wait_for(lambda x: x.get("hostlink") == "idle", 25, sections=("hotspot",), what="an idle port")
+    if "hostlink.noise_bytes" not in before:
+        skip("not_built", "a USB host port: no line noise to drop (BOARD_LINK_HOLD)")
     with radio.released() as port:
         link = mmdvm_probe.Link(port, dtr=False)
         try:

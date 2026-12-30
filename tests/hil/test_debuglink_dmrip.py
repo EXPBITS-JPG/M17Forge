@@ -169,7 +169,10 @@ def test_dmrip_air_does_not_feed_link_watch(radio, pytestconfig):
     up_before = as_int(radio.view(["link"])["uptime_ms"])
     t_before = time.monotonic()
     L = radio.link
-    L.request(LINK_HOLD, bytes([1]) + struct.pack("<H", 8))
+    try:
+        L.request(LINK_HOLD, bytes([1]) + struct.pack("<H", 8))
+    except DebugLinkError as e:
+        skip("not_built", f"no link watch: {e}")
     L._held = False                     # close without letting go: the cable client is gone
     L.close()
     answered = 0

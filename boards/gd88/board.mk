@@ -15,6 +15,11 @@ BOARD_DIRS := boards/gd88 boards/gd88/common drivers/rf/rfbus drivers/rf/superhe
 	drivers/bcast/rda5807m drivers/bus/i2c_gpio
 # The link to SoC B (core/rx2): the main side runs here
 BOARD_CORE_DIRS := core/rx2
+# SoC B is the second receiver (hal/hal_traits.h) and can be the SFR's transmitter; decoded voice needs a gain to
+# match FM (core/config.h)
+BOARD_RX2 := y
+BOARD_TX_SPLIT := y
+BOARD_SPK_BOOST := y
 # The core's storage on the NAND, with CONFIG_NAND_STORAGE
 BOARD_NAND_DIRS := drivers/flash/nand_sectors drivers/flash/nand_blocks
 # The 320x240 panel at full resolution in 16 colors (display_gd88.c): the frame buffer is 37.5 KB with 240 rows

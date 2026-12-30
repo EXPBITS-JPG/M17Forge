@@ -168,7 +168,7 @@ void debuglink_view_radio(const radio_view_t *v, dl_text_t *t)
 	// receivers: what the radio has; both: the second receiver has the channel not selected now (dual.at is then the
 	// main receiver's, always the selected one)
 	dl_text(t, "dual.built=%u\ndual.sel=%c\ndual.at=%c\ndual.receivers=%u\ndual.both=%u\n", CONFIG_DUAL_WATCH,
-		on ? 'a' + sel : '-', on ? 'a' + at : '-', board.rx2 != NULL ? 2u : 1u, on && v->rx2);
+		on ? 'a' + sel : '-', on ? 'a' + at : '-', board_rx2 != NULL ? 2u : 1u, on && v->rx2);
 	// busy: the channels a look in the wait after a call found a signal on (bit 0 A, bit 1 B)
 	dl_text(t, "dual.busy=%u\ndual.stops=%u\n", v->dual_busy, v->dual_stops);
 	dl_text(t, "tot_warning=%u\ntone_burst=%u\nroger=%u\nvox_keyed=%u\nrx_sleeping=%u\n", v->tot_warning,

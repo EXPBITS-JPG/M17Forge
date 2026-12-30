@@ -14,6 +14,8 @@ BOARD_DIRS := boards/gd88b boards/gd88/common drivers/rf/rfbus drivers/rf/superh
 BOARD_INC  := boards/gd88/common
 CORE_BASE_DIRS :=
 BOARD_CORE_DIRS := core/rx2
+# Decoded voice at the speaker gets A's gain (core/config.h)
+BOARD_SPK_BOOST := y
 # The debug link's text helpers: B's diagnostic lines and the crash log's summary use them
 BOARD_CORE_FILES := core/debuglink/dl_fmt.c
 # The voice path levels what it plays (core/dmr/ambe): B gets no level choice from A yet, so it leaves the sound alone
