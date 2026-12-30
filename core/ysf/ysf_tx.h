@@ -91,7 +91,9 @@ typedef struct {
 	void *ctx;
 } ysf_tx_config;
 
-// Build the V/D station record. Latitude and longitude use signed 1e-7 degrees.
+// Build the V/D station record with the equipment alone, no position.
+void ysf_station_status(uint8_t out[20], uint8_t serial);
+// The same with a position. Latitude and longitude use signed 1e-7 degrees.
 void ysf_station_record(uint8_t out[20], uint8_t serial, bool position, int32_t lat, int32_t lon);
 
 // Total frames: header + cycles of the mode's CSD/data sequence + terminator.

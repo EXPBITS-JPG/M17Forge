@@ -661,7 +661,7 @@ bool ysf_engine_tx_prepare(ysf_engine_t *e)
 
 bool ysf_engine_tx_prepare_station(ysf_engine_t *e, const uint8_t station[20])
 {
-	return half_rate(e->cfg.dt) && tx_prepare(e, NULL, station);
+	return tx_prepare(e, NULL, half_rate(e->cfg.dt) ? station : NULL);
 }
 
 bool ysf_engine_tx_prepare_data(ysf_engine_t *e, const uint8_t data[20])

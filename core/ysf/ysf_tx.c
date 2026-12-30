@@ -17,14 +17,30 @@ static unsigned minute100(uint32_t fraction)
 	return fraction * 3u / 5000u;
 }
 
-void ysf_station_record(uint8_t out[20], uint8_t serial, bool position, int32_t lat, int32_t lon)
+// ETX and the checksum at out[end]
+static void station_end(uint8_t out[20], unsigned end)
+{
+	out[end] = 0x03;
+	uint8_t sum = 0;
+	for (unsigned i = 0; i <= end; ++i)
+		sum += out[i];
+	out[end + 1] = sum;
+}
+
+void ysf_station_status(uint8_t out[20], uint8_t serial)
 {
 	memset(out, 0, 20);
 	out[0] = serial;
 	out[1] = 0x22;
+	out[2] = 0x61;  // equipment/status only
 	out[3] = 0x5f;
 	out[4] = 0x2b;  // interop equipment code used by software stations
-	unsigned end = 5;
+	station_end(out, 5);
+}
+
+void ysf_station_record(uint8_t out[20], uint8_t serial, bool position, int32_t lat, int32_t lon)
+{
+	ysf_station_status(out, serial);
 	if (position && lat > -900000000 && lat < 900000000 &&
 	    lon > -1800000000 && lon < 1800000000) {
 		uint32_t a = (uint32_t)(lat < 0 ? -lat : lat);
@@ -50,15 +66,8 @@ void ysf_station_record(uint8_t out[20], uint8_t serial, bool position, int32_t 
 		out[12] = minutes < 10 ? 0x58 + minutes : 0x26 + minutes - 10;
 		out[13] = 0x1c + bm % 100;
 		memcpy(out + 14, "\x6c\x20\x1c\x20", 4);
-		end = 18;
-	} else {
-		out[2] = 0x61;  // equipment/status only
+		station_end(out, 18);
 	}
-	out[end] = 0x03;
-	uint8_t sum = 0;
-	for (unsigned i = 0; i <= end; ++i)
-		sum += out[i];
-	out[end + 1] = sum;
 }
 
 // Number of communication frames in one cycle. With no auxiliary data,

@@ -632,12 +632,13 @@ static bool ysf_tx_prepare(void)
 		src_ok = callsigns(&id, &eng->cfg);
 		if (!src_ok)
 			return false;
+		ysf_station_status(mem->station, (uint8_t)(mem->station[0] + 1u) & 0x7Fu);
 #if RADIO_YSF_VW
 		vw_lead();
 #endif
 	}
 	air_session_tx_preamble(&eng->session, 0x77, 200);	// ysf.md: the receiver's lead before the header
-	if (!ysf_engine_tx_prepare(eng))
+	if (!ysf_engine_tx_prepare_station(eng, mem->station))
 		return false;
 	voice_tx(true);
 	return true;

@@ -86,6 +86,7 @@ typedef struct {
 		volatile bool ready;
 		bool staged, transmitting;
 	} wx;
+	uint8_t station[20];	// the equipment record of the V/D transmission in hand
 } radio_ysf_mem_t;
 
 extern const radio_air_ops_t radio_ysf_air;

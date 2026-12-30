@@ -165,7 +165,7 @@ void ysf_engine_set(ysf_engine_t *e, const ysf_engine_cfg_t *cfg);
 // operator let go: the frame on air is finished and a terminator sent. state: AIR_TX_DONE = switch the
 // transmitter off (hal_radio_t.tx_off), then clear
 bool ysf_engine_tx_prepare(ysf_engine_t *e);
-// V/D voice with caller-owned status data, valid through TX clear.
+// V/D voice with caller-owned status data, valid through TX clear; VW has no room for it and goes without.
 bool ysf_engine_tx_prepare_station(ysf_engine_t *e, const uint8_t station[20]);
 bool ysf_engine_tx_prepare_data(ysf_engine_t *e, const uint8_t data[20]);
 bool ysf_engine_tx_go(ysf_engine_t *e);

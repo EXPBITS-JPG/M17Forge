@@ -26,9 +26,9 @@ space, and trailing spaces are trimmed when read, so a short or absent field rea
 | 20 | 10 | Uplink call sign (Up) |
 
 Rem1–3 are blank for a direct call. Rem4 carries a stable five-character source radio ID.
-Voice transmits the configured source in CSD1. V/D transmits equipment status (0x22/0x61)
-or a short position record (0x22/0x62), with ETX and an additive checksum. DN uses FN6 for
-status and FN6–7 for position. V/D-1 fits either record in FN3.
+Voice transmits the configured source in CSD1. V/D transmits equipment status (0x22/0x61),
+with ETX and an additive checksum: in FN6 for DN, in FN3 for V/D-1. The short position record (0x22/0x62; FN6–7 for DN)
+is built and tested in `core/ysf` but not sent: there is no setting for it.
 Nothing else is stored radio-wide: the DG-IDs, the data type and the deviation are the channel's (2).
 The VFO also uses these call signs. A nonempty temporary VFO call sign overrides its corresponding field.
 

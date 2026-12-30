@@ -84,7 +84,14 @@ bool ysf_engine_begin(ysf_engine_t *e, const hal_air_t *a, const ysf_engine_cfg_
 }
 void ysf_engine_end(ysf_engine_t *e) { (void)e; }
 void ysf_engine_retuned(ysf_engine_t *e) { (void)e; }
-bool ysf_engine_tx_prepare(ysf_engine_t *e) { got = e->cfg; tx_state = AIR_TX_PRIMING; return true; }
+static uint8_t station[20];
+bool ysf_engine_tx_prepare_station(ysf_engine_t *e, const uint8_t s[20])
+{
+	got = e->cfg;
+	memcpy(station, s, sizeof station);
+	tx_state = AIR_TX_PRIMING;
+	return true;
+}
 bool ysf_engine_tx_prepare_data(ysf_engine_t *e, const uint8_t d[20]) { (void)e; (void)d; return true; }
 bool ysf_engine_tx_go(ysf_engine_t *e) { (void)e; tx_state = AIR_TX_ON; return true; }
 void ysf_engine_tx_stop(ysf_engine_t *e) { (void)e; tx_state = AIR_TX_DONE; }
@@ -261,6 +268,7 @@ static void testTransmit(void)
 	hang();
 	CHECK(ambe_frames == 5 && stream == ambe_block, "a VW channel plays a DN call");
 	CHECK(radio_ysf_air.tx_prepare() && radio_ysf_air.tx_go(), "PTT");
+	CHECK(station[0] == 1 && station[1] == 0x22 && station[2] == 0x61 && station[5] == 3, "the equipment record");
 	CHECK(stream == p25VoiceAudioBlock && ambe_tx == 0, "the microphone goes to the full-rate encoder");
 	tick();
 	CHECK(stream == p25VoiceAudioBlock, "a tick leaves a transmission its path");

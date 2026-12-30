@@ -47,7 +47,7 @@ is `tools/bringup.py list --radio <id>`.
 | `tone_burst_key` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | partial, needs re-run |
 | `dtmf` | not recorded | not recorded | not recorded | not recorded | not written | not recorded | pass, needs re-run | ✕ |
 | `vox` | not written | not recorded | not recorded | not written | not recorded | not recorded | pass, needs re-run | not written |
-| `battery_save` | pass (seed) | pass (seed) | not recorded | not recorded | not recorded | not recorded | pass, needs re-run | partial, needs re-run |
+| `battery_save` | pass (seed) | pass (seed) | not recorded | not recorded | not recorded | not recorded | off | partial, needs re-run |
 | `am_rx` | not recorded | ✕ | not recorded | ✕ | ✕ | ✕ | ✕ | ✕ |
 | `bcast_fm` | not recorded | ✕ | not recorded | not written | ✕ | ✕ | ✕ | ✕ |
 | `fm_radio` | not recorded | ✕ | not recorded | not written | ✕ | ✕ | ✕ | ✕ |
@@ -141,7 +141,7 @@ is `tools/bringup.py list --radio <id>`.
 | `hotspot_history` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | off |
 | `split_duplex` | off | pass (seed) | pass (seed) | not written | not written | not recorded | partial, needs re-run | not written |
 | `debuglink` | pass (seed) | pass (seed) | pass (seed) | pass (seed) | pass (seed) | not recorded | pass, needs re-run | partial, needs re-run |
-| `task_stacks` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | pass | pass |
+| `task_stacks` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | off | pass |
 | `cps_openfw` | not recorded | pass (seed) | not recorded | pass (seed) | pass (seed) | not recorded | pass, needs re-run | pass, needs re-run |
 | `cps_fast` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded |
 | `stub_entry` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded |
@@ -273,7 +273,7 @@ clock`; ? = not known yet). No driver reads the clock yet ([radio-features.md](s
 | `SFR` | ○ | ● | ● | ● | ✕ | ● | ● | ● |
 | `SFR_DUALPATH_RX` | ○ | ● | ● | ● | ✕ | ● | ● | ● |
 | `SFR_CWID` | ○ | ● | ● | ● | ✕ | ● | ● | ● |
-| `TASK_STACKS` | ● | ● | ● | ● | ● | ● | ● | ● |
+| `TASK_STACKS` | ● | ● | ● | ● | ● | ● | ○ | ● |
 | `USB` | ✕ | ● | ✕ | ✕ | ● | ● | ● | ✕ |
 | `HOSTLINK` | ● | ● | ● | ● | ● | ● | ● | ● |
 | `USB_NETWORK` | ✕ | ○ | ✕ | ✕ | ● | ○ | ○ | ✕ |
