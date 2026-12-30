@@ -301,14 +301,19 @@ static bool read_again(void *ctx, uint32_t back, unsigned n, uint8_t *out)
 	return tetra_iq_wide(&twice.iq, twice.iq.outs - twice.ahead - back, n, out);
 }
 
-static void receive_again(double snr_db, double ppm, unsigned most)
+// db: the level goes down by it and back, rate times a second, as with a hand near the antenna
+static void receive_moving(double snr_db, double ppm, double db, double rate, unsigned most, unsigned least)
 {
+	static float amp[BURSTS * 255];
 	static int16_t pulse[HAL_RAW_PULSE_N][2], pcm[BURSTS * 510];
 	static const hal_baseband_raw_t desc = { .off_hz = 3370, .pulse = pulse };
 	static tetra_dl_t dl;
-	unsigned n = modulate_raw(tx, ntx, pcm, 3370, snr_db, ppm), bad[2], good[2];
+	unsigned n, bad[2], good[2];
 	uint8_t d[64];
 
+	for (unsigned i = 0; i < BURSTS * 255; i++)
+		amp[i] = (float)pow(10, -db / 40 * (1 - cos(2 * M_PI * rate * i / 18000)));
+	n = modulate_bursts_raw(tx, ntx, amp, NULL, NULL, pcm, 3370, snr_db, ppm);
 	raw_pulse(pulse, HAL_RAW_PULSE_N);
 	for (unsigned pass = 0; pass < 2; pass++) {
 		CHECK(tetra_iq_open(&twice.iq, 32000, &desc), "open raw");
@@ -329,8 +334,14 @@ static void receive_again(double snr_db, double ppm, unsigned most)
 		bad[pass] = dl.crc_bad;
 		good[pass] = dl.crc_good;
 	}
-	printf("again: snr %.0f: blocks %u good %u bad, then %u and %u, %u bursts read again\n", snr_db, good[0], bad[0], good[1], bad[1], dl.agains);
-	CHECK(bad[1] <= most && good[1] >= good[0], "%u blocks bad, %u without reading them again", bad[1], bad[0]);
+	printf("again: snr %.0f, level -%.0f dB %.0f/s: blocks %u good %u bad, then %u and %u, %u bursts read again\n", snr_db, db, rate, good[0], bad[0], good[1], bad[1], dl.agains);
+	CHECK(bad[1] <= most && good[1] >= good[0] && good[0] >= least, "%u blocks bad, %u without reading them again", bad[1],
+	      bad[0]);
+}
+
+static void receive_again(double snr_db, double ppm, unsigned most)
+{
+	receive_moving(snr_db, ppm, 0, 1, most, 0);
 }
 
 static void receive(double counts, double off_hz, double noise, bool good)
@@ -1055,6 +1066,8 @@ int main(void)
 	receive_again(20, 2, 0);
 	receive_again(16, -2, 0);
 	receive_again(14, 2, 12);
+	receive_moving(30, 0, 10, 3, 2, 225);	// followed, or no call is heard with the radio in the hand
+	receive_moving(40, 0, 20, 6, 12, 200);
 	testCallKind();
 	printf("tetraTest: %d checks, %d failed\n", checks, failures);
 	return failures ? 1 : 0;

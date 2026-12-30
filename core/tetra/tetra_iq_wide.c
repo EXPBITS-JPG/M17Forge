@@ -12,8 +12,8 @@
 #define DEPTH		TETRA_IQ_DEPTH
 #define STEER		2u			// as tetra_iq.c: the loops, and how sure the symbols are, lag the newest by it
 #define SURE_SHIFT	11
-#define TURN_GAIN	16700		// steer()'s, locked
-#define OFFSET_GAIN	300
+#define TURN_GAIN	25000		// steer()'s, locked
+#define OFFSET_GAIN	600
 #define LEAD		12u			// symbols read before the first one wanted
 
 typedef struct {
@@ -40,7 +40,7 @@ bool tetra_iq_wide(const tetra_iq_t *m, uint32_t from, unsigned n, uint8_t *out)
 	static const uint8_t bits[4] = { 0, 1, 3, 2 };
 	const tetra_iq_mark_t *k = NULL;
 	wide_t w;
-	uint32_t sure = 0x3FFFFFFFu, best, low = 0, th, sym, i, now = 0;
+	uint32_t sure = 0x3FFFFFFFu, best, low = 0, th, sym, i, now = 0, gain;
 	int32_t t, om;
 	unsigned at = 0;
 	bool odd;
@@ -65,18 +65,22 @@ bool tetra_iq_wide(const tetra_iq_t *m, uint32_t from, unsigned n, uint8_t *out)
 	t = k->t;
 	th = k->th;
 	om = k->om;
+	gain = k->gain;			// as it was then: the level may have moved since
 	odd = k->odd;
 	i = k->at;
 	for (sym = k->sym; sym != from + n + DEPTH; sym++) {
 		const uint32_t *was = w.cost[now], *path = w.path[now];
 		uint32_t *cost = w.cost[now ^ 1u], *npath = w.path[now ^ 1u], least = 0xFFFFFFFFu;
 		int32_t d[2][STATES];
-		unsigned ny = 0, b = 0, back;
+		unsigned ny = 0, b = 0, back, shift = 16;
+		uint32_t mul = gain;
 
+		for (; mul > 0x7FFFu; mul >>= 1)
+			shift--;
 		for (; t < DECIDE; t += (int32_t)m->step, i++) {
 			uint32_t ph = th + (uint32_t)((t >> 6) * (om >> 10)) + 0x00800000u;
 			unsigned idx = (unsigned)(t + (int32_t)(HAL_RAW_PULSE_HALF << 16) + 0x10000 / (int)HAL_RAW_PULSE_PER / 2) >> 11;
-			int32_t y = ((m->ring[i & m->mask] - (m->dc >> 8)) * (int32_t)m->mul) >> m->shift;
+			int32_t y = ((m->ring[i & m->mask] - (m->dc >> 8)) * (int32_t)mul) >> shift;
 
 			if (ny == 2u)
 				continue;
@@ -148,7 +152,7 @@ bool tetra_iq_wide(const tetra_iq_t *m, uint32_t from, unsigned n, uint8_t *out)
 		sure = sure << 3 | 7u;
 		if (sym - k->sym >= STEER) {
 			uint32_t gap = w.gap[back][h & 31u] >> SURE_SHIFT, x = w.diff[back][h & 31u];
-			int32_t turn = 0;
+			int32_t turn = 0, loud = 0;
 
 			if (gap < 7u) {
 				x = (x | x >> 1) & 0x55555555u;
@@ -157,11 +161,17 @@ bool tetra_iq_wide(const tetra_iq_t *m, uint32_t from, unsigned n, uint8_t *out)
 					if ((x & 1u) && ((sure >> j) & 7u) > gap)
 						sure = (sure & ~(7u << j)) | gap << j;
 			}
-			for (unsigned e = 0; e < w.ny[back]; e++)	// v[p + 3]: the imaginary part
-				turn += ((w.in[back][e].y - left(&w, back, e, h, 0)) * left(&w, back, e, h, 3u)) >> 12;
+			for (unsigned e = 0; e < w.ny[back]; e++) {	// v[p + 3]: the imaginary part
+				int32_t is = left(&w, back, e, h, 0), off = w.in[back][e].y - is;
+
+				turn += (off * left(&w, back, e, h, 3u)) >> 12;
+				loud += (off * is) >> 12;
+			}
 			turn = turn > 4096 ? 4096 : turn < -4096 ? -4096 : turn;
 			th -= (uint32_t)(turn * TURN_GAIN);
 			om -= turn * OFFSET_GAIN;
+			loud = loud > 2048 ? 2048 : loud < -2048 ? -2048 : loud;
+			gain -= (uint32_t)((int32_t)(gain >> 12) * loud / 16);
 		}
 		if ((int32_t)(sym - DEPTH - from) >= 0) {
 			unsigned a = (best >> (2u * DEPTH)) & 3u, c = (best >> (2u * DEPTH + 2u)) & 3u;

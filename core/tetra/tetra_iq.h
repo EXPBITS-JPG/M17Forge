@@ -29,7 +29,7 @@ typedef struct {
 	uint32_t sym;			// the symbol about to be decided, as outs counts them
 	uint32_t at;			// its first sample in the ring
 	int32_t t, om;			// tetra_iq_t's
-	uint32_t th, path;
+	uint32_t th, path, gain;
 	bool odd, used;
 } tetra_iq_mark_t;
 

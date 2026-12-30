@@ -6,7 +6,7 @@
 
 #define DECIDE		(-0xC000)	// the last sample taken for a symbol, from its middle, Q16 symbols
 #define ABS_RMS		222u		// a pi/4-DQPSK branch's mean |sample| over its effective value, Q8
-#define LEVEL_N		256u
+#define LEVEL_N		64u		// samples a look at the level
 #define TRY_SYMS	48u		// a guess is judged after these
 #define SURE_SYMS	(TRY_SYMS + 96u)	// and a likely one again after these, on the ones since
 #define SETTLE		10u		// and not by its first ones
@@ -53,7 +53,7 @@ static void paths_start(tetra_iq_t *m)
 static void try_start(tetra_iq_t *m)
 {
 	unsigned h = m->hyp, turn, o;
-	int32_t hz;
+	int32_t hz, at, edge = om_of_hz((int32_t)(OFFS * OFF_STEP) / 2);
 
 	if (h == ALL(m)) {
 		h = m->best_err < LOCK_ERR ? m->likely : 0;
@@ -70,7 +70,11 @@ static void try_start(tetra_iq_t *m)
 	hz = (o & 1u) ? (int32_t)(o + 1u) / 2 * OFF_STEP : -(int32_t)(o / 2u) * OFF_STEP;
 	m->t = DECIDE - 0x10000 + (int32_t)((h % INSTANTS) * (0x10000u / INSTANTS));
 	m->th = turn * (0x40000000u / TURNS);
-	m->om = om_of_hz(m->off_hz) + m->off + om_of_hz(hz);
+	// Past one end of the range, in again at the other: from any offset inside, one round looks at all of it
+	at = m->off + om_of_hz(hz);
+	if (m->off <= edge && m->off >= -edge)
+		at += at > edge ? -2 * edge : at < -edge ? 2 * edge : 0;
+	m->om = om_of_hz(m->off_hz) + at;
 	paths_start(m);
 	m->rest = m->fresh = m->wake = 0;
 	m->n = 0;
@@ -317,13 +321,24 @@ static void doubt(tetra_iq_t *m)
 	m->sure = r;
 }
 
-// The best path's own samples against the ones that came: the carrier's phase and offset, and the instant. On the samples
+// The gain as what a sample is multiplied by: 15 bits of it, so the product fits 32, as some of these CPUs have no 64-bit one
+static void set_gain(tetra_iq_t *m, uint32_t gain)
+{
+	m->gain = gain;
+	for (m->shift = 16; gain > 0x7FFFu; gain >>= 1)
+		m->shift--;
+	m->mul = (uint16_t)gain;
+}
+
+// The best path's own samples against the ones that came: the carrier's phase and offset, the instant and the level. The
+// costs compare amplitudes: a hand near the antenna moves the level 10 dB several times a second, and an average of the
+// samples slow enough to be a good measure comes too late for that. On the samples
 // of STEER symbols ago: the newest symbols are not settled yet, and steering by them is noise
 static void steer(tetra_iq_t *m)
 {
 	uint32_t h = m->best >> (2u * STEER);
 	unsigned at = m->at == STEER ? 0u : m->at + 1u, odd = (m->odd ^ STEER) & 1u;
-	int32_t turn = 0, late = 0;
+	int32_t turn = 0, late = 0, loud = 0;
 	bool instant = !m->locked || (m->n & 3u) == 0;
 
 	for (unsigned e = 0; e < m->ny[at]; e++) {
@@ -349,6 +364,7 @@ static void steer(tetra_iq_t *m)
 			}
 		}
 		turn -= (d * q) >> 12;
+		loud += (d * (m->in[at][e].y - d)) >> 12;
 		if (instant) {
 			// The slope of the same sum: each symbol's from the points around it, the two grids apart
 			const int16_t *p = m->pulse[m->in[at][e].idx];
@@ -380,11 +396,15 @@ static void steer(tetra_iq_t *m)
 	turn = turn > 4096 ? 4096 : turn < -4096 ? -4096 : turn;
 	late = late > 8192 ? 8192 : late < -8192 ? -8192 : late;
 	// 42 ms without looking: a carrier 6 Hz from where it was is a quarter turn away, half way to the next grid
-	m->th += (uint32_t)(turn * (m->wake ? 60000 : 16700));
-	m->om += turn * (m->locked && !m->wake ? 300 : 670);
+	m->th += (uint32_t)(turn * (m->wake ? 60000 : m->locked ? 25000 : 16700));
+	m->om += turn * (m->locked && !m->wake ? 600 : 670);
 	if (m->wake)
 		m->wake--;
 	m->t += late / (m->locked ? 32 : 16);
+	if (m->locked && m->gain) {		// some 20 symbols to follow; tetra_iq_run has a gain of its own
+		loud = loud > 2048 ? 2048 : loud < -2048 ? -2048 : loud;
+		set_gain(m, m->gain - (uint32_t)((int32_t)(m->gain >> 12) * loud / 16));
+	}
 }
 
 static void judge(tetra_iq_t *m)
@@ -450,7 +470,8 @@ static void mark(tetra_iq_t *m, const int16_t *x)
 		return;
 	m->mark_at = (uint8_t)((m->mark_at + 1u) % TETRA_IQ_MARKS);
 	m->mark[m->mark_at] = (tetra_iq_mark_t){ .sym = m->outs + DEPTH, .at = (uint32_t)(x - m->ring), .t = m->t, .om = m->om,
-						 .th = m->th, .path = m->best, .odd = m->odd, .used = true };
+						 .th = m->th, .path = m->best, .gain = m->gain, .odd = m->odd,
+						 .used = true };
 }
 
 void tetra_iq_rest(tetra_iq_t *m, uint16_t n)
@@ -487,17 +508,18 @@ uint16_t tetra_iq_rx(tetra_iq_t *m, const int16_t *x, uint16_t n, uint8_t *out)
 		v = x[i] - (m->dc >> 8);
 		m->dc += v / 4;
 		m->level += (uint32_t)(v < 0 ? -v : v);
-		if (++m->level_n >= (m->gain ? LEVEL_N : LEVEL_N / 4u)) {
+		if (++m->level_n >= LEVEL_N) {
 			uint32_t g = m->level / m->level_n;
 
 			g = g < 8u ? 0u : (m->want << 16) / g;
-			m->gain = m->gain == 0 || g == 0 || g > m->gain * 2u || g < m->gain / 2u ? g : m->gain - m->gain / 4u + g / 4u;
+			if (m->gain == 0 || g == 0 || g > m->gain * 2u || g < m->gain / 2u)
+				set_gain(m, g);
+			else if (!m->locked)
+				set_gain(m, m->gain - m->gain / 4u + g / 4u);
+			else if (g > m->gain + m->gain / 2u || g < m->gain - m->gain / 3u)
+				set_gain(m, g);		// a jump; the rest is steer()'s
 			m->level = 0;
 			m->level_n = 0;
-			// 15 bits of it: a sample's product fits 32, as some of these CPUs have no 64-bit one
-			for (g = m->gain, m->shift = 16; g > 0x7FFFu; g >>= 1)
-				m->shift--;
-			m->mul = (uint16_t)g;
 		}
 		if (m->gain == 0)
 			continue;
