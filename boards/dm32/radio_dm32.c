@@ -1254,15 +1254,19 @@ static bool tx_ook(const uint8_t *bits, uint16_t nbits, uint16_t te_us, uint8_t 
 #define LORA_FD_DCS_CODE	0x0FFFu
 #define LORA_FD_DCS_ON		0x887Fu		// b15 on, b11 24 bits, the gain
 #define LORA_MHZ_PER_UNIT	25184u		// sweeping, 0.1 % above the steady 25159
+// Set-up B's chip does the same with the sign the other way round (1 up, 3 down) and less for a unit (measured with an
+// SDR at 433.775 MHz, the same steady and sweeping, linear to 100 kHz)
+#define LORA_MHZ_PER_UNIT_B	24412u
 #define LORA_STEP_US		190u
 #define LORA_PTT_US		60000u
 
+static uint32_t lora_unit(void) { return rf_b ? LORA_MHZ_PER_UNIT_B : LORA_MHZ_PER_UNIT; }
+
 static uint16_t lora_dev_word(int32_t hz)
 {
-	uint32_t u = (uint32_t)(hz < 0 ? -hz : hz) * 256u / 25u;	// 1/256 unit, 25.159 Hz corrected below
+	uint32_t u = (uint32_t)((uint64_t)(uint32_t)(hz < 0 ? -hz : hz) * 256000u / lora_unit());	// 1/256 unit
 	uint8_t e = 8;
 
-	u -= u / 158u;
 	while (e < 15u && u >= 512u * 256u) {
 		u >>= 1;
 		e++;
@@ -1273,13 +1277,13 @@ static uint16_t lora_dev_word(int32_t hz)
 	}
 	u = (u + 128u) >> 8;
 	u = u < 256u ? 256u : u > 511u ? 511u : u;
-	return (uint16_t)((hz < 0 ? 0x1000u : 0x3000u) | (uint32_t)e << 8 | (u & 0xFFu));
+	return (uint16_t)(((hz < 0) != rf_b ? 0x1000u : 0x3000u) | (uint32_t)e << 8 | (u & 0xFFu));
 }
 
 static int32_t lora_dev_hz16(uint16_t w)	// the word's frequency, 1/16 Hz
 {
-	int32_t v = (int32_t)(((uint64_t)(256u + (w & 0xFFu)) << (w >> 8 & 15u)) * LORA_MHZ_PER_UNIT / 16000u);
-	return w & 0x2000u ? v : -v;
+	int32_t v = (int32_t)(((uint64_t)(256u + (w & 0xFFu)) << (w >> 8 & 15u)) * lora_unit() / 16000u);
+	return !(w & 0x2000u) != rf_b ? -v : v;
 }
 
 static bool tx_lora(const uint8_t *p, uint8_t len)

@@ -43,8 +43,17 @@ sets, the synthesizer locked. One write a step, every 190 us, follows the chirp 
 phase; each step takes back the phase error of the ones before. The microphone and the modem are off, and 250 ms of
 carrier come before the preamble: the audio's transient moves the frequency by 300 Hz at first.
 
+The two RF set-ups differ in the generator's sign and scale, both measured with an SDR at 433.775 MHz:
+
+| Set-up | b13:12 of register 0x40 | Hz for each (256 + b7:0) × 2^(b11:8 - 8) | Linear to |
+|---|---|---|---|
+| A | 3 up, 1 down | 25.16 | 77 kHz |
+| B | 1 up, 3 down | 24.41 | 100 kHz |
+
+With set-up A's sign a set-up B radio sends every chirp upside down, and no gateway hears a packet.
+
 A packet goes out only with the radio idle and within its transmit limits. The radio does nothing else meanwhile.
-Gateways have received its packets at 500 mW; the higher levels are not measured.
+Gateways have received its packets at 500 mW from set-up A and at the highest level from set-up B.
 
 ## 3. The screen
 
