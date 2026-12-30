@@ -167,7 +167,7 @@ repeater), about 200 traffic timeslots each, on a computer:
 
 ## Following
 
-- **Groups**: up to 32, none means all. A call being heard isn't cut by another one: with several on the carrier's
+- **Groups**: up to 48, none means all. A call being heard isn't cut by another one: with several on the carrier's
   timeslots, the others wait until it has been gone for 1.2 s. The screen stays with one call the same way.
 - **Private calls**: off at first. On, with no groups set, every clear one. With groups, only when one of its two radios
   has talked in one of them since they were set: the call itself names no group. The last 32 such radios are kept, in
