@@ -450,8 +450,8 @@ static void testInCall(void)
 	CHECK(f.state == TETRA_FOLLOWING && f.play_um == 20, "following the call");
 	t = tunes;
 	CHECK(tetra_follow_reselect(&f), "neighbors to measure");
-	CHECK(f.cand_n == 2, "two cells on one carrier are measured once: %u", (unsigned)f.cand_n);
 	run(600);
+	CHECK(f.cand_n == 2, "two cells on one carrier are measured once: %u", (unsigned)f.cand_n);
 	CHECK(tunes - t >= 3 && f.asked == 1, "measured: %u tunes", (unsigned)(tunes - t));
 	CHECK(f.state == TETRA_FOLLOWING && tuned == HZ(A2) && f.cell_hz == HZ(A), "back on the call's carrier");
 	run(400);
