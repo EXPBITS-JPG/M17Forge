@@ -340,6 +340,11 @@ msgid "Comment every"
 msgstr "备注间隔"
 
 #: apps/lora.c
+msgctxt "LORA_LABEL_VOLTS"
+msgid "Battery voltage"
+msgstr "电池 (V)"
+
+#: apps/lora.c
 msgctxt "LORA_LABEL_ALTITUDE"
 msgid "Altitude"
 msgstr "海拔"

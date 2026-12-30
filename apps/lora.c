@@ -63,7 +63,8 @@ static bool detail;
 #if CONFIG_LORA_TX
 #define ANSWER_MS	9000u
 enum { B_NONE, B_ASKED, B_SENT, B_FAILED, B_NO_CALL, B_NO_POSITION };
-enum { R_SEND, R_MESSAGES, R_WHEN, R_BACKGROUND, R_COMMENT, R_EACH, R_ALTITUDE, R_SYMBOL, R_SSID, R_PATH, R_POWER, R_CHANNEL, ROWS };
+enum { R_SEND, R_MESSAGES, R_WHEN, R_BACKGROUND, R_COMMENT, R_EACH, R_VOLTS, R_ALTITUDE, R_SYMBOL, R_SSID, R_PATH, R_POWER, R_CHANNEL,
+       ROWS };
 static lora_beacon_cfg_t set, saved;
 static bool page;			// the beacon's is shown, on this row
 static uint8_t row;
@@ -267,7 +268,7 @@ static void send_service(uint32_t now)
 	if (!send_now && now - looked_ms < 1000u)
 		return;
 	looked_ms = now;
-	why = lora_beacon_next(&set, send_now, pkt, sizeof pkt, &len, now);
+	why = lora_beacon_next(&set, send_now, pkt, sizeof pkt, &len, now, ui_view()->battery_mv);
 	send_now = false;
 	if (why == LORA_BEACON_NOT_DUE)
 		return;
@@ -396,6 +397,7 @@ static void put_row(sbuf_t *b, uint8_t i, const aprs_cfg_t *c, const aprs_view_t
 	case R_BACKGROUND: sb_str(b, on_off(set.flags & LORA_BEACON_BACKGROUND)); break;
 	case R_COMMENT: sb_str(b, set.comment); break;
 	case R_EACH: sb_u32(b, lora_beacon_each(set.each), 1); break;
+	case R_VOLTS: sb_str(b, on_off(set.flags & LORA_BEACON_VOLTS)); break;
 	case R_ALTITUDE: sb_str(b, on_off(!(set.flags & LORA_BEACON_NO_ALTITUDE))); break;
 	case R_SYMBOL:
 		k = symbol_at(c);
@@ -442,7 +444,8 @@ static void draw_page(const font_t *f, int y, int end)
 	static const tr_id_t names[ROWS] = { TRN(APRS_ROW_SEND_NOW, "Send position now"), TRN(TITLE_MESSAGES, "Messages"),
 		TRN(APRS_LABEL_INTERVAL, "Interval"), TRN(LORA_LABEL_BACKGROUND, "In background"),
 		TRN(LORA_LABEL_COMMENT, "Comment"),
-		TRN(LORA_LABEL_COMMENT_EACH, "Comment every"), TRN(LORA_LABEL_ALTITUDE, "Altitude"),
+		TRN(LORA_LABEL_COMMENT_EACH, "Comment every"), TRN(LORA_LABEL_VOLTS, "Battery voltage"),
+		TRN(LORA_LABEL_ALTITUDE, "Altitude"),
 		TRN(APRS_LABEL_SYMBOL, "Symbol"), TRX(APRS_LABEL_SSID, "SSID"), TRN(APRS_LABEL_PATH, "Path"),
 		TRN(LABEL_POWER, "Power"), TRN(APRS_LABEL_FREQUENCY, "Frequency") };
 	static aprs_view_t v;
@@ -566,6 +569,7 @@ static void change(void)
 	case R_BACKGROUND: set.flags ^= LORA_BEACON_BACKGROUND; return;
 	case R_COMMENT: ui_menus_name_text(set.comment, sizeof set.comment - 1u, NULL); return;
 	case R_EACH: set.each = (uint8_t)((set.each + 1u) % LORA_BEACON_EACHS); return;
+	case R_VOLTS: set.flags ^= LORA_BEACON_VOLTS; return;
 	case R_ALTITUDE: set.flags ^= LORA_BEACON_NO_ALTITUDE; return;
 	case R_PATH: set.flags ^= LORA_BEACON_DIRECT; return;
 	case R_POWER: set.power = (uint8_t)((set.power + 1u) % board.power_count); return;

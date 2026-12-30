@@ -338,6 +338,11 @@ msgid "Comment every"
 msgstr "Commentaire tous les"
 
 #: apps/lora.c
+msgctxt "LORA_LABEL_VOLTS"
+msgid "Battery voltage"
+msgstr "Tension batterie"
+
+#: apps/lora.c
 msgctxt "LORA_LABEL_ALTITUDE"
 msgid "Altitude"
 msgstr "Altitude"

@@ -132,8 +132,9 @@ only while the tool is open.
   you don't hear your channel and the keys don't answer; **PTT** stops it, and it is sent later. It also waits while
   another tool is listening or the monitor is on. A dark screen stays dark; the red and
   green LEDs light together. Messages still need the tool open.
-- **Comment** goes with the position, in every beacon or one of several (**Comment every**). A shorter packet leaves the
-  channel free for others.
+- **Comment**, up to 40 characters, goes with the position, in every beacon or one of several (**Comment every**). A
+  shorter packet leaves the channel free for others: every 5 characters are 0.16 s.
+- **Battery voltage** adds it after the comment, as `M17Forge 7.9V`.
 - **Messages** has those received; **#** on one answers it. The line on top follows yours: `1/3` is the first of three
   tries, `OK` means it was received. Leaving the tool gives up one still under way.
 - **Path** `WIDE1-1` lets one gateway or digipeater repeat you. **Frequency** steps through 433.775 MHz (Europe),

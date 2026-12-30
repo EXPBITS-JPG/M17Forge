@@ -58,7 +58,8 @@ Gateways have received its packets at 500 mW; the higher levels are not measured
 | Messages | Unread / kept; OK opens the radio's Messages |
 | Interval | Off, 2 to 30 minutes, or SmartBeaconing (`core/aprs/aprs_beacon.c`) on foot, by bicycle or by car: every minute at 15, 40 or 100 km/h, less often when slower, at a turn (30 s apart at least), and every 15 minutes standing still |
 | In background | The beacon goes on with the tool closed (below) |
-| Comment, Comment every | 16 characters, in every beacon or in one of 2, 5 or 10: each 5 characters cost 5 symbols, 0.16 s |
+| Comment, Comment every | 40 characters, in every beacon or in one of 2, 5 or 10: each 5 characters cost 5 symbols, 0.16 s |
+| Battery voltage | Off, or the voltage after the comment and in the same beacons: `M17Forge 7.9V`. It counts in the 40 characters; the comment is cut for it |
 | Altitude | `/A=` in the beacon, when the position has one |
 | Symbol, SSID | The APRS settings' own, changed there too |
 | Path | `WIDE1-1` or none; for messages too |

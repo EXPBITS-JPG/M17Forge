@@ -6954,7 +6954,8 @@ static void lora_background(radio_sm_t *sm, uint32_t now_ms)
 		return;
 	}
 	sm->lora_look_ms = now_ms;
-	if (lora_beacon_next(c, false, sm->lora_p, sizeof sm->lora_p, &sm->lora_len, now_ms) != LORA_BEACON_READY) {
+	if (lora_beacon_next(c, false, sm->lora_p, sizeof sm->lora_p, &sm->lora_len, now_ms,
+			     sm->view.battery_mv) != LORA_BEACON_READY) {
 		return;
 	}
 	sm->lora_quiet = false;
