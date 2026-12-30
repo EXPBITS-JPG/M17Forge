@@ -49,8 +49,8 @@ On many networks every call is.
 
 1. Press **Left** or **Right** to choose how far apart the network's channels are: **10 kHz** (France) or **12.5 kHz** (other countries).
    With the wrong one the calls may show but not be heard.
-2. Press **#** to search. It takes a few minutes. If you know a control channel, type its frequency instead: 392155 is
-   392.155 MHz.
+2. Press **#** to search. It takes a few minutes. If you know a control channel, type its frequency instead: 432155 is
+   432.155 MHz.
 3. The calls appear with their group and channel. **>** marks the one you hear. The radio never goes to the encrypted
    ones, so they don't delay the others. While it is on a call it can't hear the rest.
 4. Choose a call with **Up** and **Down**, and press **OK** to hear only its group. **OK** again: all groups.
