@@ -174,6 +174,11 @@ repeater), about 200 traffic timeslots each, on a computer:
 - **Private calls**: off at first. On, with no groups set, every clear one. With groups, only when one of its two radios
   has talked in one of them since they were set: the call itself names no group. The last 32 such radios are kept, in
   memory only. One announced before it has a channel (it rings first) is known as private from the announcement.
+- **Group or private**: the basic service of the D-SETUP says it, or of a D-CONNECT that brings it. With both missed (a
+  late start, a neighbor measured), by the address: one that talked, or that a D-TX-GRANTED allowed to talk (transmission
+  grant 0), is a radio's (`tetra_follow_person`, the last 32), and its call private until a PDU with the same marker and
+  call identifier names the group. The network addresses each turn of a private call to both radios: the call identifier
+  keeps it one call.
 - **Calls on another carrier**: the receiver goes to the carrier of a wanted call and comes back 3 s after its usage
   marker last shows. A call just left isn't followed again for 8 s.
 - **Main carrier**: started on another carrier of the cell, it moves to the main one, where calls are announced.
@@ -329,7 +334,7 @@ heard as blinks.
 | Tools > TETRA | Network, carrier, share of blocks received right in the last second, the group talking and who, else why a call isn't heard (encrypted, private, not marked), the last group heard, the filter |
 | Digits | A frequency to go to, in either mode |
 | VFO, quick menu, Mode | After the last mode: TETRA, opened by Back (as any mode is accepted) on the VFO's frequency. Back is the VFO, in FM |
-| OK: options | Network or direct mode, the search or scan, the memories, hear all or only the marked ones, private calls, encrypted calls shown or hidden, then up to 48 groups: marked ones by number, the rest latest first. OK marks one, digits add one not heard yet. The groups heard are remembered, dim until heard again |
+| OK: options | Network or direct mode, the search or scan, the memories, hear all or only the marked ones, private calls, encrypted calls shown or hidden, then up to 48 groups: marked ones in their order of priority, the rest latest first. OK marks one, digits add one not heard yet. The groups heard are remembered, dim until heard again |
 | PTT | "TETRA: receive only" |
 | Context key: info | Color code, area, carriers, level, offset, air interface encryption, neighbors. Direct mode: the repeater or gateway, the caller's network, carrier, level, offset |
 

@@ -71,6 +71,9 @@ static void on_res(void *ctx, const tetra_res_t *r)
 	tetra_rx_t *m = ctx;
 
 	tetra_follow_res(&m->follow, r);
+	for (unsigned i = 0; i < TETRA_HEARD_MAX; i++)	// a radio taken for a group until it talked, now or in an earlier session
+		if (!m->heard[i].mark && tetra_follow_person(&m->follow, m->heard[i].ssi))
+			memset(&m->heard[i], 0, sizeof m->heard[i]);
 	for (unsigned i = 0; i < TETRA_CALLS_MAX; i++) {	// as the follower read it
 		const tetra_call_t *c = &m->follow.call[i];
 		tetra_heard_t *h;

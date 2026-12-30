@@ -149,16 +149,34 @@ static void service(tetra_call_t *c, uint8_t s)
 	c->data = (s >> 5) != 0;
 }
 
+bool tetra_follow_person(const tetra_follow_t *f, uint32_t ssi)
+{
+	for (unsigned i = 0; ssi && i < TETRA_PERSONS_MAX; i++)
+		if (f->person[i] == ssi)
+			return true;
+	return false;
+}
+
+static void person_add(tetra_follow_t *f, uint32_t ssi)
+{
+	if (!ssi || tetra_follow_person(f, ssi))
+		return;
+	f->person[f->person_at] = ssi;
+	f->person_at = (uint8_t)((f->person_at + 1u) % TETRA_PERSONS_MAX);
+}
+
 // Whose call a PDU is about. The network also answers the radio that started a group call, or that asks to talk in it,
-// at that radio's own address and with the call's marker: the call identifier tells it is still the group's
+// at that radio's own address and with the call's marker, and both radios of a private one in turns: the call identifier
+// tells it is still the same call. Its D-SETUP missed (a late start, a neighbor measured), it may be known by a radio's
+// address until one that isn't a radio's comes: the group's
 static uint32_t ssi_of(const tetra_follow_t *f, const tetra_call_t *c, const tetra_res_t *r)
 {
 	if (!r->call_id || r->pdu == TETRA_D_SETUP)
 		return r->ssi;
-	if (c && c->call_id == r->call_id && !c->individual)
-		return c->ssi;
+	if (c && c->call_id == r->call_id)
+		return !c->told && tetra_follow_person(f, c->ssi) && !tetra_follow_person(f, r->ssi) ? r->ssi : c->ssi;
 	for (unsigned i = 0; i < TETRA_SETUPS_MAX; i++)
-		if (f->setup[i].call_id == r->call_id && (f->setup[i].service & 0x0Cu) && f->now - f->setup[i].ms < SETUP_MS)
+		if (f->setup[i].call_id == r->call_id && f->now - f->setup[i].ms < SETUP_MS)
 			return f->setup[i].ssi;
 	return r->ssi;
 }
@@ -266,6 +284,9 @@ void tetra_follow_res(void *follow, const tetra_res_t *r)
 		}
 		return;
 	}
+	person_add(f, r->party);
+	if (r->person && !r->party)
+		person_add(f, r->ssi);
 	c = call_of(f, r->usage_marker);
 	ssi = ssi_of(f, c, r);
 	fresh = !c || c->ssi != ssi;
@@ -286,20 +307,21 @@ void tetra_follow_res(void *follow, const tetra_res_t *r)
 			service(c, f->setup[i].service);	// what the announcement said of it
 			c->party = f->setup[i].party;
 			c->call_id = f->setup[i].call_id;
-			said = true;
+			said = c->told = true;
 		}
 	if (r->party)
 		c->party = r->party;
-	else if (ssi != r->ssi && (r->pdu == TETRA_D_CONNECT || r->pdu == TETRA_D_TX_GRANTED))
+	else if (ssi != r->ssi && (r->pdu == TETRA_D_CONNECT || (r->pdu == TETRA_D_TX_GRANTED && r->person)))
 		c->party = r->ssi;
+	if (r->call_id)
+		c->call_id = r->call_id;
 	if (r->enc && !r->dec)
 		c->enc = true;		// not decrypted: its traffic can't be heard
-	if (r->pdu == TETRA_D_SETUP) {
+	if (r->pdu == TETRA_D_SETUP || r->has_service) {
 		service(c, r->service);
-		c->call_id = r->call_id;
-		said = true;
-	} else if (r->pdu == TETRA_D_CONNECT && ssi == r->ssi) {
-		c->individual = true;		// only the caller of an individual call is sent one with a traffic channel
+		said = c->told = true;
+	} else if (!c->told) {
+		c->individual = tetra_follow_person(f, c->ssi);
 	}
 	tetra_follow_learn(f, c);
 	if (f->state != TETRA_CAMPED || !r->alloc || !tetra_follow_wants(f, c))

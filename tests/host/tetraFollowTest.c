@@ -158,7 +158,8 @@ static void testGroups(void)
 static void callId(uint32_t ssi, uint8_t um, uint8_t pdu, uint8_t service, uint32_t party, uint16_t id)
 {
 	tetra_res_t r = { .ssi = ssi, .usage_marker = um, .addr_type = um ? 6 : 1, .alloc = um != 0, .carrier = um ? A : 0,
-			  .timeslots = 4, .pdu = pdu, .service = service, .party = party, .call_id = id };
+			  .timeslots = 4, .pdu = pdu, .service = service, .party = party, .call_id = id,
+			  .person = pdu == TETRA_D_CONNECT || (pdu == TETRA_D_TX_GRANTED && !party) };
 
 	tetra_follow_res(&f, &r);
 }
@@ -199,6 +200,39 @@ static void testGroupCaller(void)
 	callId(9001, 22, TETRA_D_CONNECT, 0, 0, 80);
 	run(200);
 	CHECK(f.play_um == 0, "private: not played");
+	// Its turns, told to both radios: the same private call
+	tetra_follow_private(&f, true);
+	for (unsigned i = 0; i < 4; i++) {
+		callId(i & 1 ? 9004 : 9001, 22, TETRA_D_TX_GRANTED, 0, 0, 80);
+		callId(i & 1 ? 9001 : 9004, 22, TETRA_D_TX_GRANTED, 0, i & 1 ? 9004 : 9001, 80);
+		run(200);
+		c = tetra_follow_playing(&f);
+		CHECK(c && c->individual && c->ssi == 9004, "turn %u: private, %u", i, c ? (unsigned)c->ssi : 0);
+	}
+	// Come late to a group call: the talker is told first, at its own address
+	start();
+	on_air[A] = 1ull << 23;
+	callId(9005, 23, TETRA_D_TX_GRANTED, 0, 0, 81);
+	callId(500, 23, TETRA_D_TX_GRANTED, 0, 9005, 81);
+	run(200);
+	c = tetra_follow_playing(&f);
+	CHECK(c && c->ssi == 500 && !c->individual, "the group's");
+	callId(9006, 23, TETRA_D_TX_GRANTED, 0, 0, 81);
+	run(200);
+	c = tetra_follow_playing(&f);
+	CHECK(c && c->ssi == 500 && c->party == 9006 && !c->individual, "the next one to talk");
+	// Come late to a private one: known by its second turn at the latest
+	start();
+	on_air[A] = 1ull << 24;
+	callId(9007, 24, TETRA_D_TX_GRANTED, 0, 9008, 82);
+	run(200);
+	callId(9008, 24, TETRA_D_TX_GRANTED, 0, 9007, 82);
+	run(200);
+	CHECK(f.play_um == 0, "private: not played as a group");
+	tetra_follow_private(&f, true);
+	run(200);
+	c = tetra_follow_playing(&f);
+	CHECK(c && c->individual, "a private one");
 }
 
 static void testFollow(void)

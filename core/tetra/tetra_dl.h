@@ -37,7 +37,9 @@ typedef struct {
 	bool dec;			// enc, and decrypted with the key: ssi is the true address and the rest was read
 	uint8_t timeslots;		// allocated, bit 3 is timeslot 1
 	uint8_t pdu;			// TETRA_D_xxx
-	uint8_t service;		// D-SETUP: basic service; bit 4 end-to-end encryption
+	uint8_t service;		// with has_service: basic service; bit 4 end-to-end encryption
+	bool has_service;		// D-SETUP, and a D-CONNECT that brings it
+	bool person;			// ssi is one radio: allowed to talk by a D-TX-GRANTED, or its call put through by a D-CONNECT
 	uint8_t tn;			// timeslot it came on, 0 not known
 	bool alloc;
 } tetra_res_t;

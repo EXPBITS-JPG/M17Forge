@@ -11,6 +11,7 @@
 #define TETRA_CALLS_MAX		8
 #define TETRA_MEMBERS_MAX	32
 #define TETRA_SETUPS_MAX	4
+#define TETRA_PERSONS_MAX	32
 
 typedef struct {
 	uint32_t ssi, party;		// the group, and who talks (0 not known)
@@ -18,9 +19,10 @@ typedef struct {
 	uint8_t um;			// usage marker, 0: a free entry
 	bool enc;			// end-to-end encrypted: shown, not played
 	bool individual;		// a private call, ssi the radio called: played only with private_calls
+	bool told;			// the network said which of both it is; else as tetra_follow_person(ssi)
 	bool data;			// circuit mode data, as enc
 	bool live;			// its traffic was seen on the carrier tuned
-	uint16_t call_id;		// its D-SETUP's, 0 not known
+	uint16_t call_id;		// 0 not known
 } tetra_call_t;
 
 typedef enum {
@@ -83,6 +85,8 @@ typedef struct {
 	int16_t call_dbm;		// the call's carrier's level over a few seconds
 	uint32_t heard_ms;		// a call last played: its pauses between turns are the call's too
 	uint8_t member_at, setup_at;
+	uint8_t person_at;
+	uint32_t person[TETRA_PERSONS_MAX];	// addresses seen to be one radio's, not a group's
 	uint32_t member[TETRA_MEMBERS_MAX];	// radios heard talking in the groups; a private call names no group
 	struct {
 		uint32_t ssi, party, ms;
@@ -127,6 +131,8 @@ void tetra_follow_stop(tetra_follow_t *f);
 bool tetra_follow_shows(const tetra_follow_t *f, const tetra_call_t *c);	// its bursts are on this carrier now
 bool tetra_follow_wants(const tetra_follow_t *f, const tetra_call_t *c);
 void tetra_follow_learn(tetra_follow_t *f, const tetra_call_t *c);
+// Whether ssi was seen to be one radio: it talked, or was allowed to. A group's never is
+bool tetra_follow_person(const tetra_follow_t *f, uint32_t ssi);
 // The call being heard, NULL none
 const tetra_call_t *tetra_follow_playing(const tetra_follow_t *f);
 

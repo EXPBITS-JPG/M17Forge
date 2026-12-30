@@ -243,6 +243,7 @@ static void sdu(tetra_dl_t *m, tetra_res_t *r, const uint8_t *b, unsigned q, uns
 			return;
 		r->call_id = (uint16_t)tetra_val(b, q, 14);
 		r->service = (uint8_t)tetra_val(b, q + 20, 8);
+		r->has_service = true;
 		q += 35;
 		if (!tetra_get(b, q++))
 			return;
@@ -253,12 +254,26 @@ static void sdu(tetra_dl_t *m, tetra_res_t *r, const uint8_t *b, unsigned q, uns
 		if (q + 20 > end)
 			return;
 		r->call_id = (uint16_t)tetra_val(b, q, 14);
+		r->person = tetra_val(b, q + 14, 2) == 0;	// granted; 3: to another one, sent to the rest of the call
 		q += 19;
 		if (!tetra_get(b, q++))
 			return;
 		q += q < end && tetra_get(b, q) ? 7 : 1;
 		r->party = party(b, q, end);
-	} else if (r->pdu == TETRA_D_CONNECT || r->pdu == TETRA_D_TX_CEASED || r->pdu == TETRA_D_RELEASE) {
+	} else if (r->pdu == TETRA_D_CONNECT) {
+		if (q + 25 > end)
+			return;
+		r->call_id = (uint16_t)tetra_val(b, q, 14);
+		r->person = true;
+		q += 24;
+		if (!tetra_get(b, q++))
+			return;
+		q += q < end && tetra_get(b, q) ? 5 : 1;	// call priority
+		if (q + 9 <= end && tetra_get(b, q)) {
+			r->service = (uint8_t)tetra_val(b, q + 1, 8);
+			r->has_service = true;
+		}
+	} else if (r->pdu == TETRA_D_TX_CEASED || r->pdu == TETRA_D_RELEASE) {
 		if (q + 14 <= end)
 			r->call_id = (uint16_t)tetra_val(b, q, 14);
 	}
