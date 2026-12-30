@@ -2755,15 +2755,16 @@ static void sim_tetra_set(const char *what)
 		return;
 	}
 	*v = (tetra_view_t){ .state = TETRA_CAMPED, .voice = true, .cell = true, .sysinfo = true, .air_enc = true, .quality = 99, .cc = 5,
-		.mcc = 999, .mnc = 12, .la = 1021, .hz = 391012500, .main_hz = 391012500, .rssi_dbm = -78, .off_hz = -140,
+		.mcc = 999, .mnc = 12, .la = 1021, .hz = 431012500, .main_hz = 431012500, .rssi_dbm = -78, .off_hz = -140,
 		.last_ssi = 10305, .last_party = 1002117, .last_ms = now_ms - 48000u, .nb_n = 4,
-		.nb_hz = { 390512500, 391262500, 392037500, 393487500 }, .nb_la = { 1022, 1023, 1024, 1025 },
-		.nb_dbm = { -86, -82, -93, -101 }, .meas_ms = now_ms - 3000u, .cell_hz = 391012500, .cell_dbm = -78 };
+		.nb_hz = { 430512500, 431262500, 432037500, 433487500 }, .nb_la = { 1022, 1023, 1024, 1025 },
+		.nb_dbm = { -86, -82, -93, -101 }, .meas_ms = now_ms - 3000u, .cell_hz = 431012500, .cell_dbm = -78 };
 	v->vfo_last = true;	// the setting's default: from the VFO on the last cell
+	v->band = TETRA_BAND_ALL;
 	if (strcmp(what, "call") == 0) {
 		v->state = TETRA_FOLLOWING;
 		v->follow = v->playing = true;
-		v->hz = 391737500;
+		v->hz = 431737500;
 		v->rssi_dbm = -83;
 		v->meas_ms = now_ms - 45000u;
 		v->quality = 93;
@@ -2773,8 +2774,8 @@ static void sim_tetra_set(const char *what)
 		v->nb_dbm[1] = -71;
 		v->nb_dbm[3] = 0;
 		v->nb_n = 6;
-		v->nb_hz[4] = 392262500;
-		v->nb_hz[5] = 394106250;
+		v->nb_hz[4] = 432262500;
+		v->nb_hz[5] = 434106250;
 		v->nb_dbm[4] = -88;
 		v->nb_dbm[5] = -97;
 	} else if (strcmp(what, "alone") == 0) {	// a cell that names no neighbor
@@ -2797,7 +2798,7 @@ static void sim_tetra_set(const char *what)
 			v->party = 1002003;
 		}
 	} else if (strncmp(what, "direct", 6) == 0) {
-		*v = (tetra_view_t){ .state = TETRA_CAMPED, .voice = true, .direct = true, .quality = 100, .hz = 433500000,
+		*v = (tetra_view_t){ .state = TETRA_CAMPED, .voice = true, .direct = true, .quality = 100, .band = TETRA_BAND_ALL, .hz = 433500000,
 			.rssi_dbm = -84, .off_hz = 310, .last_ssi = 10305, .last_party = 1002117, .last_ms = now_ms - 48000u };
 		if (strcmp(what, "directcall") == 0 || strcmp(what, "directheld") == 0) {
 			v->cell = true;
@@ -2822,7 +2823,7 @@ static void sim_tetra_set(const char *what)
 		v->nb_n = 0;
 		v->scan = TETRA_SCAN_LEVELS;
 		v->scan_percent = 37;
-		v->hz = 391850000;
+		v->hz = 431850000;
 	} else if (strcmp(what, "unmarked") == 0) {
 		v->ssi = 12001;
 	} else if (strcmp(what, "trying") == 0 || strcmp(what, "lost") == 0) {
@@ -2890,7 +2891,7 @@ bool ui_svc_tetra_search(const uint32_t *hz, uint8_t n)
 {
 	if (sim_tetra_view.direct) {
 		sim_tetra_view.scan = TETRA_SCAN_ROUND;
-		sim_tetra_view.hz = n ? hz[0] : tetra_bands[sim_tetra_view.band < TETRA_BANDS ? sim_tetra_view.band : 0].lo_hz;
+		sim_tetra_view.hz = n ? hz[0] : sim_tetra_view.band < TETRA_BANDS ? tetra_bands[sim_tetra_view.band].lo_hz : 430000000u;
 	} else {
 		bool by_itself = sim_tetra_view.search;
 		sim_tetra_set("search");
@@ -2907,8 +2908,8 @@ void ui_svc_tetra_band_set(uint8_t i) { sim_tetra_view.band = i; }
 void ui_svc_tetra_cells(void) { sim_tetra_view.scan = TETRA_SCAN_DONE; }
 bool ui_svc_tetra_cell(uint8_t i, tetra_scan_cell_t *c)
 {
-	static const tetra_scan_cell_t found[] = { { .hz = 391012500, .mcc = 999, .mnc = 12, .la = 1021, .dbm = -78, .cc = 5 },
-						   { .hz = 393487500, .mcc = 999, .mnc = 40, .la = 7, .dbm = -97, .cc = 1 } };
+	static const tetra_scan_cell_t found[] = { { .hz = 431012500, .mcc = 999, .mnc = 12, .la = 1021, .dbm = -78, .cc = 5 },
+						   { .hz = 433487500, .mcc = 999, .mnc = 40, .la = 7, .dbm = -97, .cc = 1 } };
 
 	if (sim_tetra_view.scan != TETRA_SCAN_DONE || i >= sizeof found / sizeof *found)
 		return false;

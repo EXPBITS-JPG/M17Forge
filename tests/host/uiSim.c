@@ -189,7 +189,7 @@ static const struct { const char *name, *script; } gallery[] = {
 	{ "tetra_direct_info", "tetra:directcall ok 6 up ok ctx" },
 	{ "tetra_frequency", "tetra:direct ok 6 up ok 4 3 3 5" },
 	{ "tetra_search", "tetra:search ok 6 up ok" },
-	{ "tetra_search_menu", "tetra:idle ok 6 up ok ok down ok 4" },
+	{ "tetra_search_menu", "tetra:idle ok 6 up ok ok down ok down down down" },
 	{ "tetra_scan_menu", "tetra:direct ok 6 up ok ok down ok" },
 	{ "tetra_scan", "tetra:direct ok 6 up ok ok down ok 2" },
 	{ "tetra_memories", "tetra:direct ok 6 up ok ok down down ok ok ok" },

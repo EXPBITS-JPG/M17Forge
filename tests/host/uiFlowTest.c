@@ -372,7 +372,7 @@ static const flow_t flows[] = {
 	{ "TETRA: Back to the VFO, in FM", "ok 4 up ok quick vmode back quick vmode back", "back ok", "screen=home mode=fm vfo=1", 2, false },
 	{ "TETRA: from the VFO on its frequency, set", "tetra:idle ok 6 up ok ok down ok", "3", "screen=tetra-search shows=VFO_freq", 1, false },
 	{ "TETRA: from the VFO on the last cell", "tetra:idle ok 6 up ok ok down ok back back back ok back back back ok 4 up ok quick vmode back quick vmode", "back", "screen=tetra hides=146.520", 1, false },
-	{ "TETRA: from the VFO on its frequency", "tetra:idle ok 6 up ok ok down ok 3 back back back ok back back back ok 4 up ok quick vmode back quick vmode", "back", "screen=tetra hides=391.0125", 1, false },
+	{ "TETRA: from the VFO on its frequency", "tetra:idle ok 6 up ok ok down ok 3 back back back ok back back back ok 4 up ok quick vmode back quick vmode", "back", "screen=tetra hides=431.0125", 1, false },
 	{ "TETRA: from the VFO, once accepted", "ok 4 up ok quick vmode back quick vmode", "back", "screen=tetra", 1, false },
 	{ "TETRA: the VFO's mode goes on to FM", "ok 4 up ok quick vmode back quick vmode vmode", "back", "screen=home mode=fm vfo=1", 1, false },
 	{ "TETRA: open at power off, open again", "tetra:idle ok 6 up ok", "reboot", "screen=tetra", 0, false },
@@ -1721,9 +1721,9 @@ static const flow_t flows[] = {
 #if CONFIG_TETRA
 // The cells' levels: on a tall display (UI_TALL_PX), and not on a small one
 static const flow_t tetra_tall_flows[] = {
-	{ "TETRA cells", "tetra:better ok 6 up ok", "", "shows=Cells shows=391.2625 shows=-71 shows=394.10625", 0, false },
-	{ "TETRA cells: held in a call", "tetra:call ok 6 up ok", "", "shows=Neighbors_held shows=10201 shows=391.7375 shows=-83", 0, false },
-	{ "TETRA cells: a cell that names none", "tetra:alone ok 6 up ok", "", "shows=Cells shows=-78 hides=391.2625", 0, false },
+	{ "TETRA cells", "tetra:better ok 6 up ok", "", "shows=Cells shows=431.2625 shows=-71 shows=434.10625", 0, false },
+	{ "TETRA cells: held in a call", "tetra:call ok 6 up ok", "", "shows=Neighbors_held shows=10201 shows=431.7375 shows=-83", 0, false },
+	{ "TETRA cells: a cell that names none", "tetra:alone ok 6 up ok", "", "shows=Cells shows=-78 hides=431.2625", 0, false },
 	{ "TETRA cells: none in direct mode", "tetra:directcall ok 6 up ok", "", "hides=Cells shows=Rep.", 0, false },
 };
 static const flow_t tetra_small_flows[] = {
