@@ -626,7 +626,9 @@ static bool above(const tetra_heard_t *a, const tetra_heard_t *b)
 {
 	if (a->mark || b->mark)
 		return a->mark && (!b->mark || a->mark < b->mark);
-	if (a->heard && b->heard && a->ms != b->ms)
+	if (a->heard != b->heard)
+		return a->heard;	// not by number: three of them went round, none was first and the list was empty
+	if (a->heard && a->ms != b->ms)
 		return (int32_t)(a->ms - b->ms) > 0;
 	return a->ssi < b->ssi;
 }

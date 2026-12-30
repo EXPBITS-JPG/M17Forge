@@ -121,6 +121,21 @@ static void testBefore(void)
 	tetra_rx_forget(&m, 400);
 	CHECK(tetra_rx_group(&m, 0, &g) && g.ssi == 10201 && g.mark == 1 && tetra_rx_group(&m, 1, &g) && g.ssi == 500 && g.mark == 2, "no gap left");
 	tetra_rx_forget(&m, 500);
+	// Heard now and in earlier sessions, whatever their numbers
+	for (unsigned i = 0; i < 3; i++) {
+		static const struct { uint32_t ssi, ms; bool heard; } was[3] = { { 5, 900, true }, { 3, 0, false }, { 1, 800, true } };
+
+		tetra_rx_remember(&m, was[i].ssi, false);
+		for (unsigned k = 0; k < TETRA_HEARD_MAX; k++)
+			if (m.heard[k].ssi == was[i].ssi) {
+				m.heard[k].heard = was[i].heard;
+				m.heard[k].ms = was[i].ms;
+			}
+	}
+	CHECK(tetra_rx_group(&m, 1, &g) && g.ssi == 5 && tetra_rx_group(&m, 2, &g) && g.ssi == 1 && tetra_rx_group(&m, 3, &g) && g.ssi == 3,
+	      "the latest heard, then those of earlier sessions");
+	for (uint32_t s = 1; s < 6; s += 2)
+		tetra_rx_forget(&m, s);
 	run(1000, 1, 0, 0);
 	for (uint8_t i = 0; i < TETRA_HEARD_MAX; i++) {
 		call(13000u + i, 12, false, 0);
