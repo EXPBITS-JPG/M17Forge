@@ -6,6 +6,7 @@
 #include <string.h>
 #include "board.h"
 #include "radio/radio_am.h"
+#include "radio/radio_bands.h"
 #include "ui_screens.h"
 #include "ui_nav.h"		// ui_recent_get, ui_tetra_on
 #include "hs_history.h"		// the hotspot screen's recent callers (CONFIG_HOTSPOT_HISTORY)
@@ -4859,6 +4860,9 @@ bool ui_quick_tile(int tile, const radio_view_t *v, const ui_state_t *s, char *l
 		return v->ch.mode == RADIO_MODE_FM;
 	}
 	case QT_MODE:
+		if (editing)
+			sb_str(&b, s->mode_edit == UI_MODE_ALT ? radio_alt_name(v->ch.rx_hz) : ui_mode_name(s->mode_edit));
+		else
 #if CONFIG_TETRA
 		if (s->vfo_tetra)
 			sb_str(&b, "TETRA");

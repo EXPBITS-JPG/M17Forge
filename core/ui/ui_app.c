@@ -1708,6 +1708,104 @@ static bool split_commit(void)
 	return true;
 }
 
+static void quick_unavailable(uint8_t kind);
+
+// The VFO's modes in the order Up goes through them, each where the board runs it: FM and the band's other way to
+// receive it (AM or narrow FM), the digital ones (dPMR is NXDN's engine with the NXDN settings' dPMR on), AUTO, and
+// TETRA, a receiver of its own over a VFO in FM
+static const uint8_t vfo_modes[] = {
+	RADIO_MODE_FM, UI_MODE_ALT, RADIO_MODE_DMR, RADIO_MODE_P25, RADIO_MODE_NXDN, UI_MODE_DPMR, RADIO_MODE_M17,
+	RADIO_MODE_DSTAR, RADIO_MODE_YSF, UI_MODE_AUTO, RADIO_MODE_TETRA,
+};
+
+static uint8_t mode_now(void)
+{
+#if CONFIG_TETRA
+	if (ui_st.vfo_tetra)
+		return RADIO_MODE_TETRA;
+#endif
+#if CONFIG_AUTO_MODE
+	if (view->auto_mode != RADIO_AUTO_OFF)
+		return UI_MODE_AUTO;
+#endif
+#if CONFIG_DPMR
+	if (view->ch.mode == RADIO_MODE_NXDN && view->nxdn.dpmr)
+		return UI_MODE_DPMR;
+#endif
+	return view->ch.mode == RADIO_MODE_FM && view->ch.alt_rx && radio_alt_rx(view->ch.rx_hz) ? UI_MODE_ALT : view->ch.mode;
+}
+
+static bool mode_offered(uint8_t m)
+{
+	uint32_t feat = ui_svc_features();
+	uint32_t digital = UI_FEAT_P25 | UI_FEAT_NXDN | (CONFIG_M17 ? UI_FEAT_M17 : 0) |
+		(CONFIG_DSTAR ? UI_FEAT_DSTAR : 0) | (CONFIG_YSF ? UI_FEAT_YSF : 0);
+	bool listen = view->bcast || radio_listen_band(view->ch.rx_hz);
+
+	feat &= digital;
+	switch (m) {
+	case RADIO_MODE_FM: return true;
+	case UI_MODE_ALT: return radio_alt_rx(view->ch.rx_hz);
+#if CONFIG_TETRA
+	case RADIO_MODE_TETRA: {	// from a broadcast station too, on its own last frequency
+		tetra_view_t tv;
+		return !(listen && view->am) && ui_svc_tetra_view(&tv);
+	}
+#endif
+	case RADIO_MODE_DMR: return !listen;
+	case RADIO_MODE_P25: return !listen && (feat & UI_FEAT_P25) != 0;
+	case UI_MODE_DPMR: return CONFIG_DPMR && !listen && (feat & UI_FEAT_NXDN) != 0;
+	case RADIO_MODE_NXDN: return !listen && (feat & UI_FEAT_NXDN) != 0;
+	case RADIO_MODE_M17: return !listen && (feat & UI_FEAT_M17) != 0;
+	case RADIO_MODE_DSTAR: return !listen && (feat & UI_FEAT_DSTAR) != 0;
+	case RADIO_MODE_YSF: return !listen && (feat & UI_FEAT_YSF) != 0;
+	case UI_MODE_AUTO: return CONFIG_AUTO_MODE && !listen && view->vfo && feat != 0;
+	default: return false;
+	}
+}
+
+// The mode after m (dir 1) or before it (-1), m itself when there is no other
+static uint8_t mode_step(uint8_t m, int dir)
+{
+	int n = (int)sizeof vfo_modes, i = 0;
+
+	while (i < n - 1 && vfo_modes[i] != m)
+		i++;
+	for (int k = 0; k < n; k++) {
+		i = (i + dir + n) % n;
+		if (vfo_modes[i] == m || mode_offered(vfo_modes[i]))
+			return vfo_modes[i];
+	}
+	return m;
+}
+
+static void mode_set(uint8_t to)
+{
+	static char msg[12];	// the toast keeps the pointer
+	sbuf_t b;
+	uint8_t was = mode_now(), under = to;
+
+	if (to == was)
+		return;
+#if CONFIG_TETRA
+	if (was == RADIO_MODE_TETRA)
+		was = RADIO_MODE_FM;	// what the VFO is in under it
+	if (to == RADIO_MODE_TETRA)
+		under = RADIO_MODE_FM;	// the receiver opens once this menu is left
+#endif
+	if (under != was && !ui_svc_mode(under)) {
+		quick_unavailable(QT_MODE);
+		return;
+	}
+#if CONFIG_TETRA
+	ui_st.vfo_tetra = to == RADIO_MODE_TETRA;
+#endif
+	sb_init(&b, msg, sizeof msg);
+	sb_str(&b, "VFO: ");	// the VFO keeps its mode; a mode's name is never translated
+	sb_str(&b, to == UI_MODE_ALT ? radio_alt_name(view->ch.rx_hz) : ui_mode_name(to));
+	ui_toast(msg);
+}
+
 static void quick_change(uint8_t kind, int8_t dir)
 {
 	switch (kind) {
@@ -1731,6 +1829,9 @@ static void quick_change(uint8_t kind, int8_t dir)
 		ui_st.cc_edit = (uint8_t)(c < 0 ? 15 : c > 15 ? 0 : c);
 		break;
 	}
+	case QT_MODE:	// shown on the tile; the radio changes on OK
+		ui_st.mode_edit = mode_step(ui_st.mode_edit, dir);
+		break;
 	case QT_BRIGHTNESS: {
 		int b = ui_st.brightness + dir * 10;
 		ui_st.brightness = (uint8_t)(b < 10 ? 10 : b > 100 ? 100 : b);
@@ -1751,6 +1852,8 @@ static void quick_close_editor(void)
 		ui_toast(TR(WHY_COLOR_CODE_NOT_IN_BUILD, "Color code: not in this build"));
 	if (kind == QT_BRIGHTNESS)
 		ui_svc_setting_set(UI_SET_BRIGHTNESS, ui_st.brightness);
+	if (kind == QT_MODE && ui_st.quick_edit)
+		mode_set(ui_st.mode_edit);
 	ui_st.quick_edit = false;
 }
 
@@ -1861,81 +1964,20 @@ static void quick_activate(int tile)
 		ui_st.quick_edit = true;	// the hint row says what Up / Down and the digits do
 		break;
 	case QT_MODE: {
-		// FM, DMR, P25, NXDN, dPMR, M17, D-STAR, YSF in turn: each where the board runs it (the view may change at once:
-		// the host simulator). dPMR runs on NXDN's engine: NXDN with the NXDN settings' dPMR on
-		uint32_t feat = ui_svc_features();
-		bool p25 = (feat & UI_FEAT_P25) != 0, nxdn = (feat & UI_FEAT_NXDN) != 0, m17 = CONFIG_M17 && (feat & UI_FEAT_M17) != 0;
-		bool dstar = CONFIG_DSTAR && (feat & UI_FEAT_DSTAR) != 0, ysf = CONFIG_YSF && (feat & UI_FEAT_YSF) != 0;
-		uint8_t m = view->ch.mode;
-		// After the DMR-family modes: M17, D-STAR, YSF, each where it runs, then FM
-		uint8_t tail = m == RADIO_MODE_YSF ? RADIO_MODE_FM :
-			m == RADIO_MODE_DSTAR ? (ysf ? RADIO_MODE_YSF : RADIO_MODE_FM) :
-			m == RADIO_MODE_M17 ? (dstar ? RADIO_MODE_DSTAR : ysf ? RADIO_MODE_YSF : RADIO_MODE_FM) :
-			m17 ? RADIO_MODE_M17 : dstar ? RADIO_MODE_DSTAR : ysf ? RADIO_MODE_YSF : RADIO_MODE_FM;
-#if CONFIG_DPMR
-		bool dpmr_now = view->ch.mode == RADIO_MODE_NXDN && view->nxdn.dpmr;
-#else
-		bool dpmr_now = false;
-#endif
-		uint8_t to = view->ch.mode == RADIO_MODE_FM ? RADIO_MODE_DMR :
-			view->ch.mode == RADIO_MODE_DMR && p25 ? RADIO_MODE_P25 :
-			(view->ch.mode == RADIO_MODE_DMR || view->ch.mode == RADIO_MODE_P25) && nxdn ? RADIO_MODE_NXDN :
-			view->ch.mode == RADIO_MODE_NXDN && !dpmr_now && CONFIG_DPMR ? UI_MODE_DPMR :
-			tail;
-#if CONFIG_AUTO_MODE
-		// AUTO after the last mode, then TETRA and FM
-		if (view->auto_mode != RADIO_AUTO_OFF)
-			to = RADIO_MODE_FM;
-		else if (to == RADIO_MODE_FM && view->vfo && (p25 || nxdn || m17 || dstar || ysf))
-			to = UI_MODE_AUTO;
-#endif
-		static char msg[12];	// the toast keeps the pointer
-		sbuf_t b;
-#if CONFIG_TETRA
-		if (ui_st.vfo_tetra) {		// the VFO is in FM
-			ui_st.vfo_tetra = false;
-			ui_toast("VFO: FM");
-			break;
+		uint8_t next = mode_step(mode_now(), 1), after = mode_step(next, 1);
+
+		if (next == mode_now()) {
+			if (view->bcast || radio_listen_band(view->ch.rx_hz))
+				ui_toast(view->am ? TR(QUICK_WHY_AM_ONLY_AIR_BAND, "AM only in the air band") :
+					TR(QUICK_WHY_FM_ONLY_BROADCAST, "FM only in the broadcast band"));
+			else
+				quick_unavailable(kind);
+		} else if (after == mode_now() || after == next) {
+			mode_set(next);		// two of them: the other one, as any tile with two values
+		} else {
+			ui_st.mode_edit = mode_now();
+			ui_st.quick_edit = true;
 		}
-#endif
-		// FM, then the band's other way to receive it, AM or narrow FM, before the digital modes
-		bool alt = m == RADIO_MODE_FM && view->ch.alt_rx, listen = view->bcast || radio_listen_band(view->ch.rx_hz);
-		if (m == RADIO_MODE_FM && !alt && view->auto_mode == RADIO_AUTO_OFF && radio_alt_rx(view->ch.rx_hz))
-			to = UI_MODE_ALT;
-		else if (alt && listen)
-			to = RADIO_MODE_FM;
-#if CONFIG_TETRA
-		tetra_view_t tb;
-		if (to != UI_MODE_ALT && listen && !view->am && ui_svc_tetra_view(&tb)) {	// a station has no other mode: TETRA is next, on its own frequency
-			if (alt)
-				(void)ui_svc_mode(RADIO_MODE_FM);
-			ui_st.vfo_tetra = true;
-			ui_toast("VFO: TETRA");
-			break;
-		}
-#endif
-		if (to != RADIO_MODE_FM && to != UI_MODE_ALT && listen) {
-			ui_toast(view->am ? TR(QUICK_WHY_AM_ONLY_AIR_BAND, "AM only in the air band") :
-				TR(QUICK_WHY_FM_ONLY_BROADCAST, "FM only in the broadcast band"));
-			break;
-		}
-		if (!ui_svc_mode(to)) {
-			quick_unavailable(kind);
-			break;
-		}
-#if CONFIG_TETRA
-		// After the last mode, before FM: TETRA, over a VFO already in FM. The receiver opens once this menu is left
-		tetra_view_t tv;
-		if (to == RADIO_MODE_FM && ui_svc_tetra_view(&tv)) {
-			ui_st.vfo_tetra = true;
-			ui_toast("VFO: TETRA");
-			break;
-		}
-#endif
-		sb_init(&b, msg, sizeof msg);
-		sb_str(&b, "VFO: ");	// the VFO keeps its mode; a mode's name is never translated
-		sb_str(&b, to == UI_MODE_ALT ? radio_alt_name(view->ch.rx_hz) : ui_mode_name(to));
-		ui_toast(msg);
 		break;
 	}
 	case QT_MONITOR:
@@ -2061,6 +2103,8 @@ bool ui_quick_key(const input_event_t *ev)
 		} else if (ui_st.quick_edit && kind == QT_BRIGHTNESS) {
 			ui_st.brightness = (uint8_t)(d == 0 ? 100 : d * 10);
 			quick_close_editor();
+		} else if (ui_st.quick_edit && kind == QT_MODE && d == ui_st.quick_focus + 1) {
+			quick_change(kind, 1);	// its own key again: the next one
 		} else if (d == 0) {
 			ui_st.quick_edit = false;
 			ui_push(SCR_SETTINGS, 0);
@@ -2103,6 +2147,9 @@ bool ui_quick_key(const input_event_t *ev)
 		// takes back the TX digits typed
 		if (press && ui_st.quick_edit && kind == QT_SPLIT && ui_st.entry_len > 0) {
 			ui_st.entry_digits[--ui_st.entry_len] = 0;
+			dirty = true;
+		} else if (press && ui_st.quick_edit && kind == QT_MODE) {
+			ui_st.quick_edit = false;	// not in effect yet: the mode stays
 			dirty = true;
 		} else if (press) {
 			if (ui_st.quick_edit)

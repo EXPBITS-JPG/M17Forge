@@ -3819,6 +3819,25 @@ static bool check(const char *kv, char *err, size_t len)
 	return ok;
 }
 
+// "mode": the next mode on the channel editor's Mode row, "vmode" on the VFO's tile, one step however many modes the
+// build has: with more than two the key opens the spinner, then up and OK. Counted as one press
+static bool next_mode(bool tile, char *err, size_t len)
+{
+	bool open = false;
+	int n = presses + 1;
+
+	if (!press(tile ? "4" : "ok", false, err, len))
+		return false;
+	for (int i = 0; i + 1 < live_n; i++)
+		open |= strcmp(live[i].s, "Mode") == 0 && live[i + 1].s[0] == '<';
+	if (tile ? ui_st.quick_edit : open) {
+		if (!press("up", false, err, len) || !press("ok", false, err, len))
+			return false;
+	}
+	presses = n;
+	return true;
+}
+
 static bool run_token(char *t, char *err, size_t len)
 {
 	char *arg = strchr(t, ':');
@@ -3826,6 +3845,8 @@ static bool run_token(char *t, char *err, size_t len)
 		*arg++ = 0;
 	if (strcmp(t, "long") == 0)
 		return press(arg, true, err, len);
+	if (strcmp(t, "mode") == 0 || strcmp(t, "vmode") == 0)
+		return next_mode(t[0] == 'v', err, len);
 	if (strcmp(t, "ptt") == 0) {
 		uint32_t ms = arg != NULL ? (uint32_t)atoi(arg) : 1000u;
 		if (!on_map(ACT_PTT, false)) {

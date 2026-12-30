@@ -3379,6 +3379,20 @@ static void chinfo_item(uint16_t i, ui_item_t *it)
 		sb_chr(&b, '_');
 		return;
 	}
+	if (editing && r == CE_MODE) {
+		// As the row reads in that mode: the kind a new channel of it gets, or the stored one's
+		channel_t c = *ch;
+		c.alt_rx = ced_val == CED_ALT;
+		c.kind = CODEPLUG_KIND_NONE;
+		sb_str(&b, ced_val == CED_FM ? radio_am_tx_refused(c.rx_hz) ? "AM" : radio_fm_name(&c) :
+			ced_val == CED_ALT ? radio_alt_name(c.rx_hz) : ced_val == CED_DPMR ? "dPMR" :
+			ced_val == CED_KIND ? codeplug_kind_name(ced_orig.kind) :
+			ced_val == CED_TETRA_TMO ? codeplug_kind_name(CODEPLUG_KIND_TETRA_TMO) :
+			ced_val == CED_TETRA_DMO ? codeplug_kind_name(CODEPLUG_KIND_TETRA_DMO) :
+			ui_mode_name(ced_val == CED_DMR ? RADIO_MODE_DMR : ced_val == CED_P25 ? RADIO_MODE_P25 :
+				ced_val == CED_NXDN ? RADIO_MODE_NXDN : ced_val == CED_YSF ? RADIO_MODE_YSF : RADIO_MODE_POCSAG));
+		return;
+	}
 #endif
 	switch (r) {
 	case CE_NAME:
@@ -3676,9 +3690,24 @@ static bool ced_typed_tone(subtone_t *t)
 	return true;
 }
 
+// The mode after s (dir 1) or before it (-1) this channel can take (ced_step_ok), s itself when there is no other
+static uint8_t ced_step_next(uint8_t s, int dir)
+{
+	bool listen = radio_listen_band(ced_ch.rx_hz);
+	uint8_t to = s;
+
+	do
+		to = (uint8_t)((to + dir + CED_STEPS) % CED_STEPS);
+	while (to != s && !ced_step_ok(to, listen));
+	return to;
+}
+
 static void ced_spin(int dir)
 {
 	switch (ced_edit) {
+	case CE_MODE:
+		ced_val = ced_step_next((uint8_t)ced_val, dir);
+		break;
 	case CE_POWER: {
 		int32_t n = board.power_count + 1;	// the levels, then the radio's
 		ced_val = (ced_val + dir + n) % n;
@@ -3897,6 +3926,10 @@ static void ced_commit(void)
 		}
 		*(ced_edit == CE_RX_TONE ? &c->rx_tone : &c->tx_tone) = ced_tone;
 		break;
+	case CE_MODE:
+		if (ced_val != ced_step_of(c))
+			ced_step_set(c, (uint8_t)ced_val);
+		break;
 	default:
 		break;
 	}
@@ -3977,18 +4010,20 @@ static void chinfo_select(uint16_t i, bool hold)
 	switch (r) {
 	case CE_NAME: ui_text_open(c->name, CODEPLUG_NAME_LEN); break;
 	case CE_MODE: {
-		// The next step this channel can take (ced_step_ok). A stored channel of a kind left for another mode loses
-		// its tag when it is saved (channel-modes.md 2.4), after Save asks. In a listen band FM is all there is:
-		// AM in the air band, FM on the broadcast receiver
-		bool listen = radio_listen_band(c->rx_hz);
-		uint8_t s = ced_step_of(c);
-		do
-			s = (uint8_t)((s + 1) % CED_STEPS);
-		while (!ced_step_ok(s, listen));
-		if (listen && s == ced_step_of(c))	// a plain channel: OK can't change it there
-			ui_toast(radio_am_tx_refused(c->rx_hz) ? TR(WHY_AIR_BAND_RX_ONLY, "Air band: receive only") :
-				TR(WHY_BROADCAST_RX_ONLY, "Broadcast: receive only"));
-		ced_step_set(c, s);
+		// The modes this channel can take (ced_step_ok): the other one of two, else the spinner. A stored channel of a
+		// kind left for another mode loses its tag when it is saved (channel-modes.md 2.4), after Save asks. In a
+		// listen band FM is all there is: AM in the air band, FM on the broadcast receiver
+		uint8_t s = ced_step_of(c), next = ced_step_next(s, 1), after = ced_step_next(next, 1);
+		if (next == s) {	// OK can't change it there
+			if (radio_listen_band(c->rx_hz))
+				ui_toast(radio_am_tx_refused(c->rx_hz) ? TR(WHY_AIR_BAND_RX_ONLY, "Air band: receive only") :
+					TR(WHY_BROADCAST_RX_ONLY, "Broadcast: receive only"));
+		} else if (after == s || after == next) {
+			ced_step_set(c, next);
+		} else {
+			ced_edit = r;
+			ced_val = s;
+		}
 		break;
 	}
 	case CE_RX:
