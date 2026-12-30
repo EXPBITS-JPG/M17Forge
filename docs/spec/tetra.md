@@ -174,7 +174,8 @@ repeater), about 200 traffic timeslots each, on a computer:
 - **Private calls**: off at first. On, with no groups set, every clear one. With groups, only when one of its two radios
   has talked in one of them since they were set: the call itself names no group. The last 32 such radios are kept, in
   memory only. One announced before it has a channel (it rings first) is known as private from the announcement.
-- **Group or private**: the basic service of the D-SETUP says it, or of a D-CONNECT that brings it. With both missed (a
+- **Group or private** (a D-SETUP without options is 36 bits: a running call is announced so every 2 s; one cut short
+  says nothing, and is a group): the basic service of the D-SETUP says it, or of a D-CONNECT that brings it. With both missed (a
   late start, a neighbor measured), by the address: one that talked, or that a D-TX-GRANTED allowed to talk (transmission
   grant 0), is a radio's (`tetra_follow_person`, the last 32), and its call private until a PDU with the same marker and
   call identifier names the group. The network addresses each turn of a private call to both radios: the call identifier
