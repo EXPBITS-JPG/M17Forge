@@ -1,0 +1,3 @@
+DM-32UV con set-up B: TETRA ya no debería cortarse al tocar o mover la radio, tampoco con señal muy fuerte. Medido en simulación: contadnos cómo os va
+Doble escucha: al volver a una zona, sigue en el último canal que usaste en ella
+YSF: se envía también el dato del equipo, que puede ayudar a que los Yaesu muestren el indicativo. Falta confirmarlo
