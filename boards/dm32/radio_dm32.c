@@ -1257,9 +1257,10 @@ static bool tx_ook(const uint8_t *bits, uint16_t nbits, uint16_t te_us, uint8_t 
 #define LORA_MHZ_PER_UNIT	25184u		// sweeping, 0.1 % above the steady 25159
 // Set-up B's chip does the same with the sign the other way round (1 up, 3 down) and less for a unit (measured with an
 // SDR at 433.775 MHz, the same steady and sweeping, linear to 100 kHz)
-#define LORA_MHZ_PER_UNIT_B	24412u
+#define LORA_MHZ_PER_UNIT_B	24407u
 #define LORA_STEP_US		190u
 #define LORA_PTT_US		60000u
+#define LORA_EDGE_US		8u	// waited with the interrupts off
 
 static uint32_t lora_unit(void) { return rf_b ? LORA_MHZ_PER_UNIT_B : LORA_MHZ_PER_UNIT; }
 
@@ -1327,39 +1328,54 @@ static void lora_play(void)
 	UBaseType_t prio = uxTaskPriorityGet(NULL);
 	vTaskPrioritySet(NULL, configMAX_PRIORITIES - 1);	// another task's turn costs the chirp
 	const uint32_t air = lora_air_us(n) * 16u, step = LORA_STEP_US * 16u;	// 1/16 us
-	uint32_t t0 = hrc_cycles(), t = 0, last = 0, due = 0, phase = 0;
+	uint32_t t0 = hrc_cycles(), t = 0, due = 0, phase = 0;
 	int32_t set = lora_dev_hz16(lora_dev_word(-62500));
 	bool up = false;		// PTT was seen up: a line held low by the cable is no press
 	uint32_t high = 0, fed = 0;
-	while (transmitting && (t = (hrc_cycles() - t0) / 21u * 4u) < air) {
+	while (transmitting && due < air) {
+		// The word first, then its moment to the cycle: where a chirp folds, 125 kHz away, 4 us are half a turn
+		uint32_t end = due + step < air ? due + step : air - 1u;
+		int32_t ff = lora_offset_hz(syms, n, (due + (end - due) / 2u) / 16u);
+		uint32_t ahead = (uint32_t)(((int64_t)ff * step * 17592186) >> 16);
+		int32_t err = (int32_t)(lora_phase(syms, n, end) - phase - ahead);	// cycles / 2^32
+		int32_t hz = ff + (int32_t)((int64_t)err * 1000000 / (int32_t)LORA_STEP_US >> 32);
+		uint16_t w = lora_dev_word(hz > 75000 ? 75000 : hz < -75000 ? -75000 : hz);
+		int32_t next = lora_dev_hz16(w);
+		uint32_t irq;
+
+		for (;;) {
+			irq = hrc_irq_save();
+			t = (hrc_cycles() - t0) / 21u * 4u;
+			if (t + LORA_EDGE_US * 16u >= due)
+				break;
+			hrc_irq_restore(irq);
+		}
+		while (t < due)
+			t = (hrc_cycles() - t0) / 21u * 4u;
+		fd6818_write(&fd, FD6818_REG_BAND_B, w);
+		hrc_irq_restore(irq);
 		if (hrc_pin_read(PIN_PTT)) {
 			up = true;
 			high = t;
 		} else if (up && t - high >= LORA_PTT_US * 16u) {
 			break;		// PTT: the user's turn. Longer than a character of the serial line it shares
 		}
+		// set until t, next from there to the step's end. 2^32 / 1e6 / 256
+		phase += (uint32_t)(((int64_t)set * (int64_t)(t - due) * 1099512) >> 16);
+		phase += (uint32_t)(((int64_t)next * (int64_t)(due + step - t) * 1099512) >> 16);
+		set = next;
+		due += step;
 		if (t - fed >= 500000u * 16u) {
 			fed = t;
 #if CONFIG_WATCHDOG
 			watchdog_kick(hal_millis());	// no idle task meanwhile: a packet over 3 s restarted the radio
 #endif
 		}
-		if (t < due)
-			continue;
-		phase += (uint32_t)(((int64_t)set * (int64_t)(t - last) * 1099512) >> 16);	// 2^32 / 1e6 / 256
-		last = t;
-		due = t + step;
-		uint32_t end = due < air ? due : air - 1u;
-		int32_t ff = lora_offset_hz(syms, n, (t + (end - t) / 2u) / 16u);
-		uint32_t ahead = (uint32_t)(((int64_t)ff * step * 17592186) >> 16);
-		int32_t err = (int32_t)(lora_phase(syms, n, end) - phase - ahead);	// cycles / 2^32
-		int32_t hz = ff + (int32_t)((int64_t)err * 1000000 / (int32_t)LORA_STEP_US >> 32);
-		uint16_t w = lora_dev_word(hz > 75000 ? 75000 : hz < -75000 ? -75000 : hz);
-		fd6818_write(&fd, FD6818_REG_BAND_B, w);
-		set = lora_dev_hz16(w);
 	}
+	lora_sent = due >= air;
+	if (lora_sent)			// the last step
+		hal_delay_us(LORA_STEP_US);
 	vTaskPrioritySet(NULL, prio);
-	lora_sent = t >= air;
 	fd6818_write(&fd, FD6818_REG_SUBAUDIO, r51);
 	fd6818_write(&fd, FD6818_REG_CTCSS_FREQ, r07);
 	fd6818_write(&fd, FD6818_REG_BAND_B, r40);	// the carrier stays until the key is up, unmodulated

@@ -39,7 +39,8 @@ steps, all of 13 packets came through 2 dB over the level where none did, also 4
 ## 2. Transmit (`core/lora/lora_tx.c`, the board's part)
 
 The RF chip's DCS generator, with a code of all ones, moves the carrier by a constant amount that its gain register
-sets, the synthesizer locked. One write a step, every 190 us, follows the chirp over its 125 kHz with a continuous
+sets, the synthesizer locked. One write a step, every 190 us to the quarter microsecond (the word is worked out before
+its moment comes), follows the chirp over its 125 kHz with a continuous
 phase; each step takes back the phase error of the ones before. The microphone and the modem are off, and 250 ms of
 carrier come before the preamble: the audio's transient moves the frequency by 300 Hz at first.
 
@@ -51,6 +52,9 @@ The two RF set-ups differ in the generator's sign and scale, both measured with 
 | B | 1 up, 3 down | 24.41 | 100 kHz |
 
 With set-up A's sign a set-up B radio sends every chirp upside down, and no gateway hears a packet.
+
+Recorded with an SDR beside a set-up B radio, a 4 s packet's symbols keep some 0.98 of an ideal chirp's peak; what is lost
+towards the end is the two clocks' 2 ppm. The watchdog is fed twice a second: the packet keeps the idle task out.
 
 A packet goes out only with the radio idle and within its transmit limits. The radio does nothing else meanwhile.
 Gateways have received its packets at 500 mW from set-up A and at the highest level from set-up B.
