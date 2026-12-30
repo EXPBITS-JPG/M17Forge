@@ -559,6 +559,7 @@ bool radio_tetra_begin(void)
 	raw = bb->rx_wide_raw != NULL ? bb->rx_wide_raw(true) : NULL;
 	if (raw != NULL && !tetra_rx_raw(&m->rx, raw))
 		goto fail;
+	tetra_rx_ring(&m->rx, m->ring, RING - 1u);
 	for (unsigned i = 0; i < keep.n; i++)
 		(void)tetra_rx_mark(&m->rx, keep.mark[i], true);
 	for (unsigned i = 0; i < keep.heard_n && keep.n + i < TETRA_HEARD_MAX; i++)
@@ -847,6 +848,10 @@ bool radio_tetra_ev(radio_tetra_ev_t *e)
 		e->ev[i] = rx->ev[(rx->ev_n - e->n + i) % TETRA_EV];
 	e->weak_avg = rx->weak_avg;
 	e->cost_avg = rx->cost_avg;
+	if (!rx->direct) {
+		e->agains = rx->dl.agains;
+		e->again_good = rx->dl.again_good;
+	}
 	e->snap_addr = (uint32_t)(uintptr_t)snap;
 	e->snap_seq = snap_seq;
 	e->snap_len = snap != NULL ? SNAP : 0;

@@ -16,8 +16,12 @@
 
 static bool sym_open(tetra_rx_t *m)
 {
-	if (m->raw)
-		return tetra_iq_open(&m->iq, m->rate_hz, m->raw);
+	if (m->raw) {
+		if (!tetra_iq_open(&m->iq, m->rate_hz, m->raw))
+			return false;
+		tetra_iq_ring(&m->iq, m->ring, m->ring_mask);
+		return true;
+	}
 	return tetra_fm_open(&m->fm, m->rate_hz, m->counts_per_khz, m->eq, m->eq_n);
 }
 
@@ -121,7 +125,7 @@ static void note(tetra_rx_t *m, char c, const uint8_t *slot, const uint8_t *sure
 // timeslot or two lost now and then, the tap's margin), heard as a blink
 static void speak(tetra_rx_t *m, uint8_t um, const uint8_t slot[54], const uint8_t *sure, bool stolen, uint16_t *surv)
 {
-	uint8_t frame[2][TETRA_FRAME_BYTES];
+	uint8_t frame[2][TETRA_FRAME_BYTES], second[54];
 	bool bad[2] = { true, true }, alone;
 
 	if (um != m->voice_um || m->now - m->voice_ms > VOICE_GAP_MS) {
@@ -133,6 +137,12 @@ static void speak(tetra_rx_t *m, uint8_t um, const uint8_t slot[54], const uint8
 	m->voice_ms = m->now;
 	if (slot) {
 		m->cost = tetra_speech_decode(slot, stolen, sure, surv, frame, bad);
+		// Not in a run of them: the network's, without speech
+		if (!m->direct && (bad[1] || (bad[0] && !stolen)) && m->bad_run < 3u && tetra_dl_slot_again(&m->dl, second)) {
+			slot = second;
+			m->cost = tetra_speech_decode(slot, stolen, sure, surv, frame, bad);
+			m->dl.again_good += !bad[1];
+		}
 		if (!m->direct && m->dl.slot_ks)
 			tetra_speech_decrypt(frame, stolen, m->dl.slot_ks);
 	} else
@@ -229,6 +239,19 @@ bool tetra_rx_voice(tetra_rx_t *m, const tetra_tables_t *t, tetra_pcm_fn on_pcm,
 	return true;
 }
 
+static bool read_again(void *ctx, uint32_t back, unsigned n, uint8_t *out)
+{
+	tetra_rx_t *m = ctx;
+
+	return tetra_iq_wide(&m->iq, m->iq.outs - m->ahead - back, n, out);
+}
+
+static void dl_open(tetra_rx_t *m)
+{
+	tetra_dl_init(&m->dl, on_res, m);
+	m->dl.again = m->raw ? read_again : NULL;
+}
+
 bool tetra_rx_open(tetra_rx_t *m, uint32_t rate_hz, uint16_t counts_per_khz, const int16_t *eq, uint8_t eq_n,
 		   void (*tune)(void *ctx, uint32_t hz), void *ctx)
 {
@@ -240,7 +263,7 @@ bool tetra_rx_open(tetra_rx_t *m, uint32_t rate_hz, uint16_t counts_per_khz, con
 	m->eq_n = eq_n;
 	if (!sym_open(m))
 		return false;
-	tetra_dl_init(&m->dl, on_res, m);
+	dl_open(m);
 	m->dl.key = &m->key;
 	tetra_follow_init(&m->follow, &m->dl, tune, ctx);
 	return true;
@@ -251,7 +274,16 @@ bool tetra_rx_raw(tetra_rx_t *m, const hal_baseband_raw_t *raw)
 	m->raw = raw;
 	if (m->direct)
 		return false;
+	m->dl.again = raw ? read_again : NULL;
 	return sym_open(m);
+}
+
+void tetra_rx_ring(tetra_rx_t *m, const int16_t *ring, uint32_t mask)
+{
+	m->ring = ring;
+	m->ring_mask = mask;
+	if (m->raw && !m->direct)
+		tetra_iq_ring(&m->iq, ring, mask);
 }
 
 void tetra_rx_key(tetra_rx_t *m, tetra_tea_t alg, const uint8_t *ck)
@@ -280,7 +312,7 @@ void tetra_rx_start(tetra_rx_t *m, uint32_t hz, uint32_t now_ms)
 	if (m->direct) {
 		m->direct = false;
 		(void)sym_open(m);		// it took them before
-		tetra_dl_init(&m->dl, on_res, m);
+		dl_open(m);
 		m->dl.key = &m->key;
 		if (m->on_pcm)
 			m->dl.on_slot = on_slot;
@@ -345,6 +377,7 @@ void tetra_rx_samples(tetra_rx_t *m, const int16_t *x, uint16_t n)
 
 		s = m->raw ? tetra_iq_rx(&m->iq, x, k, d) : tetra_fm_rx(&m->fm, x, k, d);	// at 24 kHz and up, fewer symbols than samples
 		for (uint16_t i = 0; i < s; i++) {
+			m->ahead = (uint16_t)(s - 1u - i);
 			tetra_dl_rx(&m->dl, d[i]);
 			if (m->dl.rest) {	// the detector is ahead by the symbols it holds and the ones still here
 				unsigned ahead = TETRA_IQ_DEPTH + TETRA_IQ_LEAD + (s - 1u - i);

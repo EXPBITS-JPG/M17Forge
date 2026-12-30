@@ -432,6 +432,27 @@ static void judge(tetra_iq_t *m)
 	}
 }
 
+void tetra_iq_ring(tetra_iq_t *m, const int16_t *ring, uint32_t mask)
+{
+	m->ring = ring;
+	m->mask = mask;
+	for (unsigned i = 0; i < TETRA_IQ_MARKS; i++)
+		m->mark[i].used = false;
+}
+
+// x: the first sample of the symbol about to be decided
+static void mark(tetra_iq_t *m, const int16_t *x)
+{
+	tetra_iq_mark_t *k = &m->mark[m->mark_at];
+
+	if (m->ring == NULL || !m->locked || m->fresh || m->wake ||
+	    (k->used && m->outs + DEPTH - k->sym < TETRA_IQ_MARK_EVERY))
+		return;
+	m->mark_at = (uint8_t)((m->mark_at + 1u) % TETRA_IQ_MARKS);
+	m->mark[m->mark_at] = (tetra_iq_mark_t){ .sym = m->outs + DEPTH, .at = (uint32_t)(x - m->ring), .t = m->t, .om = m->om,
+						 .th = m->th, .path = m->best, .odd = m->odd, .used = true };
+}
+
 void tetra_iq_rest(tetra_iq_t *m, uint16_t n)
 {
 	if (m->locked)
@@ -454,6 +475,7 @@ uint16_t tetra_iq_rx(tetra_iq_t *m, const int16_t *x, uint16_t n, uint8_t *out)
 				m->th += (uint32_t)m->om;
 				m->odd ^= 1u;
 				out[no++] = 0;
+				m->outs++;
 				if (--m->rest == 0) {
 					paths_start(m);
 					m->fresh = SETTLE;
@@ -492,6 +514,7 @@ uint16_t tetra_iq_rx(tetra_iq_t *m, const int16_t *x, uint16_t n, uint8_t *out)
 				unsigned r = (m->sure >> (3u * (DEPTH - STEER))) & 7u;
 
 				out[no++] = (uint8_t)(bits[q] | r << 2 | r << 5);
+				m->outs++;
 			}
 			judge(m);
 			if (m->n != 0) {		// not a new guess
@@ -500,6 +523,7 @@ uint16_t tetra_iq_rx(tetra_iq_t *m, const int16_t *x, uint16_t n, uint8_t *out)
 				m->odd ^= 1u;
 				m->at = (uint8_t)(m->at == STEER ? 0u : m->at + 1u);
 				m->ny[m->at] = 0;
+				mark(m, &x[i]);
 			}
 		}
 		if (m->ny[m->at] < 2u) {

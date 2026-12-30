@@ -148,6 +148,9 @@ typedef struct {
 	uint16_t weak_avg;		// weak in the right ones, averaged, x4
 	uint16_t cost_avg;		// cost in them, x4
 	uint16_t cost;			// the last timeslot's
+	const int16_t *ring;		// tetra_rx_ring
+	uint32_t ring_mask;
+	uint16_t ahead;			// symbols the detector has given that dl hasn't taken yet
 	tetra_acelp_t acelp;
 	int16_t pcm[TETRA_PCM_SAMPLES];
 } tetra_rx_t;
@@ -157,6 +160,9 @@ bool tetra_rx_open(tetra_rx_t *m, uint32_t rate_hz, uint16_t counts_per_khz, con
 		   void (*tune)(void *ctx, uint32_t hz), void *ctx);
 // After tetra_rx_open: the samples are one branch of the signal, not the discriminator
 bool tetra_rx_raw(tetra_rx_t *m, const hal_baseband_raw_t *raw);
+// The ring tetra_rx_samples' samples are in (mask: its size less 1; 25 ms of them and what waits must fit): a burst of a
+// raw branch that came wrong is read again from it (tetra_iq_wide). Without it none is
+void tetra_rx_ring(tetra_rx_t *m, const int16_t *ring, uint32_t mask);
 bool tetra_rx_locked(const tetra_rx_t *m);	// a network's symbols; never in direct mode
 uint8_t tetra_rx_err_deg(const tetra_rx_t *m);
 // The voice, after tetra_rx_open: false without good codebooks, then calls are only shown. on_pcm is called from

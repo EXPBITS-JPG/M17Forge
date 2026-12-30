@@ -288,6 +288,51 @@ static void receive_rest(double off_hz, double snr_db, double ppm)
 	       left * 200 / all, said[0].n, said[1].n, wrong[0], wrong[1], bad[0], bad[1]);
 }
 
+// Bursts that failed read again by the slower detector (tetra_iq_wide), through the ring they are in
+static struct {
+	tetra_iq_t iq;
+	int16_t ring[4096];
+	unsigned ahead;
+} twice;
+
+static bool read_again(void *ctx, uint32_t back, unsigned n, uint8_t *out)
+{
+	(void)ctx;
+	return tetra_iq_wide(&twice.iq, twice.iq.outs - twice.ahead - back, n, out);
+}
+
+static void receive_again(double snr_db, double ppm, unsigned most)
+{
+	static int16_t pulse[HAL_RAW_PULSE_N][2], pcm[BURSTS * 510];
+	static const hal_baseband_raw_t desc = { .off_hz = 3370, .pulse = pulse };
+	static tetra_dl_t dl;
+	unsigned n = modulate_raw(tx, ntx, pcm, 3370, snr_db, ppm), bad[2], good[2];
+	uint8_t d[64];
+
+	raw_pulse(pulse, HAL_RAW_PULSE_N);
+	for (unsigned pass = 0; pass < 2; pass++) {
+		CHECK(tetra_iq_open(&twice.iq, 32000, &desc), "open raw");
+		tetra_iq_ring(&twice.iq, twice.ring, 4095);
+		tetra_dl_init(&dl, on_res, NULL);
+		dl.again = pass ? read_again : NULL;
+		for (unsigned i = 0; i + 64 <= n; i += 64) {
+			int16_t *x = &twice.ring[i % 4096];
+
+			memcpy(x, pcm + i, 64 * sizeof *x);
+			unsigned k = tetra_iq_rx(&twice.iq, x, 64, d);
+
+			for (unsigned j = 0; j < k; j++) {
+				twice.ahead = k - 1 - j;
+				tetra_dl_rx(&dl, d[j]);
+			}
+		}
+		bad[pass] = dl.crc_bad;
+		good[pass] = dl.crc_good;
+	}
+	printf("again: snr %.0f: blocks %u good %u bad, then %u and %u, %u bursts read again\n", snr_db, good[0], bad[0], good[1], bad[1], dl.agains);
+	CHECK(bad[1] <= most && good[1] >= good[0], "%u blocks bad, %u without reading them again", bad[1], bad[0]);
+}
+
 static void receive(double counts, double off_hz, double noise, bool good)
 {
 	receive_from(false, counts, off_hz, noise, good);
@@ -940,6 +985,10 @@ int main(void)
 	wander_rate = 10;
 	receive_rest(-50, 30, 2);
 	wander_hz = 0;
+	build();
+	receive_again(20, 2, 0);
+	receive_again(16, -2, 0);
+	receive_again(14, 2, 12);
 	printf("tetraTest: %d checks, %d failed\n", checks, failures);
 	return failures ? 1 : 0;
 }

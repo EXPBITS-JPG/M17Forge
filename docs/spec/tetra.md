@@ -13,6 +13,7 @@ positions are not read.
 |---|---|---|
 | `core/tetra/tetra_fm.c` | Symbols from an FM discriminator | 212 B |
 | `core/tetra/tetra_iq.c` | Symbols from one mixer branch, where the discriminator can't give them ([One branch](#one-branch-of-the-signal)) | about 2.4 KB, 1.8 KB of it tables |
+| `core/tetra/tetra_iq_wide.c` | A burst of it that failed, read again with 32 states | about 1.7 KB of stack while it runs |
 | `core/tetra/tetra_dl.c` | Trunked downlink: bursts, cell, time, clear signaling | 1104 B |
 | `core/tetra/tetra_burst.c` | Direct mode: single bursts from the discriminator | 1148 B |
 | `core/tetra/tetra_burst_iq.c` | Direct mode: single bursts from one branch of the signal | 3.8 KB, instead of `tetra_burst.c`'s |
@@ -93,6 +94,7 @@ gives the zero-IF signal before the discriminator on the same output, one mixer 
 | Tuning | `off_hz` below the carrier, at 32 kHz about 3400 Hz. The branch alone can't tell above the carrier from below, so what is within 12 kHz less that offset of it folds onto itself: 2250 Hz is worse, 1125 Hz doesn't work |
 | The path | `pulse`: one symbol as the chip gives it, fitted on a real carrier, complex (its filter isn't the same on both sides) |
 | Detector | Viterbi with 8 states, the last symbol's phase and half of the one before; the pulse's next symbol from each state's path, its two oldest from the best path. The best path steers the carrier's phase and offset and the symbol instant, on the samples of two symbols ago |
+| Read again | A burst whose access assignment, block or speech has an error is read once more from the ring by a detector with 32 states (the last two symbols' phases and half of the one before), from a mark the first one left every 48 symbols. At 18 dB the first gets one symbol in 50 wrong and this one one in 350. It takes about a timeslot's time, so one burst in 6 at most, up to 4 in a row. On a set-up B radio at -58 dBm 4.8 % of the blocks failed without it and 0.5 % with it |
 | Search | 8 instants and 8 phases, first at the offset known, then at 7 offsets 150 Hz apart; a likely one is tried twice as long before it is taken. A lock lost within 400 symbols was a wrong guess near the offset known: the 7 offsets are tried next, and if none fits, the ones around 0. A start on another carrier forgets the offset |
 | `TETRA_SURE` | Along the best path, two symbols late: how far apart it and the next best path into the same state were, for the steps they differ in |
 | Rest | It takes most of a slow CPU: with a call's speech beside it nothing was left for the screen, and samples were given up. While a call is heard, the timeslots that aren't its own nor the control channel's (timeslot 1 of the main carrier) are left out in five frames of six: the symbols are counted, with the carrier's phase and the instant, and the detector starts over 36 symbols before the next timeslot needed. The carrier may have moved meanwhile: for 32 symbols the phase is pulled 3.6 times harder. Without that a carrier wandering 20 Hz twice a second lost 8 % of a call's timeslots, on a computer; with it, none Only with the last burst found where it was due |
