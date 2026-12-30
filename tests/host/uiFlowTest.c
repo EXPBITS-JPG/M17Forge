@@ -328,7 +328,7 @@ static const flow_t flows[] = {
 	{ "E Mode: TETRA direct mode after it", "tetra:idle ok 5 ok down down mode", "mode", "focus=Mode shows=TETRA_DMO", 1, false },
 	{ "E Mode: no TETRA where the radio has no receiver", "tetra:none ok 5 ok down down", "mode", "focus=Mode shows=FM", 1, false },
 	{ "TETRA groups", "tetra:idle ok 6 up ok", "ok", "screen=tetra-groups", 1, false },
-	{ "TETRA: add a group from its row", "tetra:idle ok 6 up ok ok down down down down down down", "ok 7 0 1 ok", "screen=tetra-groups shows=[x]_701", 5, false },
+	{ "TETRA: add a group from its row", "tetra:idle ok 6 up ok ok down down down down down down", "ok 7 0 1 ok", "screen=tetra-groups shows=[1]_701", 5, false },
 	{ "TETRA: the cell changes at first", "tetra:idle ok 6 up ok ok down down down down down", "", "screen=tetra-groups focus=Change_cell shows=On", 1, false },
 	{ "TETRA: OK on Change cell turns it off", "tetra:idle ok 6 up ok ok down down down down down", "ok", "screen=tetra-groups focus=Change_cell hides=On", 1, false },
 	{ "TETRA: and OK again turns it on", "tetra:idle ok 6 up ok ok down down down down down ok", "ok", "screen=tetra-groups focus=Change_cell shows=On", 1, false },
