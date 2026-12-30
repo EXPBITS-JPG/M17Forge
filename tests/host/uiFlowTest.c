@@ -941,11 +941,13 @@ static const flow_t flows[] = {
 	// The zone keys move the selected channel to another zone; the watch goes on
 	{ "11 dual watch: next zone moves A", "quick 7 ctx 3 5 ok", "zone+", "dual=1 sel=A azone=1 apos=1 bzone=0 bpos=5 toast=A_zone:_Simplex", 1, false },
 	{ "11 dual watch: previous zone moves B", "quick 7 ctx 3 5 ok ctx 1", "zone-", "dual=1 sel=B bzone=2 bpos=1 azone=0 apos=3", 1, false },
-	{ "11 dual watch: home zone", "quick 7 ctx 3 5 ok zone+ zone+", "homekey", "dual=1 azone=0 apos=1 bzone=0 bpos=5", 1, false },
+	{ "11 dual watch: a zone goes back to the channel chosen in it", "quick 7 ctx 3 5 ok zone+ up up zone+", "zone-",
+	  "dual=1 sel=A azone=1 apos=3 bzone=0 bpos=5", 1, false },
+	{ "11 dual watch: home zone", "quick 7 ctx 3 5 ok zone+ zone+", "homekey", "dual=1 azone=0 apos=3 bzone=0 bpos=5", 1, false },
 	// The first channel of the zone is the other pane's: the next one
-	{ "11 dual watch: the zone's first channel is A", "down down quick 7 ctx 3 5 ok ctx 1 zone+", "homekey",
+	{ "11 dual watch: the zone's last channel is A: the one after it", "down down quick 7 ctx 3 5 ok ctx 1 zone+ ctx 1 ctx 1", "homekey",
 	  "dual=1 sel=B azone=0 apos=1 bzone=0 bpos=2", 1, false },
-	{ "11 dual watch: the zone key on the VFO", "quick 7 ctx 1 vfokey ctx 1 ctx 1", "zone+", "dual=1 sel=B bvfo=0 bzone=0 bpos=1", 1, false },
+	{ "11 dual watch: the zone key on the VFO", "quick 7 ctx 1 vfokey ctx 1 ctx 1", "zone+", "dual=1 sel=B bvfo=0 bzone=0 bpos=4", 1, false },
 	{ "11 dual watch: Up/Down on zone moves the selected", "ok 7 8 down down ok long:back quick 7 ctx 3 5 ok", "up",
 	  "dual=1 azone=1 bzone=0", 1, false },
 #if CONFIG_CHANNEL_LIST

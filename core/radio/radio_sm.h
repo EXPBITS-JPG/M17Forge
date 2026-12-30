@@ -745,6 +745,8 @@ void radio_sm_satellite_update(radio_sm_t *sm, bool enabled, uint8_t record_inde
 // The view as the screens and the debug link get it: during a roaming survey visit (a few hundred ms on another
 // site, docs/spec/dmr-roaming.md 4.9) it still shows the site the radio returns to. radio_task.c applies it when it
 // publishes
+// The position in zone index's list z of the last channel the user chose there; 0 when none or it is gone
+uint16_t radio_sm_zone_last_pos(const radio_sm_t *sm, uint16_t index, const zone_t *z);
 void radio_sm_shown_view(const radio_sm_t *sm, radio_view_t *v);
 
 // Squelch thresholds for a level (exposed for the tests)

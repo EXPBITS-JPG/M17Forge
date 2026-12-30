@@ -1043,6 +1043,9 @@ bool radio_get_vfo(uint8_t index, channel_t *out)
 	return false;
 #endif
 }
+// One 16-bit read of the radio task's own: no lock
+uint16_t radio_zone_last_pos(uint16_t index, const zone_t *z) { return radio_sm_zone_last_pos(&sm, index, z); }
+
 bool radio_get_dual(radio_dual_ref_t ref[2], uint8_t *sel, uint8_t *at)
 {
 #if CONFIG_SCAN

@@ -2503,7 +2503,19 @@ static void test_dual_requests(void)
 	dual(home, far, 1);
 	CHECK(wait_on(home, 1500));
 	req(RREQ_ZONE, 1);
-	CHECK(sm.view.scan == SCAN_OFF && sm.view.zone_index == 1 && sm.view.zone_pos == 1);
+	CHECK(sm.view.scan == SCAN_OFF && sm.view.zone_index == 1 && sm.view.zone_pos == 0);	// far, selected above
+
+	// The watch's own selected channel counts too, wherever the receiver is; the other one doesn't (#19)
+	const radio_dual_ref_t first = { false, 1, 0 };
+	req(RREQ_ZONE, 0);
+	dual(home, first, 1);
+	CHECK(radio_sm_zone_last_pos(&sm, 1, &zone2) == 0);
+	dual(home, (radio_dual_ref_t){ false, 1, 1 }, 0);
+	CHECK(radio_sm_zone_last_pos(&sm, 1, &zone2) == 0);
+	dual(home, (radio_dual_ref_t){ false, 1, 1 }, 1);
+	CHECK(radio_sm_zone_last_pos(&sm, 1, &zone2) == 1);
+	dual_stop();
+	req(RREQ_ZONE, 0);
 
 	// A frequency with the other channel on a VFO: the selected one gets the VFO the other isn't on
 	req(RREQ_VFO_SET, 146000000);

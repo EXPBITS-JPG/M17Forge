@@ -176,7 +176,8 @@ no frequency being typed, **#** opens the dual watch actions. Hotspot mode and a
 receiver (FM radio, Pager, TETRA and the like) pauses it, and it goes on when you leave the tool.
 
 The zone keys (**Previous zone** and **Next zone**) move the selected channel to the
-previous or next zone, on the zone's first channel that isn't the other one ("A zone: Simplex"). Dual watch goes on.
+previous or next zone, on the last channel you chose there ("A zone: Simplex"). If you chose none since power on, it
+is the zone's first channel; if that is the other channel, the one after it. Dual watch goes on.
 The **Home zone** key moves it to the first zone. If **Up** / **Down** are set to **Zone** (Settings > Keys), they do
 the same, and the knob still steps the channel.
 

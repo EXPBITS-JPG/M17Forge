@@ -790,7 +790,8 @@ void ui_dual_ab_key(void)
 }
 
 // The zone keys while it runs: the selected channel goes to the next or previous zone (from the VFO, the zone the
-// radio was last on), on its first channel that isn't the other one. A zone with no such channel is passed over
+// radio was last on), on the last channel chosen there, else its first; the next one when that is the other channel.
+// A zone with no such channel is passed over
 static void zone_to(uint16_t zi, int dir)
 {
 	ui_dual_t *d = dual();
@@ -800,10 +801,10 @@ static void zone_to(uint16_t zi, int dir)
 	for (uint16_t k = 0; k < n; k++, zi = (uint16_t)((zi + n + dir) % n)) {
 		if (!codeplug_zone(zi, &z))
 			continue;
-		ui_dual_ref_t r = { false, zi, 0 };
-		while (r.pos < z.count && ref_same(&r, &ref[!d->sel]))
-			r.pos++;
-		if (r.pos >= z.count)
+		ui_dual_ref_t r = { false, zi, radio_zone_last_pos(zi, &z) };
+		if (ref_same(&r, &ref[!d->sel]) && ++r.pos >= z.count)
+			r.pos = 0;
+		if (z.count == 0 || ref_same(&r, &ref[!d->sel]))
 			continue;
 		if (!ref_same(&r, &ref[d->sel]) && !set_pane(d->sel, &r))
 			return;

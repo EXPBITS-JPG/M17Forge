@@ -1238,6 +1238,18 @@ void storage_unlock(void) { }
 static radio_view_t view;
 static void load_channel(void);
 static ui_dual_ref_t sim_dual[2];
+static uint16_t sim_zone_last[SIM_ZONES];	// each zone's last channel number the user chose, as the radio core
+uint16_t radio_zone_last_pos(uint16_t index, const zone_t *z)
+{
+	int pos = index < SIM_ZONES && sim_zone_last[index] ? zone_list_find(z, sim_zone_last[index]) : -1;
+	return pos < 0 ? 0 : (uint16_t)pos;
+}
+static void sim_zone_remember(uint16_t zone, uint16_t pos)
+{
+	zone_t z;
+	if (zone < SIM_ZONES && codeplug_zone(zone, &z) && pos < z.count)
+		sim_zone_last[zone] = z.channels[pos];
+}
 
 // The zone editor's job, run at once. The radio follows its zone through zone_edit's log as the radio core's reload
 // does, and stays on its channel (by number); a refusal is the job's failure toast
@@ -1639,9 +1651,10 @@ void radio_req_channel_step(int8_t dir)
 	retune();
 	view.vfo = false;
 	view.zone_pos = (uint16_t)((view.zone_pos + view.zone_size + dir) % view.zone_size);
+	sim_zone_remember(view.zone_index, view.zone_pos);
 	load_channel();
 }
-void radio_req_zone_pos(uint16_t pos) { retune(); view.vfo = false; view.zone_pos = pos; load_channel(); }
+void radio_req_zone_pos(uint16_t pos) { retune(); view.vfo = false; view.zone_pos = pos; sim_zone_remember(view.zone_index, pos); load_channel(); }
 void radio_req_zone(uint16_t index) { retune(); view.zone_index = index; view.zone_pos = 0; load_channel(); }
 static bool bcast_rx;	// the "bcast" token
 static void sim_vfo(bool on);
@@ -2517,6 +2530,8 @@ bool ui_svc_dual(const ui_dual_ref_t ref[2], uint8_t sel)
 	sim_dual[1] = ref[1];
 	sim_sel = sel;
 	view.dual_sel = sel;
+	if (!ref[sel].vfo)
+		sim_zone_remember(ref[sel].zone, ref[sel].pos);
 	// As the radio core: the receiver stays where it is when that is one of the two (a new selection alone never
 	// retunes), else it tunes the selected one
 	ui_dual_ref_t here = { view.vfo, view.zone_index, view.vfo ? view.vfo_index : view.zone_pos };
@@ -3487,6 +3502,7 @@ void sim_reset(const sim_geom_t *g, sim_map_t map)
 	ui_svc_setting_set(UI_SET_DUAL_TALK_BACK, 0);
 	ui_svc_setting_set(UI_SET_DUAL_B, 0);
 	memset(sim_dual, 0, sizeof sim_dual);
+	memset(sim_zone_last, 0, sizeof sim_zone_last);
 	sim_at = 0xFF;
 	hop_next = -1;
 	sim_keep_ok[0] = sim_keep_ok[1] = false;

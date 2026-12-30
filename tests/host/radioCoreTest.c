@@ -4917,6 +4917,7 @@ bool radio_get_dual(radio_dual_ref_t ref[2], uint8_t *sel, uint8_t *at)
 	*at = sm.dual_at;
 	return sm.scan.kind == SCAN_DUAL;
 }
+uint16_t radio_zone_last_pos(uint16_t index, const zone_t *z) { return radio_sm_zone_last_pos(&sm, index, z); }
 void radio_req_roam(uint8_t cmd) { req(RREQ_ROAM, cmd); }
 void radio_req_beep(uint8_t b) { req(RREQ_BEEP, b); }
 void radio_req_beep_after(uint8_t b, uint32_t delay_ms)

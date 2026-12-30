@@ -1530,7 +1530,7 @@ static void zone_remember(radio_sm_t *sm)
 }
 
 // Its position in zone index's list z; 0, the first, when none was chosen or the zone doesn't hold it any more
-static int zone_last_pos(const radio_sm_t *sm, uint16_t index, const zone_t *z)
+uint16_t radio_sm_zone_last_pos(const radio_sm_t *sm, uint16_t index, const zone_t *z)
 {
 	uint16_t number = index < CODEPLUG_ZONES_MAX ? sm->zone_last[index] : 0;
 	for (uint16_t i = 0; number != 0 && i < z->count; i++) {
@@ -5698,6 +5698,17 @@ static radio_dual_ref_t dual_ref(uint32_t a)
 	return r;
 }
 
+// The selected channel is one the user chose, as zone_remember's: wherever the receiver is
+static void dual_remember(radio_sm_t *sm, const radio_dual_ref_t *r)
+{
+	zone_t buf;
+	channel_t ch;
+	const zone_t *z = dual_read(sm, r, &buf, &ch);
+	if (z != NULL && r->zone < CODEPLUG_ZONES_MAX) {
+		sm->zone_last[r->zone] = z->channels[r->pos];
+	}
+}
+
 static void dual_request(radio_sm_t *sm, const radio_req_t *req, uint32_t now_ms)
 {
 	uint32_t a = (uint32_t)req->arg, b = req->arg2;
@@ -5715,7 +5726,9 @@ static void dual_request(radio_sm_t *sm, const radio_req_t *req, uint32_t now_ms
 		return;
 	}
 	radio_dual_ref_t ref[2] = { dual_ref(a), dual_ref(b) };
-	dual_start(sm, ref, (b & RADIO_DUAL_SEL) != 0 ? 1 : 0, now_ms);
+	uint8_t sel = (b & RADIO_DUAL_SEL) != 0 ? 1 : 0;
+	dual_start(sm, ref, sel, now_ms);
+	dual_remember(sm, &ref[sel]);
 }
 #endif
 
@@ -10544,7 +10557,7 @@ static void zone_request(radio_sm_t *sm, const radio_req_t *req, bool busy, uint
 		return;
 	}
 	if (read_zone((uint16_t)req->arg, &z) &&
-	    find_channel(&z, zone_last_pos(sm, (uint16_t)req->arg, &z), 1, &pos, &ch)) {
+	    find_channel(&z, radio_sm_zone_last_pos(sm, (uint16_t)req->arg, &z), 1, &pos, &ch)) {
 		set_zone(sm, (uint16_t)req->arg, &z);
 		set_channel(sm, pos, &ch);
 		sm->have_channels = true;

@@ -863,6 +863,8 @@ void radio_req_dual(const radio_dual_ref_t ref[2], uint8_t sel);
 bool radio_get_vfo(uint8_t index, channel_t *out);
 // Dual watch now (CONFIG_SCAN): the two channels, the selected one and the one the receiver is on. False while it is off
 bool radio_get_dual(radio_dual_ref_t ref[2], uint8_t *sel, uint8_t *at);
+// The position in zone index's list z of the last channel the user chose there; 0, the first, when there is none
+uint16_t radio_zone_last_pos(uint16_t index, const zone_t *z);
 // DMR repeater roaming (CONFIG_DMR_ROAMING; no-op otherwise; docs/spec/dmr-roaming.md 6.1): the current zone's
 // roaming flag (stored), roam now (a search at once, clears a lock), lock to the current site (RAM only)
 typedef enum {
