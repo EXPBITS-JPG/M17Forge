@@ -36,6 +36,8 @@ MCU_DEFS += -DRFOUNDRY_COLD_RAM_SECTION='".modem_bss"'
 # Above the RTOS heap (common.ld .above_heap): memory a task borrows as its stack for a while (M17's Codec2 calls), so
 # FreeRTOS' stack check, which takes a stack pointer below the task's stack for an overflow, still holds
 MCU_DEFS += -DRFOUNDRY_ABOVE_HEAP_SECTION='".above_heap"'
+# TETRA's detector (tetra_iq.c) fills the 4 KB flash cache: in SRAM with the interrupts' code (common.ld .ramfunc)
+MCU_DEFS += $(if $(filter y,$(CONFIG_TETRA)),-DRFOUNDRY_HOT_CODE_SECTION='".ramfunc"')
 LDSCRIPT ?= boards/$(BOARD)/memory.ld
 # The DMR vocoder lends its one codec state block (vocoder.c) to P25 voice while no DMR voice runs (hal_vocoder.h lend)
 MCU_DEFS += $(if $(filter y,$(CONFIG_DMR)),-DHAL_VOCODER_LEND_BYTES=0x1C00)

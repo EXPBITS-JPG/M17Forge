@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (c) 2026 C31AG
 #include "tetra_iq.h"
+#include "config.h"
 #include "tetra_fm.h"
 #include <string.h>
 
@@ -112,7 +113,7 @@ bool tetra_iq_open(tetra_iq_t *m, uint32_t rate_hz, const hal_baseband_raw_t *ra
 
 // One sample: what each symbol near it adds, turned by the carrier. The two oldest of the pulse's five are the same on
 // every path by now, or nearly, and small: the best path's are taken off here
-static void sample(tetra_iq_t *m, int32_t y)
+static RFOUNDRY_HOT_CODE void sample(tetra_iq_t *m, int32_t y)
 {
 	uint32_t ph = m->th + (uint32_t)((m->t >> 6) * (m->om >> 10)) + 0x00800000u;
 	unsigned e = m->ny[m->at]++, k = ph >> 24, h = m->best >> 4;
@@ -174,7 +175,7 @@ static void sample(tetra_iq_t *m, int32_t y)
 }
 
 // The samples of one symbol are in: a step of the detector. m->best is the best path after it
-static void decide(tetra_iq_t *m)
+static RFOUNDRY_HOT_CODE void decide(tetra_iq_t *m)
 {
 	const uint32_t *was = m->cost[m->now], *path = m->path[m->now];
 	uint32_t *cost = m->cost[m->now ^ 1u], *npath = m->path[m->now ^ 1u];
@@ -303,7 +304,7 @@ static void decide(tetra_iq_t *m)
 
 // How sure the best path's steps are: where the path it won over at the merge of STEER symbols ago had another step, no
 // more than the two were apart. By now the best path is likely to stay so
-static void doubt(tetra_iq_t *m)
+static RFOUNDRY_HOT_CODE void doubt(tetra_iq_t *m)
 {
 	unsigned at = m->at == STEER ? 0u : m->at + 1u;
 	uint32_t h = m->best >> (2u * STEER);
@@ -322,7 +323,7 @@ static void doubt(tetra_iq_t *m)
 }
 
 // The gain as what a sample is multiplied by: 15 bits of it, so the product fits 32, as some of these CPUs have no 64-bit one
-static void set_gain(tetra_iq_t *m, uint32_t gain)
+static RFOUNDRY_HOT_CODE void set_gain(tetra_iq_t *m, uint32_t gain)
 {
 	m->gain = gain;
 	for (m->shift = 16; gain > 0x7FFFu; gain >>= 1)
@@ -334,7 +335,7 @@ static void set_gain(tetra_iq_t *m, uint32_t gain)
 // costs compare amplitudes: a hand near the antenna moves the level 10 dB several times a second, and an average of the
 // samples slow enough to be a good measure comes too late for that. On the samples
 // of STEER symbols ago: the newest symbols are not settled yet, and steering by them is noise
-static void steer(tetra_iq_t *m)
+static RFOUNDRY_HOT_CODE void steer(tetra_iq_t *m)
 {
 	uint32_t h = m->best >> (2u * STEER);
 	unsigned at = m->at == STEER ? 0u : m->at + 1u, odd = (m->odd ^ STEER) & 1u;
@@ -407,7 +408,7 @@ static void steer(tetra_iq_t *m)
 	}
 }
 
-static void judge(tetra_iq_t *m)
+static RFOUNDRY_HOT_CODE void judge(tetra_iq_t *m)
 {
 	uint32_t e = m->err >> 8;
 
@@ -461,7 +462,7 @@ void tetra_iq_ring(tetra_iq_t *m, const int16_t *ring, uint32_t mask)
 }
 
 // x: the first sample of the symbol about to be decided
-static void mark(tetra_iq_t *m, const int16_t *x)
+static RFOUNDRY_HOT_CODE void mark(tetra_iq_t *m, const int16_t *x)
 {
 	tetra_iq_mark_t *k = &m->mark[m->mark_at];
 
@@ -480,7 +481,7 @@ void tetra_iq_rest(tetra_iq_t *m, uint16_t n)
 		m->rest = n;
 }
 
-uint16_t tetra_iq_rx(tetra_iq_t *m, const int16_t *x, uint16_t n, uint8_t *out)
+RFOUNDRY_HOT_CODE uint16_t tetra_iq_rx(tetra_iq_t *m, const int16_t *x, uint16_t n, uint8_t *out)
 {
 	// A step of one, two, three quarters less the grid's eighth: 45, 135, -135, -45 degrees
 	static const uint8_t bits[4] = { 0, 1, 3, 2 };
