@@ -1,0 +1,3 @@
+NXDN trunking (Type-C), solo recepción y experimental: busca el sitio y sigue las llamadas de grupo. Se prepara en el editor web, en Sistemas. Probado en el aire en una DM-32UV con set-up A
+DMR cifrado con RC4 o AES: ya deberían oírse llamadas de radios que antes quedaban mudas, y las que pillas empezadas. Probado solo en PC: contadnos cómo os va
+Editor web: los canales YSF que se creen o editen ocupan menos: caben más
