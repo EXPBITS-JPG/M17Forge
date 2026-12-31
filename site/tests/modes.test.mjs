@@ -1015,7 +1015,8 @@ test("encrypted TX on amateur frequencies: AES and NXDN scrambler channels warn 
 	const splitIn = chan(4, 461462500, { txKeyId: 2 });
 	splitIn.txHz = 446006250;
 	const plain = newChannel({ name: "Plain", mode: "dmr", rxHz: 146520000, txHz: 146520000 });
-	m.channels.push(plain);
+	const basic = { ...plain, name: "Basic", privacy: 5 }, off = { ...plain, name: "Off", privacy: -1 }, basicRx = { ...basic, name: "Rx", rxOnly: true };
+	m.channels.push(plain, basic, off, basicRx);
 	numberAll(m);
 	const p = validate(m);
 	const warned = (c) => p.some((x) => x.code === "crypto_amateur" && x.item === c && x.level === "warning" && x.field === "txHz");
@@ -1024,7 +1025,8 @@ test("encrypted TX on amateur frequencies: AES and NXDN scrambler channels warn 
 	assert.ok(!warned(aesNone), "AES channel with no key: clear");
 	assert.ok(!warned(nxClear), "NXDN channel with a Clear transmit key");
 	assert.ok(!warned(rxOnly) && !warned(nxRxOnly), "receive only: no warning");
-	assert.ok(!warned(plain), "a plain DMR channel");
+	assert.ok(!warned(plain) && !warned(off) && !warned(basicRx), "a plain DMR channel");
+	assert.ok(warned(basic), "a Basic Privacy key of the channel's own");
 	assert.ok(!p.some((x) => x.code === "crypto_amateur" && x.level !== "warning"), "a warning, never an error");
 	// a system that may not transmit makes its channels receive only too
 	aes.tx = false;

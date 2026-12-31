@@ -55,7 +55,6 @@ globalThis.document = { createElement: (t) => new El(t), createElementNS: (ns, t
 const { channelForm, formDialog } = await import("../static/js/editor/views.js");
 const { decode, encode, empty, newChannel, numberAll } = await import("../static/js/codeplug/model.js");
 const { newSystem, syncModes } = await import("../static/js/codeplug/channelmodes.js");
-const { kindName } = await import("../static/js/codeplug/modes.js");
 
 const t = (k, p) => (p ? `${k} ${JSON.stringify(p)}` : k);
 
@@ -93,11 +92,11 @@ test("channel form: a new DMR channel made DMR AES and given a system in the sam
 
 	let saved = null;
 	const form = openForm(channelForm(m, t, { features: "FM,DMR,DMR_AES" }), c, (work) => (saved = work));
-	form.pick("mode", kindName(5));
-	assert.deepEqual(form.choices("k5.id"), ["editor.none"], "no system yet: no key");
+	assert.deepEqual(form.choices("mode"), ["FM", "DMR"], "a key makes no other mode");
+	assert.deepEqual(form.choices("k5.id"), ["editor.encryption.no_key"], "no system yet: no key");
 	form.pick("k5.system", "Ops");
-	assert.deepEqual(form.choices("k5.id"), ["editor.none", "3", "7"], "the system's keys, without saving first");
-	form.pick("k5.id", "7");
+	assert.deepEqual(form.choices("k5.id"), ["editor.encryption.no_key", "AES-256 3", "AES-256 7"], "the system's keys, without saving first");
+	form.pick("k5.id", "AES-256 7");
 	form.save();
 	assert.ok(saved, "the form saved");
 
@@ -122,11 +121,10 @@ test("channel form: the AES key list follows a change of system and keeps a key 
 
 	let saved = null;
 	const form = openForm(channelForm(m, t, { features: "FM,DMR,DMR_AES" }), c, (work) => (saved = work));
-	form.pick("mode", kindName(5));
 	form.pick("k5.system", "North");
-	form.pick("k5.id", "2");
+	form.pick("k5.id", "AES-256 2");
 	form.pick("k5.system", "South");
-	assert.deepEqual(form.choices("k5.id"), ["editor.none", "2"]);
+	assert.deepEqual(form.choices("k5.id"), ["editor.encryption.no_key", "AES-256 2"]);
 	assert.equal(form.input("k5.id").selectedIndex, 1, "key 2 stays picked");
 	form.save();
 	assert.equal(saved.system, b);
@@ -357,4 +355,113 @@ test("channel form: a DMR channel offers its own Basic Privacy key and saves it 
 	select.selectedIndex = 2 + 4;	// key 5
 	form.dlg.find((e) => e.tagName === "BUTTON" && e.textContent === "editor.save_record").click();
 	assert.equal(saved.privacy, 5);
+});
+
+// Every way a DMR channel can be encrypted or not, the broken ones too: an AES/ARC4 channel without its system or key
+// can't transmit, and must not turn into a clear one
+function encryptionStates() {
+	const m = empty();
+	const a = newSystem(m, 5, "One"), b = newSystem(m, 5, "Two");
+	a.trafficKeys = [{ id: 7, key: "AB".repeat(32) }, { id: 7, algorithm: 0x21, key: "0102030405" }];
+	b.trafficKeys = [{ id: 1, key: "CD".repeat(32) }];
+	m.systems.push(a, b);
+	const add = (name, extra) => m.channels.push(Object.assign(newChannel({ name, mode: "dmr", rxHz: 461462500, txHz: 461462500 }), extra));
+	const aes = (system, id) => ({ kind: 5, system, params: { id }, tagTx: true, rxOnly: true });
+	add("Radio", {});
+	add("Off", { privacy: -1 });
+	add("Basic", { privacy: 5 });
+	add("Rx basic", { privacy: 255, rxOnly: true });
+	add("AES", aes(a, 7));
+	add("ARC4", aes(b, 1));
+	m.channels.at(-1).system = a;
+	m.channels.at(-1).params = { id: 256 + 7 };
+	add("AES rx", { ...aes(a, 7), tagTx: false });
+	add("AES and basic", { ...aes(a, 7), privacy: 9 });
+	add("No key", aes(a, null));
+	add("Other's key", aes(b, 7));
+	add("Lost system", aes(b, 1));
+	add("No system", aes(null, 7));
+	add("FM", { mode: "fm" });
+	numberAll(m);
+	syncModes(m);
+	return m;
+}
+
+for (const features of [null, "FM,DMR,DMR_AES", "FM,DMR"]) {
+	test(`channel form: opening and saving a DMR channel changes nothing, features ${features}`, () => {
+		const m = encryptionStates();
+		const lost = m.channels.find((c) => c.name === "Lost system");
+		lost.system = 9;	// a system the codeplug doesn't have
+		const seen = [];
+		for (const c of m.channels) {
+			const before = { ...c, params: c.params && { ...c.params } };
+			let saved = null;
+			openForm(channelForm(m, t, { features }), c, (work) => (saved = work)).save();
+			assert.ok(saved, `${c.name} saved`);
+			for (const k of ["kind", "mode", "system", "tagTx", "rxOnly", "params"]) assert.deepEqual(saved[k], before[k], `${c.name}: ${k}`);
+			assert.equal(saved.privacy ?? 0, before.privacy ?? 0, c.name);
+			seen.push(c.name);
+		}
+		assert.equal(seen.length, 13);
+	});
+}
+
+test("channel form: a codeplug whose channels are only opened and saved is the same byte for byte", () => {
+	const m = encryptionStates();
+	m.channels = m.channels.filter((c) => c.system !== null || c.kind !== 5);	// one with no system can't be written
+	const bytes = encode(m).bytes;
+	const back = decode(encode(m));
+	for (const c of back.channels) {
+		openForm(channelForm(back, t, { features: "FM,DMR,DMR_AES" }), c, (work) => Object.assign(c, work)).save();
+		syncModes(back);
+	}
+	assert.equal(back.channels.filter((c) => c.kind === 5).length, 7);
+	assert.deepEqual(encode(back).bytes, bytes);
+});
+
+test("channel form: a system that is missing shows as missing, and None says what the channel becomes", () => {
+	const m = encryptionStates();
+	const form = (name) => {
+		const c = m.channels.find((x) => x.name === name);
+		let saved = null;
+		const f = openForm(channelForm(m, t, { features: "FM,DMR,DMR_AES" }), c, (work) => (saved = work));
+		const shown = () => f.choices("k5.system")[f.input("k5.system").selectedIndex];
+		const note = () => f.dlg.find((e) => String(e.className).startsWith("form-note") && !e.hidden && e.textContent.startsWith("editor.encryption"))?.textContent ?? "";
+		return { ...f, shown, note, saved: () => (f.save(), saved) };
+	};
+	const none = form("No system");
+	assert.equal(none.shown(), "editor.encryption.no_system");
+	assert.equal(none.note(), "editor.encryption.no_tx");
+	none.pick("k5.system", "Two");
+	none.pick("k5.system", "editor.encryption.no_system");
+	assert.deepEqual([none.saved().kind, none.saved().system], [5, null]);
+	assert.equal(form("No key").note(), "editor.encryption.no_tx");
+
+	const clear = form("AES");
+	assert.equal(clear.note(), "");
+	clear.pick("k5.system", "editor.none");
+	assert.match(clear.note(), /^editor\.encryption\.now_radio/);
+	clear.pick("privacy", "editor.privacy.off");
+	assert.match(clear.note(), /^editor\.encryption\.now_clear/);
+	clear.pick("privacy", 'editor.privacy.key {"n":5}');
+	assert.match(clear.note(), /^editor\.encryption\.now_basic/);
+	const s = clear.saved();
+	assert.deepEqual([s.kind, s.mode, s.system, s.rxOnly, s.privacy], [0, "dmr", null, false, 5]);
+
+	// back and forth through another mode: the missing system isn't lost
+	const lost = form("No system");
+	lost.pick("mode", "FM");
+	lost.pick("mode", "DMR");
+	assert.equal(lost.saved().kind, 5);
+});
+
+test("channel form: without the mode in the radio there is no System; without a system it says where to add one", () => {
+	const m = empty(), c = newChannel({ name: "A", mode: "dmr" });
+	m.channels.push(c);
+	numberAll(m);
+	const old = openForm(channelForm(m, t, { features: "FM,DMR" }), c, () => {});
+	assert.equal(old.dlg.find((e) => e.id === "f-k5.system"), null);
+	assert.ok(old.input("privacy"));
+	const f = openForm(channelForm(m, t, { features: "FM,DMR,DMR_AES" }), c, () => {});
+	assert.ok(f.dlg.find((e) => !e.hidden && e.textContent === "editor.encryption.add_system"));
 });

@@ -66,18 +66,19 @@ const kindText = (id, t) => {
 // A kind's variant (its module's variant: dPMR in the NXDN one) is a mode of its own in the list: "k<kind>v"
 const variantOf = (id) => kindRow(id)?.module.variant ?? null;
 const isVariant = (r) => !!(r.kind && variantOf(r.kind) && r.params?.[variantOf(r.kind).key]);
-const modeText = (r, t) => (isVariant(r) ? variantOf(r.kind).name : r.kind ? kindText(r.kind, t) : r.mode === "dmr" ? "DMR" : r.altRx && listenBand(r.rxHz) !== "air" ? (listenBand(r.rxHz) ? "NFM" : "AM") : listenBand(r.rxHz) ? t(`editor.mode.${listenBand(r.rxHz)}`) : "FM");
+const modeText = (r, t) => (r.kind === AES_KIND ? "DMR" : isVariant(r) ? variantOf(r.kind).name : r.kind ? kindText(r.kind, t) : r.mode === "dmr" ? "DMR" : r.altRx && listenBand(r.rxHz) !== "air" ? (listenBand(r.rxHz) ? "NFM" : "AM") : listenBand(r.rxHz) ? t(`editor.mode.${listenBand(r.rxHz)}`) : "FM");
 
 // A channel's Mode, in its form and in the table: FM, DMR and the kinds offered (modes.js), the channel's own kind too.
-// The value is "fm", "dmr", "k<kind>" or, its variant, "k<kind>v"
+// The value is "fm", "dmr", "k<kind>" or, its variant, "k<kind>v". A channel with a system's voice key is a DMR one here:
+// its form's Encryption fields say the key (encryptionFields)
 function modeColumn(m, t, features) {
-	const kinds = offeredKinds(m, features);
-	const get = (r) => (r.kind ? `k${r.kind}${isVariant(r) ? "v" : ""}` : r.mode);
+	const kinds = offeredKinds(m, features).filter((k) => k.id !== AES_KIND);
+	const get = (r) => (r.kind === AES_KIND ? "dmr" : r.kind ? `k${r.kind}${isVariant(r) ? "v" : ""}` : r.mode);
 	const both = (id) => [[`k${id}`, kindText(id, t)], ...(variantOf(id) ? [[`k${id}v`, variantOf(id).name]] : [])];
 	return {
 		options: (r) => {
 			const out = [["fm", "FM"], ["dmr", "DMR"], ...kinds.flatMap((k) => both(k.id))];
-			if (r?.kind && !kinds.some((k) => k.id === r.kind)) out.push(...both(r.kind));
+			if (r?.kind && r.kind !== AES_KIND && !kinds.some((k) => k.id === r.kind)) out.push(...both(r.kind));
 			return out;
 		},
 		get,
@@ -93,6 +94,16 @@ function modeColumn(m, t, features) {
 	};
 }
 const kindMod = (r) => (r.kind ? kindRow(r.kind)?.module ?? null : null);
+// A conventional DMR channel, in clear or with either kind of key
+const plainDmr = (r) => r.mode === "dmr" && (!r.kind || r.kind === AES_KIND);
+// The key of a DMR channel as the table shows it: blank for the radio's own setting. A system or key that is missing
+// is said, since such a channel can't transmit
+const encryptionText = (r, t) => {
+	if (!plainDmr(r)) return "";
+	if (!r.kind) return r.privacy ? privacyName(r.privacy, t) : "";
+	const key = r.params?.id == null ? t("editor.encryption.no_key") : keyName(r.params.id);
+	return `${r.system == null ? t("editor.encryption.no_system") : refLabel(r.system, t)}: ${key}`;
+};
 // A channel of a kind keeps the record's fields its module lists (a talk target, a unit ID); the rest of FM and DMR
 // stays as stored and is not shown
 const recordField = (r, key) => !r.kind || !!kindMod(r)?.recordFields?.includes(key);
@@ -173,20 +184,25 @@ export const bulkColumns = (table, m, t, opts) => [
 	...(table === "channels" ? encryptionColumn(m, t, opts?.features ?? null) : []),
 ];
 
-// DMR channels' AES-256 or ARC4 key, a system and one of its keys in one choice, for Bulk Edit only: the key makes a
-// plain DMR channel one of that kind, None makes it plain DMR again. Values are "<system's index>:<key>". Not there
-// without a key to choose or a channel to clear, or on a radio without the mode
+// DMR channels' encryption in one choice, for Bulk Edit only: the radio's key, off, a Basic Privacy key of the channel's
+// own ("p<key>"), or a system's AES-256 or ARC4 key ("<system's index>:<key>"), which only a radio with that mode is
+// offered. Not there without a DMR channel
 function encryptionColumn(m, t, features) {
+	if (!m.channels.some(plainDmr)) return [];
 	const systems = m.systems ?? [];
-	const keys = systems.flatMap((s, i) => (s.type !== AES_KIND ? [] : [...(s.trafficKeys ?? [])].map(keyRef).sort((a, b) => a - b)
-		.map((ref) => [`${i}:${ref}`, `${s.name}: ${keyName(ref)}`])));
-	if (!offeredKinds(m, features).some((k) => k.id === AES_KIND) || (!keys.length && !m.channels.some((c) => c.kind === AES_KIND))) return [];
+	const keys = !offeredKinds(m, features).some((k) => k.id === AES_KIND) ? [] : systems.flatMap((s, i) => (s.type !== AES_KIND ? [] :
+		[...(s.trafficKeys ?? [])].map(keyRef).sort((a, b) => a - b).map((ref) => [`${i}:${ref}`, `${s.name}: ${keyName(ref)}`])));
+	const [radio, off, ...basic] = privacyOptions(t).map(([v, l]) => [v ? `p${v}` : "", l]);
 	return [{
-		key: "encryption", label: t("editor.col.encryption"), type: "select", options: () => [["", t("editor.none")], ...keys],
-		get: (r) => (r.kind === AES_KIND ? `${systems.indexOf(r.system)}:${r.params?.id}` : r.kind || r.mode !== "dmr" ? null : ""),
+		key: "encryption", label: t("editor.col.encryption"), type: "select", options: () => [radio, off, ...keys, ...basic],
+		get: (r) => (!plainDmr(r) ? null : r.kind ? `${systems.indexOf(r.system)}:${r.params?.id}` : r.privacy ? `p${r.privacy}` : ""),
 		set: (r, v) => {
-			if (r.kind ? r.kind !== AES_KIND : r.mode !== "dmr") return t("editor.err.encryption_dmr", { name: r.name });
-			if (!v) return void (r.kind && setKind(m, r, 0, "dmr"));
+			if (!plainDmr(r)) return t("editor.err.encryption_dmr", { name: r.name });
+			if (!v || v.startsWith("p")) {
+				if (r.kind) setKind(m, r, 0, "dmr");
+				r.privacy = v ? Number(v.slice(1)) : 0;
+				return;
+			}
 			const [i, ref] = v.split(":").map(Number);
 			setKind(m, r, AES_KIND);
 			r.system = systems[i];
@@ -253,6 +269,7 @@ export function columns(table, m, t, { features = null } = {}) {
 			only("dmr", col("timeslot", "editor.col.ts", "select", pick, { options: () => [[1, "1"], [2, "2"]] })),
 			only("dmr", col("contact", "editor.col.contact", "select", pick, { options: () => refOptions(m.contacts, t), format: (v) => refLabel(v, t), sortValue: (r) => refLabel(r.contact, t) })),
 			only("dmr", col("rxList", "editor.col.rx_list", "select", pick, { options: () => refOptions(m.rxLists, t), format: (v) => refLabel(v, t), sortValue: (r) => refLabel(r.rxList, t) })),
+			{ key: "encryption", label: t("editor.form.encryption"), type: "text", readOnly: true, get: (r) => encryptionText(r, t) },
 			{ ...col("rxOnly", "editor.col.rx_only", "bool", bool), get: rxOnlyGet, set: (r, v) => rxOnlySet(r, v) },
 			col("zoneSkip", "editor.col.zone_skip", "bool", bool),
 		];
@@ -367,7 +384,7 @@ export function channelForm(m, t, { features = null } = {}) {
 	const fm = (f) => ({ ...f, show: (r) => r.mode === "fm" && !r.kind });
 	const dmr = (f) => ({ ...f, show: (r) => r.mode === "dmr" && recordField(r, f.key) && (!f.show || f.show(r)) });
 	const sfr = (f, label, options) => dmr({ ...sfrField(...f), label: t(label), type: "select", options, show: (r) => r.sfr && !r.kind });
-	const kinds = offeredKinds(m, features);
+	const kinds = offeredKinds(m, features).filter((k) => k.id !== AES_KIND);	// that one: encryptionFields
 	const mode = modeColumn(m, t, features);
 	const kindFields = [];
 	for (const k of kinds) {
@@ -422,7 +439,7 @@ export function channelForm(m, t, { features = null } = {}) {
 		sel("tot", "editor.col.tot", () => totOptions(t), { disabled: noTx }),
 		// a receive-only band makes the channel RX only on save (rxFreq): the box shows it as the RX frequency is typed
 		{ ...chk("rxOnly", "editor.col.rx_only"), implied: listening, get: rxOnlyGet, set: rxOnlySet },
-		{ group: t("editor.form.mode_params"), show: (r) => !!r.kind },
+		{ group: t("editor.form.mode_params"), show: (r) => !!r.kind && r.kind !== AES_KIND },
 		...kindFields,
 		fm({ group: t("editor.form.analog") }),
 		fm(sel("bw", "editor.col.bw", () => [[12.5, "12.5 kHz"], [25, "25 kHz"]])),
@@ -443,8 +460,7 @@ export function channelForm(m, t, { features = null } = {}) {
 		dmr(sel("aliasTs1", "editor.col.alias_ts1", () => aliasOptions(t))),
 		dmr(sel("aliasTs2", "editor.col.alias_ts2", () => aliasOptions(t))),
 		dmr(chk("noBeep", "editor.col.no_beep")),
-		// not a kind's channel, which has its own keys
-		dmr({ ...sel("privacy", "editor.col.privacy", () => privacyOptions(t), { get: (r) => r.privacy ?? 0 }), show: (r) => !r.kind }),
+		...encryptionFields(m, t, features),
 		{ group: t("editor.form.scan") },
 		chk("zoneSkip", "editor.col.zone_skip"),
 		chk("allSkip", "editor.col.all_skip"),
@@ -467,8 +483,47 @@ export function channelForm(m, t, { features = null } = {}) {
 	];
 }
 
-const privacyOptions = (t) => [[0, t("editor.privacy.radio")], [-1, t("editor.privacy.off")],
-	...Array.from({ length: 255 }, (_, i) => [i + 1, t("editor.privacy.key", { n: i + 1 })])];
+const privacyName = (v, t) => (v > 0 ? t("editor.privacy.key", { n: v }) : t(v ? "editor.privacy.off" : "editor.privacy.radio"));
+const privacyOptions = (t) => [0, -1, ...Array.from({ length: 255 }, (_, i) => i + 1)].map((v) => [v, privacyName(v, t)]);
+
+// A DMR channel's encryption: System first, then that system's keys, or with None the channel's own Basic Privacy key.
+// A system makes it a channel of the AES kind, None a plain one. The radio refuses to transmit on a channel whose system
+// or key is missing, so that state is a choice of its own (NO_SYSTEM, a number): shown as None, it would be saved clear
+const NO_SYSTEM = Symbol("no system");
+function encryptionFields(m, t, features) {
+	const mod = kindRow(AES_KIND).module, isAes = (r) => r.kind === AES_KIND;
+	const offered = offeredKinds(m, features).some((k) => k.id === AES_KIND);
+	const systems = m.systems.filter((s) => s.type === AES_KIND).sort((a, b) => a.number - b.number);
+	let had = null, odd = null;	// the record as the form opened: encrypted, and the entry of a system it can't use
+	const system = (r) => (!isAes(r) ? null : r.system ?? NO_SYSTEM);
+	const options = (r) => {
+		had ??= isAes(r);
+		const v = system(r);
+		if (v !== null && !systems.includes(v)) odd ??= [v, v === NO_SYSTEM ? t("editor.encryption.no_system") : refLabel(v, t)];
+		return [[null, t("editor.none")], ...systems.map((s) => [s, s.name]), ...(odd ? [odd] : [])];
+	};
+	const holder = { on: isAes, get: (r) => r.params, put: (r, key, v) => (r.params = { ...r.params, [key]: v }) };
+	return [
+		{ group: t("editor.form.encryption"), show: plainDmr },
+		...(offered ? [{
+			key: `k${AES_KIND}.system`, label: t("editor.modes.system"), type: "select", dynamicOptions: true, options, get: system, show: plainDmr,
+			set: (r, v) => {
+				if (!plainDmr(r) || v === system(r)) return;
+				if (v === null) return setKind(m, r, 0, "dmr");
+				setKind(m, r, AES_KIND);
+				r.system = v === NO_SYSTEM ? null : v;
+			},
+		}, ...mod.fields().map((spec) => specField(spec, t, holder, `k${AES_KIND}`))] : []),
+		{ key: "privacy", label: t("editor.col.privacy"), type: "select", options: () => privacyOptions(t), get: (r) => r.privacy ?? 0,
+			show: (r) => plainDmr(r) && !r.kind },
+		{ type: "note", key: "encryptionNote", text: (value, r) => {
+			if (!plainDmr(r)) return "";
+			if (isAes(r)) return r.system == null || typeof r.system === "number" || r.params?.id == null ? t("editor.encryption.no_tx") : "";
+			if (had) return t(r.privacy > 0 ? "editor.encryption.now_basic" : r.privacy ? "editor.encryption.now_clear" : "editor.encryption.now_radio", { n: r.privacy });
+			return offered && !systems.length ? t("editor.encryption.add_system") : "";
+		} },
+	];
+}
 
 const aliasOptions = (t) => [[0, t("editor.alias.off")], [1, "APRS"], [2, t("editor.alias.text")], [3, t("editor.alias.both")]];
 

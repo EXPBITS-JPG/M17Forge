@@ -498,7 +498,11 @@ export function validateModes(m, err, warn, { features = null, baseNames } = {})
 		else ids.set(id, s);
 	}
 	for (const c of m.channels) {
-		if (!c.kind) continue;
+		if (!c.kind) {
+			// a Basic Privacy key of its own (records.js decodeChannelPrivacy)
+			if (c.mode === "dmr" && c.privacy > 0 && !c.rxOnly && amateurFreq(c.txHz)) warn("channels", c, "txHz", "crypto_amateur");
+			continue;
+		}
 		const row = kindRow(c.kind);
 		if (!row) {
 			warn("channels", c, "mode", "mode_kind_unknown", { kind: c.kind });

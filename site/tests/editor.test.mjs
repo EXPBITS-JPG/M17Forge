@@ -182,31 +182,42 @@ test("Bulk Edit sets no names or numbers, and has nothing to set on zones and RX
 test("Bulk Edit gives DMR channels a system's key, takes it away, and refuses other modes", () => {
 	const m = empty();
 	const col = () => bulkColumns("channels", m, t).find((c) => c.key === "encryption");
-	assert.equal(col(), undefined);		// no key to choose
+	assert.equal(col(), undefined);		// no DMR channel
 	const sys = (name, keys) => Object.assign(newSystem(m, 5, name), { trafficKeys: keys });
-	m.systems.push(sys("One", [{ id: 7, key: "11" }, { id: 7, algorithm: 0x21, key: "22" }]), sys("Two", [{ id: 7, key: "33" }]));
+	m.systems.push(sys("One", [{ id: 7, key: "11" }, { id: 7, algorithm: 0x21, key: "22" }]), sys("Two", [{ id: 7, key: "C0DE" }]));
 	const ch = (name, extra) => ({ name, mode: "dmr", kind: 0, rxOnly: false, colorCode: 3, ...extra });
 	const a = ch("A"), b = ch("B", { rxOnly: true }), fm = ch("F", { mode: "fm" });
 	m.channels.push(a, b, fm);
 	const c = col();
-	assert.deepEqual(c.options().map(([v, l]) => [v, l]), [["", "editor.none"], ["0:7", "One: AES-256 7"], ["0:263", "One: ARC4 7"], ["1:7", "Two: AES-256 7"]]);
-	assert.ok(!JSON.stringify(c.options()).includes("33"));		// never the key itself
-	assert.deepEqual([bulkOptions(c, [a, b], t).at, bulkOptions(c, [a, b], t).opts.length], [0, 4]);
+	assert.deepEqual(c.options().slice(0, 5), [["", "editor.privacy.radio"], ["p-1", "editor.privacy.off"], ["0:7", "One: AES-256 7"], ["0:263", "One: ARC4 7"], ["1:7", "Two: AES-256 7"]]);
+	assert.deepEqual([c.options().length, c.options()[5][0], c.options().at(-1)[0]], [5 + 255, "p1", "p255"]);
+	assert.ok(!JSON.stringify(c.options()).includes("C0DE"));		// never the key itself
+	assert.deepEqual([bulkOptions(c, [a, b], t).at, bulkOptions(c, [a, b], t).opts.length], [0, 260]);
 	for (const r of [a, b]) assert.equal(c.set(r, "1:7"), undefined);
 	assert.deepEqual([a.kind, a.system.name, a.params.id, a.tagTx, a.colorCode], [5, "Two", 7, true, 3]);
 	assert.equal(b.tagTx, false);		// a receive-only channel stays so
-	assert.equal(bulkOptions(c, [a, b], t).at, 3);
+	assert.equal(bulkOptions(c, [a, b], t).at, 4);
 	c.set(a, "0:263");
 	assert.deepEqual([c.get(a), a.system.name, a.params.id], ["0:263", "One", 263]);
 	// different values: the list starts on an entry that changes nothing
 	const mixed = bulkOptions(c, [a, b], t);
-	assert.deepEqual([mixed.at, mixed.opts[0][0], mixed.opts.length], [0, undefined, 5]);
+	assert.deepEqual([mixed.at, mixed.opts[0][0], mixed.opts.length], [0, undefined, 261]);
 	assert.equal(c.set(fm, "1:7"), "editor.err.encryption_dmr");
 	assert.deepEqual([fm.kind, fm.mode], [0, "fm"]);
 	for (const r of [a, b]) c.set(r, "");
 	assert.deepEqual([a.kind, a.mode, a.rxOnly, b.rxOnly, a.system], [0, "dmr", false, true, null]);
-	// a radio without the mode: not offered
-	assert.equal(bulkColumns("channels", m, t, { features: ["FM", "DMR"] }).find((x) => x.key === "encryption"), undefined);
+	// a Basic Privacy key of the channel's own, over a system's key too; the radio's key clears it
+	c.set(b, "1:7");
+	for (const r of [a, b]) assert.equal(c.set(r, "p5"), undefined);
+	assert.deepEqual([a.kind, a.privacy, b.kind, b.privacy, b.rxOnly, c.get(b)], [0, 5, 0, 5, true, "p5"]);
+	c.set(b, "p-1");
+	c.set(a, "");
+	assert.deepEqual([a.privacy, b.privacy], [0, -1]);
+	// a radio without the mode: no system's key offered
+	const basic = bulkColumns("channels", m, t, { features: ["FM", "DMR"] }).find((x) => x.key === "encryption");
+	assert.equal(basic.options().length, 257);
+	// another kind of channel takes none
+	assert.equal(c.set(ch("P", { kind: 1 }), "p5"), "editor.err.encryption_dmr");
 });
 
 test("a Bulk Edit refused on one channel leaves the ones before it as they were", () => {
@@ -306,4 +317,17 @@ test("Radio tab ARS server and IP gateway: empty is an absent key, 0 is off", ()
 	assert.deepEqual(typed(" 3100500 "), { value: 3100500 });
 	assert.deepEqual(typed("16776415"), { value: 16776415 });
 	for (const s of ["16776416", "-1", "1.5", "abc"]) assert.deepEqual(typed(s), { error: "editor.err.range 0-16776415" }, s);
+});
+
+test("the channel table says each DMR channel's key, and a missing one", () => {
+	const m = empty();
+	const sys = Object.assign(newSystem(m, 5, "One"), { trafficKeys: [{ id: 7, key: "11" }] });
+	m.systems.push(sys);
+	const cols = columns("channels", m, t), text = (r) => cols.find((c) => c.key === "encryption").get(r), mode = (r) => cols.find((c) => c.key === "mode").format(null, r);
+	const aes = (system, id) => ({ mode: "dmr", kind: 5, system, params: { id } });
+	assert.deepEqual([{ mode: "fm", kind: 0, privacy: 5 }, { mode: "dmr", kind: 0 }, { mode: "dmr", kind: 0, privacy: -1 }, aes(sys, 7), aes(sys, 263)].map(text),
+		["", "", "editor.privacy.off", "One: AES-256 7", "One: ARC4 7"]);
+	assert.match(text({ mode: "dmr", kind: 0, privacy: 5 }), /^editor\.privacy\.key/);
+	assert.equal(text(aes(null, null)), "editor.encryption.no_system: editor.encryption.no_key");
+	assert.equal(mode(aes(sys, 7)), "DMR");
 });

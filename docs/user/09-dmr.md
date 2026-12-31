@@ -309,8 +309,9 @@ For **AES-256 voice**, open **Systems** in the Codeplug Editor, add a **DMR AES-
 system, and name it.
 Add each traffic key with its on-air PI key ID (0–255). **Generate** fills the key with 64 random hexadecimal
 digits from your browser; use it rather than typing a key, since typed keys tend to be weak. **Show keys**
-shows the digits. On the channel, choose **DMR AES-256 / ARC4**, select the system and PI key ID, then write the codeplug
-to the radio. Both radios must have the same key bytes and ID. The system and channel must both allow transmit.
+shows the digits. Open a **DMR** channel and, under **Encryption**, select the system and the PI key ID, then write the
+codeplug to the radio. A channel whose system or key is missing says so there: it stays encrypted, and the radio doesn't
+transmit on it. **System** set to **None** takes the encryption off. Both radios must have the same key bytes and ID. The system and channel must both allow transmit.
 The radio transmits with the channel's key only. It plays received calls that use any key of the same system, by the
 call's key ID.
 
@@ -355,8 +356,9 @@ To set a basic privacy key on the radio, open **Settings > Privacy** (**OK**, **
 The radio keeps the key across restarts. Setting the type back to Off removes the key and turns privacy off. The codeplug
 doesn't store these basic privacy keys, but a channel in it may carry a key of its own (8-bit, 1 to 255) or have privacy
 off. That channel then uses its own setting for voice and data, whatever the radio's key is, and the Privacy tile says
-"Privacy: set by the channel". In the web editor, set it in a DMR
-channel's **Basic Privacy** field. CSV and qdmr files don't carry this field. Developers can also load a key over USB with the debug tool:
+"Privacy: set by the channel". Set it in the Codeplug Editor: open a DMR channel and, under **Encryption**, choose
+**Moto Basic** 1 to 255 or **Off** in **Key**. **Bulk Edit** > **Encryption (DMR)** sets it on several channels. CSV and
+qdmr files don't carry this key. Developers can also load a key over USB with the debug tool:
 
 ```
 tools/rfoundry_debug.py radio privacy moto 5          # 8-bit basic privacy, key 5
