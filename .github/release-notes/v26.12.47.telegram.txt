@@ -1,0 +1,3 @@
+TETRA en la DM-32UV con set-up B: arreglada la lentitud que había desde la v26.12.44 (teclas que no respondían y llamadas a trozos)
+Encontrada la causa y medido el arreglo en una radio B: gasta menos CPU que la v26.12.43. Si tienes una B con la .44, .45 o .46, actualiza
+En set-up A no cambia la recepción. Si a alguien con una A también le van lentas las teclas en TETRA, que nos lo diga
