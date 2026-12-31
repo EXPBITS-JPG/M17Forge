@@ -1,0 +1,3 @@
+TETRA en la DM-32UV: después de una llamada ya entra la siguiente del mismo grupo. Antes la radio podía quedarse pillada o perderla
+TETRA en la DM-32UV: las teclas siguen respondiendo aunque la radio vaya muy cargada. Reproducido en PC y emulador: contadnos cómo os va, sobre todo con set-up B
+NXDN trunking: segundo bloqueo de emisión. En esos canales no sale nada, tampoco las balizas APRS o LoRa
