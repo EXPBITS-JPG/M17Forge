@@ -70,7 +70,7 @@ typedef struct {
 	bool tx_enc;		// PTT sends AES-256, or is refused (nxdn.md 5.1)
 #endif
 #if CONFIG_NXDN_TRUNK_C
-	nxdn_rcch_view_t rcch;
+	const nxdn_rcch_view_t *rcch;	// the control channel's part of the engine's view, for the debug link; NULL not running
 	uint32_t follow_location, follow_control_hz, follow_hz, follows, returns;
 	uint16_t follow_channel, follow_group;
 	bool follow_locked;	// the control channel's site is the one stored (or announced by a neighbor)

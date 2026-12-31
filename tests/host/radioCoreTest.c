@@ -11273,7 +11273,7 @@ static void test_nxdn_trunk(void)
 	CHECK(hw.rx_hz == control);
 	send_nxdn_frame(bad_crc_frame);
 	send_nxdn_frame(private_frame);
-	CHECK(hw.rx_hz == control && sm.view.nxdn.rcch.crc_fail == 1);
+	CHECK(hw.rx_hz == control && sm.view.nxdn.rcch->crc_fail == 1);
 	send_nxdn_frame(site_frame);
 	send_nxdn_frame(dual_frame);	// mapped channel numbers, unselected groups
 	CHECK(hw.rx_hz == control && sm.view.nxdn.follows == 0);
@@ -11332,6 +11332,22 @@ static void test_nxdn_trunk(void)
 	CHECK(radio_nxdn_in_force(&active) && active.unit_id == 4321);
 	radio_nxdn_poll(&sm.view.nxdn);
 	CHECK(sm.view.nxdn.near_count == 2);	// kept while the radio is on
+	// A private call between others (unit 1234 isn't ours now): only with the channel set to follow them
+	send_nxdn_frame(site_frame);
+	send_nxdn_frame(private_frame);
+	CHECK(sm.view.nxdn.follow_locked && sm.view.nxdn.follow_hz == 0);
+	uint8_t all_calls[sizeof tag];
+	memcpy(all_calls, tag, sizeof tag);
+	all_calls[sizeof tag - 1] = 2;	// the parameter byte
+	kv_t3_set(CODEPLUG_KEY_CH_TAG + 2, all_calls, sizeof all_calls);
+	req(RREQ_ZONE_POS, 0);
+	req(RREQ_ZONE_POS, 2);
+	send_nxdn_frame(site_frame);
+	send_nxdn_frame(private_frame);
+	CHECK(hw.rx_hz == private_hz && sm.view.nxdn.follow_unit && sm.view.nxdn.follow_group == 1234);
+	kv_t3_set(CODEPLUG_KEY_CH_TAG + 2, tag, sizeof tag);
+	req(RREQ_ZONE_POS, 0);
+	req(RREQ_ZONE_POS, 2);
 	// A channel plan: numbers the table doesn't list, a control channel given by its number only
 	uint8_t plan[] = { 2, CODEPLUG_ENTRY_SITE, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0x6A, 0x18 };	// step 6250 Hz
 	const uint32_t plan_hz = 160100000;

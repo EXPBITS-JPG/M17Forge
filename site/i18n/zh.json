@@ -2102,6 +2102,8 @@
  "editor.nxdnc.channel_number": "空口信道编号",
  "editor.nxdnc.plan_base": "信道 0 频率（频率规划）",
  "editor.nxdnc.plan_step": "信道间隔（Hz）",
+ "editor.nxdnc.follow_private": "同时跟随其他电台之间的私密呼叫",
+ "editor.nxdnc.follow_private_help": "关闭时，仅跟随通话组和呼叫本机的通话。所选通话组优先。许多国家限制收听或泄露并非发给您的通话：请了解适用于您的规定。",
  "editor.modes.class.nxdnc_sites": "NXDN 站点",
  "editor.modes.add_nxdnc_sites": "添加站点",
  "editor.modes.class.nxdnc_sites_help": "使用站点索引关联站点和信道记录。输入广播的站点代码。如果站点的信道号遵循频率规划（频率 = 信道 0 + 信道号 × 间隔），请在此填写，电台会自动计算所有信道；否则请留空。",

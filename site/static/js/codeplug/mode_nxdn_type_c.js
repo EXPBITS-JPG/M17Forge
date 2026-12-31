@@ -134,14 +134,17 @@ export const nxdnTypeCKind = {
 	defaultTx: false,
 	recordFields: ["contact", "rxList", "dmrId"],
 	flags: {},
-	newParams: () => ({ followAll: false }),
-	decode: (b) => ({ followAll: !!(u8(b, 0) & 1) }),
+	newParams: () => ({ followAll: false, followPrivate: false }),
+	decode: (b) => ({ followAll: !!(u8(b, 0) & 1), followPrivate: !!(u8(b, 0) & 2) }),
 	encode(p, prev) {
 		const v = grow(prev, 1);
-		v[0] = (v[0] & ~1) | (p.followAll ? 1 : 0);
+		v[0] = (v[0] & ~3) | (p.followAll ? 1 : 0) | (p.followPrivate ? 2 : 0);
 		return v;
 	},
-	fields: () => [{ key: "followAll", label: "editor.p25.follow_all", type: "bool" }],
+	fields: () => [
+		{ key: "followAll", label: "editor.p25.follow_all", type: "bool" },
+		{ key: "followPrivate", label: "editor.nxdnc.follow_private", type: "bool", help: "editor.nxdnc.follow_private_help" },
+	],
 	validate(c, p, problem) {
 		if (c.contact?.type === "private" || (c.contact?.id ?? 0) > 0xFFFF)
 			problem.err("contact", "nxdnc_group");

@@ -614,6 +614,7 @@ test("NXDN Type C: system identity, site and numbered channels round-trip with a
 	numberAll(m);
 	setKind(m, channel, 15);
 	channel.params.followAll = true;
+	channel.params.followPrivate = true;
 	s.tx = true;
 	const img = encode(m), d = decode(img);
 	assert.deepEqual(d.systems[0].fields, s.fields);
@@ -622,6 +623,7 @@ test("NXDN Type C: system identity, site and numbered channels round-trip with a
 	assert.equal(d.channels[0].system, d.systems[0]);
 	assert.equal(d.channels[0].rxOnly, true);
 	assert.equal(d.channels[0].params.followAll, true);
+	assert.equal(d.channels[0].params.followPrivate, true);
 	assert.equal(hexOf(getValue(area(img), MODE_KEY.system).subarray(28)), "010F0000");
 	assert.deepEqual(encode(d).bytes, img.bytes);
 	assert.ok(has(validate(d, { features: "NXDN" }), "mode_not_in_radio", d.channels[0]));

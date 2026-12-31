@@ -2102,6 +2102,8 @@
  "editor.nxdnc.channel_number": "Numero canale trasmesso",
  "editor.nxdnc.plan_base": "Frequenza del canale 0 (piano)",
  "editor.nxdnc.plan_step": "Passo tra i canali (Hz)",
+ "editor.nxdnc.follow_private": "Segui anche le chiamate private tra altre radio",
+ "editor.nxdnc.follow_private_help": "Se disattivato, si seguono solo i gruppi e le chiamate a questa radio. Un gruppo desiderato ha la precedenza. In molti paesi ascoltare o divulgare chiamate non destinate a te è soggetto a restrizioni: verifica le norme applicabili.",
  "editor.modes.class.nxdnc_sites": "Siti NXDN",
  "editor.modes.add_nxdnc_sites": "Aggiungi sito",
  "editor.modes.class.nxdnc_sites_help": "Usa l’indice sito per collegare il sito ai suoi canali. Inserisci il codice sito trasmesso. Se i numeri del sito seguono un piano (frequenza = canale 0 + numero × passo), inseriscilo qui e la radio calcola da sola tutti i canali; altrimenti lascialo vuoto.",

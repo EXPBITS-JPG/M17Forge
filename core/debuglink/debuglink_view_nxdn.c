@@ -54,7 +54,8 @@ void debuglink_view_nxdn(const radio_view_t *v, dl_text_t *t)
 		(unsigned)c.voice_held, (unsigned)c.fec_bits, (unsigned)c.ran_rejects, (unsigned)c.rx_chunks);
 	dl_text(t, "nxdn.tx_underruns=%u\nnxdn.tx_syms=%u\n", (unsigned)c.tx_underruns, (unsigned)c.tx_syms);
 #if CONFIG_NXDN_TRUNK_C
-	const nxdn_rcch_view_t *rcch = &n->rcch;
+	static const nxdn_rcch_view_t none;
+	const nxdn_rcch_view_t *rcch = n->rcch ? n->rcch : &none;
 
 	dl_text(t, "nxdn.rcch=%u\nnxdn.rcch.frames=%u\nnxdn.rcch.crc_fail=%u\nnxdn.rcch.sites=%u\n",
 		(unsigned)(n->follow_control_hz != 0 && (n->flags & RADIO_NXDN_ON) != 0),

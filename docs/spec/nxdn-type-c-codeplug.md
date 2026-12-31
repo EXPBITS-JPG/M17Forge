@@ -66,7 +66,9 @@ provides the traffic frequency.
 The tag references a type 15 system. Its first parameter byte uses bit 0
 to follow all groups. With the bit clear, the channel supplies its group
 contact and receive-group list. Calls addressed to all groups are eligible
-in either setting. The remaining bits are reserved.
+in either setting. Bit 1 also follows individual calls between other units;
+clear, only those to the radio's own unit ID are. A wanted group's grant goes
+first. The remaining bits are reserved.
 The channel's base record uses the normal safe stand-in for a trunked mode.
 
 ## Experimental receiver

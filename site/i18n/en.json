@@ -2102,6 +2102,8 @@
  "editor.nxdnc.channel_number": "Air channel number",
  "editor.nxdnc.plan_base": "Channel 0 frequency (plan)",
  "editor.nxdnc.plan_step": "Channel step (Hz)",
+ "editor.nxdnc.follow_private": "Also follow private calls between other radios",
+ "editor.nxdnc.follow_private_help": "Off, only groups and calls to this radio are followed. A wanted group goes first. In many countries listening to or disclosing calls not meant for you is restricted: check the rules that apply to you.",
  "editor.modes.class.nxdnc_sites": "NXDN sites",
  "editor.modes.add_nxdnc_sites": "Add site",
  "editor.modes.class.nxdnc_sites_help": "Use each site index to link a site to its channel rows. Enter the site's broadcast Site Code. Where the site's numbers follow a plan (frequency = channel 0 + number × step), enter it here and the radio works out every channel by itself; leave it blank otherwise.",
