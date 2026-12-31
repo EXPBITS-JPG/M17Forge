@@ -11296,6 +11296,15 @@ static void test_nxdn_trunk(void)
 	req(RREQ_PTT, 1);
 	CHECK(!hw.keyed && fair[0].sent == 0);
 	req(RREQ_PTT, 0);
+	// Nor with the channel's receive only flag lost and a transmit frequency in it: PTT, and any other keying
+	int keyed_before = hw.tx_calls;
+	sm.view.ch.rx_only = false;
+	sm.view.ch.tx_hz = first;
+	req(RREQ_PTT, 1);
+	CHECK(sm.view.state == RS_TX_DENIED && sm.view.tx_deny == TXDENY_RX_ONLY && !hw.keyed);
+	req(RREQ_PTT, 0);
+	CHECK(hw.tx_calls == keyed_before && fair[0].sent == 0);
+	sm.view.ch.rx_only = true;
 	msg[0] = 0x11;	// DISC
 	nxdn_facch1_put(frame, 0, msg);
 	nxdn_facch1_put(frame, 1, msg);

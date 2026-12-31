@@ -1832,10 +1832,21 @@ static bool sfr_repeats_now(void)
 // Every keying of the transmitter goes through here. What holds for the whole radio, whatever keys it (PTT, a reply,
 // trunking, the hotspot, a CW ID, a beacon), is checked here and not only by each path: TX inhibit, a hardware option
 // still pending, a critical battery. The test TX limit (tx_limit.h) refuses what it doesn't allow, as a board that
-// can't key there would
+// can't key there would. A trunked NXDN system is only listened to: nothing is keyed on its channel, whatever the
+// channel's own receive only flag says, nor a beacon elsewhere from it (the hotspot has its own frequencies)
+static bool nxdn_trunk_listens(const radio_sm_t *sm)
+{
+#if CONFIG_NXDN_TRUNK_C
+	return sm->view.ch.kind == CODEPLUG_KIND_NXDN_TRUNK_C && !sm->hotspot;
+#else
+	(void)sm;
+	return false;
+#endif
+}
+
 static bool tx_held(const radio_sm_t *sm)
 {
-	return sm->set.tx_inhibit || (board_hwopt_pending() != NULL) || (sm->batt.level == BATT_CRITICAL);
+	return sm->set.tx_inhibit || nxdn_trunk_listens(sm) || (board_hwopt_pending() != NULL) || (sm->batt.level == BATT_CRITICAL);
 }
 
 static bool key_tx(const radio_sm_t *sm, uint32_t hz, radio_bw_t bw, uint8_t power, const subtone_t *tone)
@@ -1857,6 +1868,9 @@ static uint8_t tx_check(const radio_sm_t *sm)
 	bool trunk = ch->kind == CODEPLUG_KIND_P25_TRUNK;
 	if (sm->set.tx_inhibit || (!trunk && !tx_limit_allows(ch->tx_hz))) {
 		return TXDENY_INHIBIT;		// the test TX limit denies PTT as the inhibit does
+	}
+	if (nxdn_trunk_listens(sm)) {
+		return TXDENY_RX_ONLY;
 	}
 #if CONFIG_AM_RX
 	if (sm->view.am || radio_am_tx_refused(ch->tx_hz)) {
