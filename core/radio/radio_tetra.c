@@ -409,19 +409,21 @@ static void longest(uint32_t *max, uint32_t us)
 }
 
 // More work than the CPU has time for would keep the screen and the idle task out: the keys answered seconds late, and
-// in the end the watchdog restarted the radio. After a moment of it the others get their turn, until the idle task has
-// run. The samples wait in the ring meanwhile, and are given up only when it is half full: then speech has a hole
+// in the end the watchdog restarted the radio. After a moment of it the others get the time that the ring can hold the
+// samples for. Only when that hasn't been enough are the samples waiting given up: then blocks are lost
 #define STARVED_MS	250u		// a key's answer may be this late; a redraw in a call takes less
+#define HOLE_MS		1000u		// the hang check fires after 3 s (docs/spec/crash-log.md 1.1)
+#define HELD		(RING / 2u)	// samples that may wait
 #define REST_MS		10u
 
-static bool overloaded(void)
+static uint32_t starved_ms(void)
 {
 #if CONFIG_WATCHDOG
 	const watchdog_state_t *w = watchdog_state();
 
-	return w->seen && hal_millis() - w->last_idle_ms >= STARVED_MS;
+	return w->seen ? hal_millis() - w->last_idle_ms : 0;
 #else
-	return false;
+	return 0;
 #endif
 }
 
@@ -447,10 +449,11 @@ static void run(void *arg)
 	while (!stop) {
 		ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(TICK_MS));
 		while (!stop && head - tail >= BLOCK) {
-			uint32_t t = tail, t0 = hal_micros();
+			uint32_t t = tail, t0 = hal_micros(), starved = starved_ms();
+			bool held = head - t >= HELD;
 
-			if (overloaded()) {
-				if (head - t >= RING / 2) {
+			if (starved >= HOLE_MS || (starved >= STARVED_MS && !held)) {
+				if (held) {
 					tail = t + (head - t) / BLOCK * BLOCK;
 					st.rests++;
 				}
