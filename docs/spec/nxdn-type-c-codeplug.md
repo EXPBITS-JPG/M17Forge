@@ -76,11 +76,14 @@ The channel's base record uses the normal safe stand-in for a trunked mode.
 Selecting a stored channel hunts its system's control candidates in entry
 order. The receiver checks the decoded Location ID and RAN against the
 selected site and resolves a numbered grant only against that site's channel
-map. It returns to the control channel on a matching DISC or after two
-seconds without matching call signaling. Sites the control channel announces
+map. A candidate is left after two seconds without its SITE_INFO (five while
+good frames of its RAN come in). Once the site is known any good frame of its
+RAN keeps it, and it is left after six seconds without one. It returns to the
+control channel on a matching DISC or after two seconds without matching call
+signaling, and takes the next grant at once. Sites the control channel announces
 as adjacent (ADJ_SITE_INFO) are kept until power-off and hunted after the
 stored candidates, on the downlink the announcing site's channel table or
-plan gives their control channel's number. The `nxdn` debug view reports the
+plan gives their control channel's number. The `nxdn_trunk` debug view reports the
 current control and traffic frequencies, the selected destination, and the
 follow and return counts. The experiment supports half-rate voice on
 numbered sites. Direct Frequency Assignment sites can be stored for future

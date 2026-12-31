@@ -11281,9 +11281,8 @@ static void test_nxdn_trunk(void)
 	CHECK(hw.rx_hz == group_hz && sm.view.nxdn.follow_group == 9 && !sm.view.nxdn.follow_unit);
 	now += 2100;
 	radio_nxdn_poll(&sm.view.nxdn);
-	CHECK(hw.rx_hz == control && sm.view.nxdn.returns == 1);
-	send_nxdn_frame(site_frame);
-	send_nxdn_frame(private_frame);
+	CHECK(hw.rx_hz == control && sm.view.nxdn.returns == 1 && sm.view.nxdn.follow_locked);
+	send_nxdn_frame(private_frame);		// back on the site followed: no SITE_INFO needed again
 	CHECK(hw.rx_hz == private_hz && sm.view.nxdn.follow_group == 1234 && sm.view.nxdn.follows == 2);
 	CHECK(sm.view.nxdn.follow_unit);
 
@@ -11311,18 +11310,29 @@ static void test_nxdn_trunk(void)
 		learn[7 + i] = (uint8_t)(base >> (8 * i));
 	kv_t3_set(CODEPLUG_KEY_SYS_CHAN + 0, learn, sizeof learn);
 	send_nxdn_frame(adj_frame);
-	CHECK(sm.view.nxdn.near_count == 0);	// not before the site is known again
-	send_nxdn_frame(site_frame);
 	CHECK(sm.view.nxdn.follow_locked && sm.view.nxdn.follow_site == 8);
 	CHECK(sm.view.nxdn.near_count == 2 && sm.view.nxdn.near_site[0] == 9 && sm.view.nxdn.near_site[1] == 3);
 	send_nxdn_frame(adj_frame);
 	CHECK(sm.view.nxdn.near_count == 2);	// heard again: no second row
 	const uint32_t hunted[] = { private_hz, base + 494 * 6250, first, control, private_hz };
+	// Any good frame of the site keeps it, its SITE_INFO or not; bad ones don't
+	for (unsigned i = 0; i < 3; i++) {
+		now += 5000;
+		send_nxdn_frame(dual_frame);
+		CHECK(hw.rx_hz == control && sm.view.nxdn.follow_locked);
+	}
+	now += 5000;
+	send_nxdn_frame(bad_crc_frame);
+	CHECK(hw.rx_hz == control && sm.view.nxdn.follow_locked);
 	for (unsigned i = 0; i < sizeof hunted / sizeof hunted[0]; i++) {
-		now += 2100;
+		now += i ? 2100 : 1100;
 		radio_nxdn_poll(&sm.view.nxdn);
 		CHECK(hw.rx_hz == hunted[i] && !sm.view.nxdn.follow_locked);
 	}
+	uint32_t others = sm.view.nxdn.rcch->frames;
+	now += 1500;
+	send_nxdn_frame(dual_frame);	// another RAN: the wait isn't renewed
+	CHECK(sm.view.nxdn.rcch->frames == others + 1);
 	send_nxdn_frame(site_frame);	// site 8 on what should be site 9's control channel
 	CHECK(!sm.view.nxdn.follow_locked && sm.view.nxdn.follow_site == 9);
 
@@ -11333,9 +11343,22 @@ static void test_nxdn_trunk(void)
 	radio_nxdn_poll(&sm.view.nxdn);
 	CHECK(sm.view.nxdn.near_count == 2);	// kept while the radio is on
 	// A private call between others (unit 1234 isn't ours now): only with the channel set to follow them
+	// The first control channel is tuned again. A site not named yet: good frames of its RAN hold it past 2 s, 5 s at most
+	const uint32_t held = hw.rx_hz;
+	for (unsigned i = 0; i < 3; i++) {
+		now += 1500;
+		send_nxdn_frame(dual_frame);
+		CHECK(hw.rx_hz == held && !sm.view.nxdn.follow_locked);
+	}
+	now += 1500;
+	send_nxdn_frame(dual_frame);
+	now += 600;
+	radio_nxdn_poll(&sm.view.nxdn);
+	CHECK(hw.rx_hz != held);
 	send_nxdn_frame(site_frame);
 	send_nxdn_frame(private_frame);
 	CHECK(sm.view.nxdn.follow_locked && sm.view.nxdn.follow_hz == 0);
+	debuglink_view_nxdn_trunk(&sm.view, &(dl_text_t){ .buf = (char[1024]){ 0 }, .cap = 1024 });
 	uint8_t all_calls[sizeof tag];
 	memcpy(all_calls, tag, sizeof tag);
 	all_calls[sizeof tag - 1] = 2;	// the parameter byte

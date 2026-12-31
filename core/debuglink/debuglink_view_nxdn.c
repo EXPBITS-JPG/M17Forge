@@ -53,7 +53,17 @@ void debuglink_view_nxdn(const radio_view_t *v, dl_text_t *t)
 	dl_text(t, "nxdn.voice_held=%u\nnxdn.fec_bits=%u\nnxdn.ran_rejects=%u\nnxdn.rx_chunks=%u\n",
 		(unsigned)c.voice_held, (unsigned)c.fec_bits, (unsigned)c.ran_rejects, (unsigned)c.rx_chunks);
 	dl_text(t, "nxdn.tx_underruns=%u\nnxdn.tx_syms=%u\n", (unsigned)c.tx_underruns, (unsigned)c.tx_syms);
+#else
+	(void)v;
+	dl_text(t, "nxdn.built=0\n");
+#endif
+}
+
+// The nxdn_trunk section: a Type-C system followed (its own section: with it the nxdn section outgrew a reply)
+void debuglink_view_nxdn_trunk(const radio_view_t *v, dl_text_t *t)
+{
 #if CONFIG_NXDN_TRUNK_C
+	const radio_nxdn_view_t *n = &v->nxdn;
 	static const nxdn_rcch_view_t none;
 	const nxdn_rcch_view_t *rcch = n->rcch ? n->rcch : &none;
 
@@ -77,10 +87,9 @@ void debuglink_view_nxdn(const radio_view_t *v, dl_text_t *t)
 		dl_text(t, "nxdn.rcch.grant.%u=%u,%u,%u,%u,%u\n", seq, grant->type, grant->call_type,
 			grant->src, grant->dst, grant->channel);
 	}
-#endif
 #else
 	(void)v;
-	dl_text(t, "nxdn.built=0\n");
+	dl_text(t, "nxdn.rcch=0\n");
 #endif
 }
 

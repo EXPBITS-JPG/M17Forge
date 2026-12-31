@@ -70,7 +70,8 @@ void debuglink_start(void);
 	X(DSTAR, 42, "dstar")		/* D-STAR's voice path: the mic reaching the encoder, frames sent and heard (debuglink_view_m17.c) */ \
 	X(TETRA, 43, "tetra")		/* the TETRA receiver (radio_tetra.h): the cell, the call, the tap's and the task's counters */ \
 	X(TETRA_ROAM, 44, "tetra_roam")	/* its roaming, timeslots and the call's talker (its own section: tetra fills a reply) */ \
-	X(TETRA_EV, 45, "tetra_ev")	/* its speech timeslots not right at a fair level: what the burst and the tap looked like */
+	X(TETRA_EV, 45, "tetra_ev")	/* its speech timeslots not right at a fair level: what the burst and the tap looked like */ \
+	X(NXDN_TRUNK, 46, "nxdn_trunk")	/* a Type-C system followed: control channel, site, neighbors, calls (debuglink_view_nxdn.c) */
 
 typedef enum {
 #define DL_VIEW_ID(id, n, name)	DL_VIEW_##id = (n),
@@ -112,6 +113,7 @@ void debuglink_view_p25_trunk(dl_text_t *t);
 void debuglink_p25_reset(void);
 // The nxdn section (debuglink_view_nxdn.c; "nxdn.built=0" without CONFIG_NXDN) and its counter reset
 void debuglink_view_nxdn(const radio_view_t *v, dl_text_t *t);
+void debuglink_view_nxdn_trunk(const radio_view_t *v, dl_text_t *t);
 void debuglink_nxdn_reset(void);
 // The m17 section (debuglink_view_m17.c; "m17.built=0" without CONFIG_M17) and its counter reset
 void debuglink_view_m17(const radio_view_t *v, dl_text_t *t);

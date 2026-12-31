@@ -50,13 +50,16 @@ static nxdn_call_stats_t call_base;	// the call layer's counters already counted
 static air_session_stats_t air_base;
 static uint32_t rx_calls_base, tx_calls_base, filler_base, rejects_base;
 #if CONFIG_NXDN_TRUNK_C
-#define NXDN_FOLLOW_WAIT_MS 2000u
+#define NXDN_FOLLOW_WAIT_MS 2000u	// for a site's SITE_INFO (one every 1.04 s on air), and for a call's next frame
+#define NXDN_FOLLOW_ID_MS   5000u	// ... for a control channel whose RAN is right and whose SITE_INFO isn't read yet
+#define NXDN_FOLLOW_LOST_MS 6000u	// the site followed, without one good frame of its control channel
 
 static struct {
 	nxdn_trunk_system_t system_cfg;
 	nxdn_trunk_control_t control;
 	uint32_t traffic_hz, seen, sites_at_tune, until, control_sites;
 	uint32_t follows, returns;
+	uint32_t good, tuned;	// the control channel's good frames taken in, when it was tuned
 	uint16_t channel, group;
 	uint16_t groups[CODEPLUG_LIST_LEN + 1];
 	uint8_t system, group_count;
@@ -458,7 +461,8 @@ bool radio_nxdn_begin(const channel_t *ch, uint16_t number)
 		follow.all_groups = len >= 1 && (b[0] & 1) != 0;
 		follow.privates = len >= 1 && (b[0] & 2) != 0;
 		follow.group_count = (uint8_t)nxdn_trunk_groups(ch, follow.groups);
-		follow.until = hal_millis() + NXDN_FOLLOW_WAIT_MS;
+		follow.tuned = hal_millis();
+		follow.until = follow.tuned + NXDN_FOLLOW_WAIT_MS;
 		cfg.trunk = cfg.tx_inhibit = true;
 #if CONFIG_DPMR
 		cfg.dpmr = false;	// the settings' dPMR is for the VFO
@@ -636,7 +640,9 @@ static void follow_control(const nxdn_rcch_view_t *rcch, uint32_t now, bool hunt
 	follow.channel = follow.group = 0;
 	follow.sites_at_tune = follow.control_sites = rcch->sites;
 	follow.seen = rcch->grants;
-	follow.until = now + NXDN_FOLLOW_WAIT_MS;
+	follow.good = rcch->frames - rcch->crc_fail;
+	follow.tuned = now;
+	follow.until = now + (follow.locked ? NXDN_FOLLOW_LOST_MS : NXDN_FOLLOW_WAIT_MS);
 	if (!follow_tune(follow.control.hz, 0, false)) {
 		stats.begin_fails++;
 		radio_nxdn_end();
@@ -673,11 +679,24 @@ static void follow_tick(const nxdn_engine_view_t *ev, uint32_t now)
 
 	uint32_t pending = rcch->grants - follow.seen;
 	follow.seen = rcch->grants;
-	bool site_ok = rcch->location == follow.control.location && rcch->site_ran == follow.control.ran &&
-		       rcch->sites != follow.sites_at_tune;
+	bool named = rcch->sites != follow.sites_at_tune;	// a SITE_INFO since the tune
+	bool site_ok = named && rcch->location == follow.control.location && rcch->site_ran == follow.control.ran;
+	uint32_t good = rcch->frames - rcch->crc_fail;
+	bool heard = good != follow.good && rcch->ran == follow.control.ran;
+
+	follow.good = good;
+	if (named && !site_ok)
+		follow.locked = false;	// another site on the frequency
+	// The site followed is back from a call: its RAN is enough, its next SITE_INFO can be a second or more away
+	if (follow.locked)
+		site_ok = true;
+	if (heard && follow.locked)
+		follow.until = now + NXDN_FOLLOW_LOST_MS;
+	else if (heard && !named && now - follow.tuned < NXDN_FOLLOW_ID_MS)
+		follow.until = now + NXDN_FOLLOW_WAIT_MS;
 	if (site_ok && rcch->sites != follow.control_sites) {
 		follow.control_sites = rcch->sites;
-		follow.until = now + NXDN_FOLLOW_WAIT_MS;
+		follow.until = now + NXDN_FOLLOW_LOST_MS;
 	}
 	if ((int32_t)(now - follow.until) >= 0) {
 		follow_control(rcch, now, true);
