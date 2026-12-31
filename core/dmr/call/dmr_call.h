@@ -303,6 +303,7 @@ typedef struct {
 	uint32_t rx_lost_frames;	// frames reported lost to the sink (missing bursts, voice lost, no privacy key)
 	uint32_t rx_dup_dropped;	// voice bursts dropped as a repeated report of the previous one
 	uint32_t rx_enc_dropped;	// voice bursts not played: privacy without a key
+	uint32_t rx_late_mi;		// encrypted calls joined by the MI in their voice, their PI header missed
 	uint32_t tx_calls;		// transmissions started
 	uint32_t tx_denied;		// PTT refused (any dmr_tx_error_t)
 	uint32_t tx_underruns;		// voice frames sent as silence

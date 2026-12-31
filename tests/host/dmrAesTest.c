@@ -344,6 +344,45 @@ static void test_tx_matches_capture(void)
 	CHECK(same == n_bursts, "%u of %u bursts as captured", same, n_bursts);
 }
 
+// The MI a superframe's voice carries, for a receiver that missed the PI header: read from the captured call, with bit
+// errors, and never from voice without one
+static void test_late_mi(void)
+{
+	uint32_t word[3], mi, seed = 1;
+	uint8_t air[27];
+
+	for (unsigned sf = 0; sf < 4; sf++) {
+		for (uint8_t i = 0; i < 6; i++) {
+			hex(BCAP1[6 * sf + i], air, 27);
+			dmrAesLateCollect(air, i, word);
+		}
+		mi = 0;
+		// Superframe 0: three bits of its first burst are wrong in the capture (spec 5.1.2)
+		CHECK(dmrAesLateMi(word, &mi) && mi == dmrAesSeqAdvance(0xCD6554E0, sf + 1), "late MI %u: %08X", sf, (unsigned)mi);
+	}
+	const uint32_t good[3] = { word[0], word[1], word[2] };
+
+	for (int a = 0; a < 24; a++)
+		for (int b = 0; b < 24; b++) {
+			uint32_t e[3] = { good[0] ^ 1u << a, good[1] ^ (1u << b | 1u << (b + 1) % 24), good[2] ^ 1u << a };
+			uint32_t got = 0;
+
+			CHECK(dmrAesLateMi(e, &got) && got == mi, "4 bit errors %d %d", a, b);
+			e[0] ^= 1u << (a + 1) % 24;
+			CHECK(!dmrAesLateMi(e, &got), "5 bit errors %d %d", a, b);
+		}
+	unsigned taken = 0;
+
+	for (unsigned n = 0; n < 200000; n++) {
+		for (int f = 0; f < 3; f++) {
+			seed = seed * 1664525u + 1013904223u;
+			word[f] = seed >> 8;
+		}
+		taken += dmrAesLateMi(word, &mi);
+	}
+	CHECK(taken <= 2, "%u of 200000 random superframes taken for an MI", taken);
+}
+
 // ARC4 (docs/spec/dmr-voice.md 5.2): the frame masks DSD-FME gave for the public RC4-40.wav recording (dmrgo's
 // v2/privacy/testdata/rc4.txt, by way of donttellmeimcute's fork, GPL-3.0). PI header 21 10 0F 531699C4, three superframes
 static const char *const arc4_masks[54] = {
@@ -636,6 +675,7 @@ int main(void)
 	test_rx_errors();
 	test_tx_matches_capture();
 	test_tx_late_entry();
+	test_late_mi();
 	test_arc4();
 	test_tx_key();
 	test_mi_sequence();

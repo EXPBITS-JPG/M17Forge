@@ -12508,6 +12508,7 @@ static void t3_enc_voice(dmrAesState_t *st, uint8_t alg, uint8_t id, uint32_t mi
 
 // A group call to TG 201 on TS2, color code 2, as a repeater sends it: clear (key NULL) or encrypted. The voice bursts
 // not played
+static bool t3_enc_no_pi, t3_enc_short_alg;	// the PI header lost; its algorithm ID sent as the low 3 bits only
 static unsigned t3_enc_rx(uint8_t alg, uint8_t id, const uint8_t *key)
 {
 	dmr_call_stats_t c0, c1;
@@ -12537,13 +12538,14 @@ static unsigned t3_enc_rx(uint8_t alg, uint8_t id, const uint8_t *key)
 	sim_rx(&b);
 	run(60);
 	if (key != NULL) {
-		uint8_t pi[12] = { alg, 0x10, id, (uint8_t)(mi >> 24), (uint8_t)(mi >> 16), (uint8_t)(mi >> 8), (uint8_t)mi, 0, 0, 201 };
+		uint8_t pi[12] = { t3_enc_short_alg ? alg & 7u : alg, 0x10, id, (uint8_t)(mi >> 24), (uint8_t)(mi >> 16), (uint8_t)(mi >> 8), (uint8_t)mi, 0, 0, 201 };
 		uint16_t crc = (uint16_t)(dmr_crc_ccitt(pi, 10) ^ DMR_CRC_MASK_PI);
 		pi[10] = (uint8_t)(crc >> 8);
 		pi[11] = (uint8_t)crc;
 		b.kind = DMR_BURST_PI_HEADER;
 		memcpy(b.payload, pi, 12);
-		sim_rx(&b);
+		if (!t3_enc_no_pi)
+			sim_rx(&b);
 		run(60);
 		dmrAesStateInit(&st);
 		CHECK(dmrAesSetKey(&st, 0, alg, id, key));
@@ -12681,6 +12683,11 @@ static void test_dmr_system_keys(void)
 	CHECK(t3_enc_rx(0, 0, NULL) == 0 && t3_enc_good > 0);
 	run(4000);
 	t3_enc_want = t3_enc_silence;
+	// No PI header heard on this channel yet, and this call's missed: the MI from its voice, the channel's own key
+	t3_enc_no_pi = true;
+	CHECK(t3_enc_rx(0x25, 1, &own[CODEPLUG_TRAFFIC_HDR]) == 6 && t3_enc_good > 20 && t3_enc_bad == 0);
+	t3_enc_no_pi = false;
+	run(4000);
 	CHECK(t3_enc_rx(0x25, 1, &own[CODEPLUG_TRAFFIC_HDR]) == 0 && t3_enc_good > 30 && t3_enc_bad == 0);	// its own
 	run(4000);
 	CHECK(t3_enc_rx(0x25, 7, &second[CODEPLUG_TRAFFIC_HDR]) == 0 && t3_enc_good > 30 && t3_enc_bad == 0);
@@ -12692,6 +12699,18 @@ static void test_dmr_system_keys(void)
 	CHECK(t3_enc_rx(0x25, 1, &own[CODEPLUG_TRAFFIC_HDR]) == 0 && t3_enc_good > 30 && t3_enc_bad == 0);
 	run(4000);
 	CHECK(t3_enc_rx(0x25, 7, &second[CODEPLUG_TRAFFIC_HDR]) == 0 && t3_enc_bad == 0);
+	// Radios that send only the low 3 bits of the algorithm ID
+	t3_enc_short_alg = true;
+	run(4000);
+	CHECK(t3_enc_rx(0x21, 7, ep_key) == 0 && t3_enc_good > 30 && t3_enc_bad == 0);
+	run(4000);
+	CHECK(t3_enc_rx(0x25, 7, &second[CODEPLUG_TRAFFIC_HDR]) == 0 && t3_enc_good > 30 && t3_enc_bad == 0);
+	t3_enc_short_alg = false;
+	// The PI header missed: the first superframe's voice gives the MI, and the last call's key plays the rest
+	t3_enc_no_pi = true;
+	run(4000);
+	CHECK(t3_enc_rx(0x25, 7, &second[CODEPLUG_TRAFFIC_HDR]) == 6 && t3_enc_good > 20 && t3_enc_bad == 0);
+	t3_enc_no_pi = false;
 	// The answer to a call with key 7 goes out with the channel's key 1
 	run(4000);
 	static const hal_flash_map_t map = {

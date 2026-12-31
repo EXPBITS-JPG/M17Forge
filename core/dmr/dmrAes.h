@@ -46,6 +46,13 @@ void dmrAesBurstKeystream(const aes256_ctx_t *ctx, const uint8_t iv[16], uint8_t
 // (correctErrors), TX bursts are taken as encoded
 void dmrAesApplyBurst(const uint8_t ks[DMR_AES_BURST_KS_BYTES], uint8_t ambe27[27], bool correctErrors);
 
+// --- Late entry: a superframe's voice carries the next superframe's MI (docs/spec/dmr-voice.md 5.1) ---
+// Take voice burst voice_index's (0..5) 4 bits of each of the three words, from the burst as received
+void dmrAesLateCollect(const uint8_t voice[27], uint8_t voice_index, uint32_t word[3]);
+// The MI the three words of a whole superframe give. False: too many bit errors, a wrong CRC, or none
+#define DMR_AES_LATE_ERRORS		4	// bits corrected in all three: other voice passes about once in a million
+bool dmrAesLateMi(const uint32_t word[3], uint32_t *mi);
+
 // --- The MI sequence (docs/spec/dmr-voice.md 5.1) ---
 // OFB repeats its keystream whenever an IV comes back, and superframe s of an over uses words s..s+3, so overs with
 // different MIs still share keystream when their word ranges meet. A radio's overs therefore walk one sequence: the

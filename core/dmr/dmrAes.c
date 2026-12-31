@@ -118,26 +118,80 @@ void dmrAesApplyBurst(const uint8_t ks[DMR_AES_BURST_KS_BYTES], uint8_t ambe27[2
 	}
 }
 
-// Advertise the next superframe's MI (the second word of this IV). The three frame positions
-// carry one extended Golay word each, a nibble per burst from A (most significant) to F.
-static void txLateEntry(uint8_t *voice, const uint8_t *iv, uint8_t voice_index)
+// The late-entry MI's 4-bit CRC: polynomial 0x13, inverted
+static uint8_t late_crc(uint32_t mi)
 {
-	uint32_t mi = ((uint32_t)iv[4] << 24) | ((uint32_t)iv[5] << 16) | ((uint32_t)iv[6] << 8) | iv[7];
 	uint8_t crc = 0;
 
 	for (int bit = 31; bit >= 0; bit--) {
 		unsigned feedback = ((mi >> bit) ^ (crc >> 3)) & 1u;
 		crc = (uint8_t)(((crc << 1) & 15) ^ (feedback ? 3 : 0));
 	}
-	uint16_t data[3] = { (uint16_t)(mi >> 20), (uint16_t)((mi >> 8) & 0xfff),
-			     (uint16_t)(((mi & 0xff) << 4) | (crc ^ 15)) };
+	return crc ^ 15;
+}
+
+// Late-entry words measured on air differ from the AMBE Golay encoder in parity bits 9 and 0, for half of the data words
+#define LATE_TWIST	0x201u
+
+static uint32_t late_twist(uint16_t data)
+{
+	unsigned parity = data & 0xdc;
+
+	parity ^= parity >> 4;
+	parity ^= parity >> 2;
+	parity ^= parity >> 1;
+	return (parity & 1u) * LATE_TWIST;
+}
+
+void dmrAesLateCollect(const uint8_t voice[27], uint8_t voice_index, uint32_t word[3])
+{
 	for (int f = 0; f < 3; f++) {
-		// Late-entry words measured on air differ from the AMBE Golay encoder in parity bits 9 and 0.
-		unsigned parity = data[f] & 0xdc;
-		parity ^= parity >> 4;
-		parity ^= parity >> 2;
-		parity ^= parity >> 1;
-		uint32_t word = ambeGolay24Encode(data[f]) ^ ((parity & 1u) * 0x201u);
+		const uint8_t *frame = &voice[f * DMR_PRIVACY_AMBE_FRAME_BYTES];
+		uint32_t nibble = ((frame[8] & 1u) << 3) | ((frame[8] & 0x10u) >> 2) | ((frame[7] & 1u) << 1) |
+				  ((frame[7] & 0x10u) >> 4);
+
+		word[f] = (voice_index == 0 ? 0 : word[f] << 4) | nibble;
+	}
+}
+
+bool dmrAesLateMi(const uint32_t word[3], uint32_t *mi)
+{
+	uint16_t data[3] = { 0 };
+	int errors = 0;
+
+	for (int f = 0; f < 3; f++) {
+		int best = -1;
+
+		for (uint32_t twist = 0; twist <= LATE_TWIST; twist += LATE_TWIST) {
+			uint16_t d;
+			int e = ambeGolay24Decode((word[f] & 0xffffffu) ^ twist, &d);
+
+			if (e >= 0 && late_twist(d) == twist && (best < 0 || e < best)) {
+				best = e;
+				data[f] = d;
+			}
+		}
+		if (best < 0)
+			return false;
+		errors += best;
+	}
+	uint32_t w = ((uint32_t)data[0] << 20) | ((uint32_t)data[1] << 8) | (data[2] >> 4);
+
+	if (errors > DMR_AES_LATE_ERRORS || w == 0 || (data[2] & 15) != late_crc(w))
+		return false;
+	*mi = w;
+	return true;
+}
+
+// Advertise the next superframe's MI (the second word of this IV). The three frame positions
+// carry one extended Golay word each, a nibble per burst from A (most significant) to F.
+static void txLateEntry(uint8_t *voice, const uint8_t *iv, uint8_t voice_index)
+{
+	uint32_t mi = ((uint32_t)iv[4] << 24) | ((uint32_t)iv[5] << 16) | ((uint32_t)iv[6] << 8) | iv[7];
+	uint16_t data[3] = { (uint16_t)(mi >> 20), (uint16_t)((mi >> 8) & 0xfff),
+			     (uint16_t)(((mi & 0xff) << 4) | late_crc(mi)) };
+	for (int f = 0; f < 3; f++) {
+		uint32_t word = ambeGolay24Encode(data[f]) ^ late_twist(data[f]);
 		unsigned nibble = word >> (4 * (5 - voice_index));
 		uint8_t *frame = &voice[f * DMR_PRIVACY_AMBE_FRAME_BYTES];
 

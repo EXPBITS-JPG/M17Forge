@@ -4,6 +4,7 @@
 // on our slot, and do we play it) and the TX side (tx_*: from PTT to the modem's tx_done). RX bursts are ignored while
 // the modem transmits (their status can't be trusted then, docs/spec/dmr-modem.md 6.5).
 #include <string.h>
+#include "dmr/dmrAes.h"
 #include "dmr/call/dmr_call.h"
 #include "config.h"
 #include "dmr/fec/dmrCach.h"
@@ -135,7 +136,13 @@ static struct {
 	// where the call's bursts sit in the PI header's keystream (dmr_crypt_fn)
 	bool crypt_have;	// crypt_n is known
 	uint32_t crypt_n;	// the last burst played, counted from burst A of superframe 0
-	uint32_t crypt_pi_ms;	// the PI header heard
+	uint32_t crypt_pi_ms;	// the PI header heard, or the burst F that completed le_mi
+	uint32_t le_mi[3];	// this superframe's late-entry words so far (dmrAesLateCollect), and the bursts in them
+	uint8_t le_mi_have;
+	// the last PI header's call: a later one of it joined late uses the same key
+	bool pi_last;
+	uint8_t pi_last_alg, pi_last_key;
+	uint32_t pi_last_dst;
 #endif
 
 	// repeater outbound
@@ -646,6 +653,16 @@ static void emg_confirm(void)
 	s.dirty = true;
 }
 
+#if CONFIG_DMR_AES
+static void pi_remember(const dmr_caller_t *c)
+{
+	s.pi_last = true;
+	s.pi_last_alg = c->pi_alg;
+	s.pi_last_key = c->pi_key;
+	s.pi_last_dst = c->dst;
+}
+#endif
+
 // A voice LC (header, or embedded) for our slot: a new call, or a new talker on the call being heard
 static void rx_lc(const uint8_t lc[DMR_LC_BYTES], const dmr_burst_t *b, bool late, uint32_t now)
 {
@@ -713,6 +730,7 @@ static void rx_lc(const uint8_t lc[DMR_LC_BYTES], const dmr_burst_t *b, bool lat
 #if CONFIG_DMR_AES
 			s.crypt_pi_ms = s.pi_pending_ms;
 			s.crypt_have = false;
+			pi_remember(c);
 #endif
 			c->encrypted = true;
 		}
@@ -803,6 +821,39 @@ static void crypt_advance(uint8_t i, uint32_t now, uint32_t slot)
 	s.crypt_have = true;
 }
 
+// An encrypted call whose PI header was missed: each superframe's voice announces the next one's MI. Once it is whole
+// the call goes on as if a PI header with that MI came now, so it plays from the next burst A. The voice doesn't say
+// which key: the one the last PI header to this target named, else the channel's own
+static void crypt_late(const dmr_burst_t *b, uint8_t i, uint32_t now)
+{
+	dmr_caller_t *c = &s.view.caller;
+	uint32_t mi;
+
+	if (i == 0)
+		s.le_mi_have = 0;
+	if (c->pi_header || !c->encrypted || s.cfg.crypt == NULL)
+		return;
+	dmrAesLateCollect(b->payload, i, s.le_mi);
+	s.le_mi_have |= (uint8_t)(1u << i);
+	if (i != 5 || s.le_mi_have != 0x3F || !dmrAesLateMi(s.le_mi, &mi))
+		return;
+	if (s.pi_last && s.pi_last_dst == c->dst) {
+		c->pi_alg = s.pi_last_alg;
+		c->pi_key = s.pi_last_key;
+	} else if (s.cfg.tx_crypt_alg != 0) {
+		c->pi_alg = s.cfg.tx_crypt_alg;
+		c->pi_key = s.cfg.tx_crypt_key_id;
+	} else {
+		return;
+	}
+	c->pi_mi = mi;
+	c->pi_header = true;
+	s.crypt_have = false;
+	s.crypt_pi_ms = now;
+	stats.rx_late_mi++;
+	s.dirty = true;
+}
+
 static bool crypt_rx(uint8_t v[DMR_VOICE_BYTES], uint8_t i)
 {
 	const dmr_caller_t *c = &s.view.caller;
@@ -868,6 +919,9 @@ static void rx_play(const dmr_burst_t *b, uint32_t now, uint32_t slot)
 		stats.rx_enc_dropped++;
 		TR_WHAT('e');
 		sink_lost(DMR_AMBE_FRAMES_PER_BURST);
+#if CONFIG_DMR_AES
+		crypt_late(b, i, now);
+#endif
 		return;
 	}
 	if (enc && !pi)
@@ -1103,6 +1157,13 @@ static uint32_t pi_mi(const uint8_t *p)
 	return ((uint32_t)p[3] << 24) | ((uint32_t)p[4] << 16) | ((uint32_t)p[5] << 8) | p[6];
 }
 
+// The algorithm ID, 0x21 ARC4 and 0x25 AES-256. Some radios send only its low 3 bits (0x01, 0x05): the same schemes when
+// octet 1 is the DMRA's FID, other makers' own otherwise
+static uint8_t pi_alg(const uint8_t *p)
+{
+	return p[1] == 0x10 && (p[0] == 0x01 || p[0] == 0x05) ? (uint8_t)(p[0] | 0x20) : p[0];
+}
+
 static void rx_pi_header(const dmr_burst_t *b, uint32_t now)
 {
 	bool ok = b->crc_ok;
@@ -1118,7 +1179,7 @@ static void rx_pi_header(const dmr_burst_t *b, uint32_t now)
 	if (s.rx == RXC_NONE) {
 		s.pi_pending = true;
 		s.pi_pending_ms = now;
-		s.pi_pending_alg = b->payload[0];
+		s.pi_pending_alg = pi_alg(b->payload);
 		s.pi_pending_key = b->payload[2];
 		s.pi_pending_mi = pi_mi(b->payload);
 		return;
@@ -1129,13 +1190,14 @@ static void rx_pi_header(const dmr_burst_t *b, uint32_t now)
 	if (!c->encrypted)
 		stats.rx_encrypted_calls++;
 	c->pi_header = true;
-	c->pi_alg = b->payload[0];
+	c->pi_alg = pi_alg(b->payload);
 	c->pi_key = b->payload[2];
 	c->pi_mi = pi_mi(b->payload);
 	c->encrypted = true;
 #if CONFIG_DMR_AES
 	s.crypt_have = false;	// a new MI: superframe 0 starts at the next burst A
 	s.crypt_pi_ms = now;
+	pi_remember(c);
 #endif
 	s.dirty = true;
 }
@@ -2216,6 +2278,10 @@ void dmr_call_configure(const dmr_call_config_t *cfg)
 		dmr_mon_reset();
 #endif
 	}
+#if CONFIG_DMR_AES
+	if (rf_change || cfg->tx_crypt_alg != s.cfg.tx_crypt_alg || cfg->tx_crypt_key_id != s.cfg.tx_crypt_key_id)
+		s.pi_last = false;
+#endif
 	s.cfg = *cfg;
 	if (s.cfg.ts != 2)
 		s.cfg.ts = 1;

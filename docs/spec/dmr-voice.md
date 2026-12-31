@@ -260,7 +260,7 @@ set it.
 
 PI header (data type 0, CRC-CCITT masked 0x6969): heard between the voice LC header and burst A, it marks the call
 encrypted. Its algorithm ID (octet 0), key ID (octet 2) and MI (octets 3-6) go to the caller info (`pi_alg`,
-`pi_key`, `pi_mi`); octet 1 is not interpreted (0x10 from the radios measured, their FID). A PI header heard just
+`pi_key`, `pi_mi`); octet 1 is 0x10 from the radios measured, their FID, and only qualifies a short algorithm ID (5.1). A PI header heard just
 before a late entry is attached to that call, and a call that fades and resumes by late entry keeps its PI header. The
 static keystream can't undo an MI-based scheme, so such a call plays only through the crypt hook (`dmr_crypt_fn`,
 5.1) with a key for its algorithm and key ID; otherwise it is dropped as `rx_enc_dropped`. We send PI headers only for our own AES overs (5.1).
@@ -299,7 +299,10 @@ burst). A slot counter difference past the resume window (a counter that restart
 time decides. The hook refuses a superframe past `DMR_AES_SF_MAX` (8192, 49 minutes), so a bad position never turns
 into minutes of LFSR steps. A late entry after the PI header is placed by the time since it, to the nearest burst with
 its index; a PI header is attached to a late entry only when that call's LC has the privacy option. A call whose PI
-header was missed has no MI and is not played until the next over (reading the MI from the late-entry field is #863).
+header was missed is joined by its late-entry field (5.1.4).
+
+The PI header's algorithm ID is also taken as 0x05 for 0x25 and 0x01 for 0x21 when octet 1 is 0x10: some radios send its
+low 3 bits only.
 
 A conventional AES channel selects its own persistent system and PI key ID
 ([channel-modes.md](channel-modes.md) section 4). A missing or invalid traffic key inhibits transmit (`aes_key`).
@@ -370,6 +373,24 @@ not played. A reply goes out with the channel's own key, whatever key the call b
 is missing plays no encrypted call, as before.
 `test_dmr_system_keys` in `tests/host/radioCoreTest.c` checks it. Not yet tried on air.
 
+#### 5.1.4 Late entry, receive
+
+Each superframe's voice carries the next one's MI (TX above). While an encrypted call has no PI header, the receiver
+collects the six bursts' nibbles (`dmrAesLateCollect`). When a superframe is whole, `dmrAesLateMi` corrects the three
+Golay words and checks the CRC-4, and the call goes on as if a PI header with that MI had come at burst F: it plays from
+the next burst A, at most two superframes after joining.
+
+| Rule | Why |
+|---|---|
+| At most 4 bits corrected in the three words together | other voice then passes about once in a million superframes |
+| Only bursts of one superframe, all six heard | a word needs all its nibbles; the next superframe brings new ones |
+| Key: the one the last PI header to the same target named, else the channel's own | the field names no key. Burst F's embedded field does, but the HR_C7000 driver doesn't report it on receive |
+
+A call that uses another key of the system, on a channel that hasn't heard a PI header to that target since it was
+selected, is therefore decrypted with the wrong key and plays as noise until its next over. A trunked channel has no key of
+its own, so it needs that earlier PI header. `call.rx_late_mi` counts the calls joined this way. Host tests:
+`test_late_mi` (`dmrAesTest`, a captured call) and `test_dmr_system_keys` (`radioCoreTest`). Not yet tried on air.
+
 ### 5.2 ARC4 (Motorola Enhanced Privacy)
 
 Algorithm ID 0x21 on the same channels, keys and signaling as 5.1 (`dmrAesCallHook`), with a 40-bit key. The layout
@@ -382,8 +403,8 @@ gave for a public recording. Not yet tried on air with this firmware.
 | MI words | LFSR feedback from bits 31, 3 and 1 (0 = the least significant) |
 | Keystream | RC4 keyed with the 5 key octets and the superframe's word w(s), most significant octet first; the first 256 octets are not used, then 7 per frame as in 5.1. RC4 starts again each superframe |
 
-Some radios are said to send the algorithm ID as 0x01; that isn't taken, since other makers use 0x01 for schemes of
-their own and the PI header's octet 1 isn't interpreted here.
+Some radios are said to send the algorithm ID as 0x01. It is taken as ARC4 only when the PI header's octet 1 is 0x10, since
+other makers use 0x01 for schemes of their own. Not yet seen on air by us.
 
 The over's first MI comes from the same reserved sequence (5.1.1), so no two overs start with the same one. The words
 inside an over follow ARC4's own LFSR, whose cycles are short (at most 32,767 superframes), so a superframe of one over
