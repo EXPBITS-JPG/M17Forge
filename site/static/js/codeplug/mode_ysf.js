@@ -47,13 +47,15 @@ export function decodeConv(b) {
 }
 
 export function encodeConv(p, prev = null) {
-	const v = grow(prev, 13);
+	// ALL is what an absent destination reads as: its 10 bytes stay out, the settings area is only 4 KB
+	const all = !p.dest || p.dest === DEST_ALL;
+	const v = grow(all && prev?.length === 13 ? prev.slice(0, 3) : prev, all ? 3 : 13);
 	const rx = p.rxDgid >= 0 && p.rxDgid <= DGID_MAX ? p.rxDgid : 0;
 	const dt = p.dt & DT_MASK;
 	v[0] = (v[0] & ~(DT_MASK | NARROW | EXPLICIT_DEV)) | dt | (p.narrow ? NARROW | EXPLICIT_DEV : 0);
 	v[1] = rx;
 	v[2] = p.txDgid === rx ? 0 : TX_DGID_SET | (p.txDgid & DGID_MAX);
-	packCall(v, 3, !p.dest || p.dest === DEST_ALL ? DEST_ALL : p.dest);
+	if (v.length >= 13) packCall(v, 3, all ? DEST_ALL : p.dest);
 	return v;
 }
 

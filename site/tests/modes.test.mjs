@@ -1177,3 +1177,18 @@ test("liveSystemFields: the identity as typed over the stored fields", () => {
 	assert.equal(p25System.noTx(live({ "sys.sysid": "00a", "sys.wacn": "" })), true);
 	assert.equal(p25System.noTx(live({ "sys.wacn": "" })), false);
 });
+
+test("a YSF channel to ALL keeps its destination out of the settings area, and reads the same", async () => {
+	const y = await import("../static/js/codeplug/mode_ysf.js");
+	const p = { dt: 2, narrow: false, rxDgid: 0, txDgid: 1, dest: "ALL" };
+	const v = y.encodeConv(p);
+	assert.equal(v.length, 3);
+	assert.deepEqual(y.decodeConv(v), p);
+	const named = y.encodeConv({ ...p, dest: "EA7ABC" }, v);
+	assert.equal(named.length, 13);
+	assert.equal(y.decodeConv(named).dest, "EA7ABC");
+	assert.equal(y.encodeConv(p, named).length, 3);		// back to ALL: the 10 bytes go
+	const later = new Uint8Array(15).fill(7);		// what a later version appended stays
+	assert.equal(y.encodeConv(p, later).length, 15);
+	assert.equal(y.decodeConv(y.encodeConv(p, later)).dest, "ALL");
+});

@@ -84,7 +84,7 @@ its destination changes with the channel, while the source, downlink and uplink 
 identity, the same on every channel, as Yaesu's MYCALL is one per radio. The editor writes the destination with
 the channel and the three radio-wide call signs with the radio's YSF identity; M17Forge's radio
 doesn't edit YSF channels; its VFO takes the identity record, or the callsign setting when the record has no source. A destination
-of all spaces reads as `ALL`, the group destination, and is written back as `ALL` followed by spaces.
+of all spaces reads as `ALL`, the group destination, and is written back as `ALL` followed by spaces. The editor leaves an `ALL` destination out of the block (3 bytes).
 
 ### 2.4 Writing from the radio
 
