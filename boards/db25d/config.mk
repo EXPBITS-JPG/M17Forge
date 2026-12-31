@@ -95,3 +95,6 @@ BOARD_REQUIRED := FM
 # there is no room for a 16 px line, and the CJK face must not be built in (docs/build-config.md)
 BOARD_UNSUPPORTED += LANG_ZH	# a Chinese line needs 16 px; this layout draws its words in a smaller font
 BOARD_UNSUPPORTED += LANG_DEFAULT_ZH	# needs LANG_ZH
+
+# NXDN Type-C trunking, receive only (docs/spec/nxdn-type-c-codeplug.md)
+CONFIG_NXDN_TRUNK_C ?= y

@@ -101,3 +101,7 @@ CONFIG_DMR_IP_GATEWAY ?= n
 CONFIG_USB_NETWORK ?= n
 # Tier III supplementary data, reached over the debug link only: its room goes to the ARC4 and trunked voice keys
 CONFIG_DMR_TRUNK_SUPL ?= n
+
+# NXDN Type-C trunking, receive only (docs/spec/nxdn-type-c-codeplug.md): in the scanner profile, the full image has no
+# flash left
+CONFIG_NXDN_TRUNK_C ?= $(if $(filter scanner,$(VARIANT)),y,n)

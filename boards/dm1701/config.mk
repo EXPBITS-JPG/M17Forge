@@ -76,3 +76,6 @@ CONFIG_PANORAMA ?= $(if $(VARIANT),y,n)
 CONFIG_SSTV ?= $(if $(filter scanner,$(VARIANT)),$(CONFIG_APRS_RX),n)
 # ARC4 voice keys: in the release profiles only, for the same reason
 CONFIG_DMR_ARC4 ?= $(if $(VARIANT),$(if $(filter n,$(CONFIG_DMR_AES)),n,y),n)
+
+# NXDN Type-C trunking, receive only (docs/spec/nxdn-type-c-codeplug.md)
+CONFIG_NXDN_TRUNK_C ?= y

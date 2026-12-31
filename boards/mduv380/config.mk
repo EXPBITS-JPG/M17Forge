@@ -69,3 +69,6 @@ ifeq ($(VARIANT),)
 CONFIG_DMR_TRUNK_GW ?= n
 CONFIG_DMR_TRUNK_SUPL ?= n
 endif
+
+# NXDN Type-C trunking, receive only (docs/spec/nxdn-type-c-codeplug.md)
+CONFIG_NXDN_TRUNK_C ?= y

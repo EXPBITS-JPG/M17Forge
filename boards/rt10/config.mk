@@ -95,3 +95,6 @@ endif
 ifneq ($(RT10_DMR_MIC_DB),)
 MCU_DEFS += -DRT10_DMR_MIC_DB=$(RT10_DMR_MIC_DB)u
 endif
+
+# NXDN Type-C trunking, receive only (docs/spec/nxdn-type-c-codeplug.md)
+CONFIG_NXDN_TRUNK_C ?= y

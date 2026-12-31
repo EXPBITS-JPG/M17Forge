@@ -372,7 +372,7 @@ clock`; ? = not known yet). No driver reads the clock yet ([radio-features.md](s
 | `SSTV` | ○ | ○ | ● | ○ | ○ | ○ | ○ | ● |
 | `TETRA` | ● | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
 | `POCSAG` | ● | ● | ○ | ○ | ○ | ● | ● | ○ |
-| `NXDN_TRUNK_C` | ● | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
+| `NXDN_TRUNK_C` | ● | ● | ● | ● | ○ | ● | ○ | ● |
 | `AIR_RAW` | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
 | `DATA9600` | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
 | `MBE2400` | ● | ● | ○ | ○ | ○ | ● | ● | ○ |
@@ -417,7 +417,7 @@ clock`; ? = not known yet). No driver reads the clock yet ([radio-features.md](s
 | D-STAR reflectors from the radio: link, unlink, ask and echo as the next transmission's URCALL | `DSTAR_COMMANDS` | ~1,500 | — | Needs `DSTAR`. Not tried against a gateway ([dstar.md](spec/dstar.md) 2.1) |
 | The 2400 bit/s MBE voice codec, compatible with D-STAR's voice frames | `MBE2400` | ~0* | ~0* | Used by `DSTAR`, which turns it on; alone the link leaves the codec out. The code is about 6 KB, more without P25 (the MBE core) ([mbe-2400.md](spec/mbe-2400.md)) |
 | YSF conventional voice: lyra XE1POC's frames, FEC and engine (GPL-3.0-or-later) on the air interface, DN and V/D mode 1 voice through the DMR vocoder, the VFO's YSF mode and YSF channels (DG-IDs, destination) | `YSF` | ~11,900 | ~140 | Needs `DMR` and a board with an air interface provider (`board.air`). Runs in P25's idle memory; VW calls are shown, not played. Host tests only, not yet tried on air ([ysf.md](spec/ysf.md)). Sizes on the MD-UV380 |
-| NXDN Type-C receive | `NXDN_TRUNK_C` | 3,700 (DM-32UV) | — | Experimental, on on the DM-32UV only (the MD-9600 has no flash left for it). Needs receive support for NXDN. Follows numbered assignments from a stored system ([codeplug format](spec/nxdn-type-c-codeplug.md)). |
+| NXDN Type-C receive | `NXDN_TRUNK_C` | 2,900 | — | Experimental, tried on recordings only. On the MD-9600 in the scanner profile only: its full image has no flash left. About 3,700 B on the DM-32UV. Needs receive support for NXDN. Follows numbered assignments from a stored system ([codeplug format](spec/nxdn-type-c-codeplug.md)). |
 | Basic privacy, 8-bit and 16-bit keys | `DMR_PRIVACY` | 6,260 | 7,340 |  |
 | AES-256 DMR voice, PI header and late-entry signaling | `DMR_AES` | 3,484 | 4,692 | Requires `DMR_PRIVACY`. DM-1701: 480 B RAM. TX to a receiver of another make needs the modem driver's burst F field (`set_burst_f`, [dmr-voice.md](spec/dmr-voice.md) 5.1): only the HR_C7000 driver has it (DM-32UV); on the HR_C6000 and other radios our encrypted overs reach radios running RadioFoundry only (#864). |
 | ARC4 DMR voice (Motorola Enhanced Privacy, 40-bit keys) on the AES channels | `DMR_ARC4` | 430 | — | Needs `DMR_AES`, and its note on other makes applies. Not yet tried on air ([dmr-voice.md](spec/dmr-voice.md) 5.2). DM-1701: in the release profiles only, the full image has no room |
