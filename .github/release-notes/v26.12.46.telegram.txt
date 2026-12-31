@@ -1,0 +1,3 @@
+TETRA en la DM-32UV: corregido un fallo nuestro de la v26.12.45, que bajaba el % de recepción en algunas radios con set-up B. Si tienes la .45, actualiza
+Las teclas siguen respondiendo mejor que en la v26.12.43 cuando la radio va muy cargada. Medido en emulador, aún sin confirmar en una radio B
+Nada más cambia en esta versión
