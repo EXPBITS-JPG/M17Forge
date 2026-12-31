@@ -1061,7 +1061,7 @@ TESTS   += uiFlowTest uiFlowTestNoColor uiSim
 TESTS   += uiFlowTestSatellite uiFlowTestYsf uiFlowTestOok
 
 uiFlowTest: uiFlowTest.c $(UIDEPS)
-	$(CC) $(UIFLAGS) -DCONFIG_P25=1 -DCONFIG_P25_TRUNK=1 -DCONFIG_NXDN=1 -DCONFIG_DPMR=1 -o $@ uiFlowTest.c $(UIAPP) -lz
+	$(CC) $(UIFLAGS) -DCONFIG_P25=1 -DCONFIG_P25_TRUNK=1 -DCONFIG_NXDN=1 -DCONFIG_NXDN_TRUNK_C=1 -DCONFIG_DPMR=1 -o $@ uiFlowTest.c $(UIAPP) -lz
 
 # The YSF flows (WIRES-X, the channel editor's DG-ID and data type) and D-STAR's reflectors in a build with both
 uiFlowTestYsf: uiFlowTest.c $(UIDEPS)
@@ -1102,7 +1102,7 @@ uiFlowTestSatellite: uiFlowTest.c $(UIDEPS) $(UITETRA) $(wildcard $(CORE)/tetra/
 # off by default: make -B uiSim UI_LANG=fr (docs/dev/translating.md). The CJK face compiles to nothing without Chinese
 UI_LANG_FLAG := $(if $(UI_LANG),-DCONFIG_LANG_$(shell echo '$(UI_LANG)' | tr a-z A-Z)=1)
 uiSim: uiSim.c $(UIDEPS) $(CJK) $(UITETRA) $(wildcard $(CORE)/tetra/*)
-	$(CC) $(UIFLAGS) $(UI_LANG_FLAG) -DCONFIG_SATELLITE_TLE=1 -DCONFIG_TETRA=1 -o $@ uiSim.c $(UIAPP) $(UITETRA) $(CJK) -lz
+	$(CC) $(UIFLAGS) $(UI_LANG_FLAG) -DCONFIG_SATELLITE_TLE=1 -DCONFIG_TETRA=1 -DCONFIG_NXDN=1 -DCONFIG_NXDN_TRUNK_C=1 -o $@ uiSim.c $(UIAPP) $(UITETRA) $(CJK) -lz
 
 # The beep reel (tools/beep_reel.py). BEEP_DIR picks the beep.c and beep.h to build with, so CI can build the base
 # commit's beeps for a before and after comparison. We copy that beep.h into out/beep/radio/ and put out/beep first on

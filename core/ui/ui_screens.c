@@ -1478,6 +1478,23 @@ static void draw_talk(const radio_view_t *v, bool label_first)
 			sb_u32(&b, v->p25.dst, 1);
 		}
 #endif
+#if CONFIG_NXDN_TRUNK_C
+	} else if (v->ch.mode == RADIO_MODE_NXDN && v->ch.kind == CODEPLUG_KIND_NXDN_TRUNK_C) {
+		// What the follower does: the site it holds and its control channel, or the call it follows
+		if (v->nxdn.follow_hz != 0) {
+			sb_str(&b, TR(HOME_STATE_P25T_FOLLOW, "Following"));
+			sb_str(&b, v->nxdn.follow_unit ? " ID " : " TG ");
+			sb_u32(&b, v->nxdn.follow_group, 1);
+		} else if (v->nxdn.follow_locked) {
+			sb_str(&b, TR(ROAM_BODY_SITE, "Site "));
+			sb_u32(&b, v->nxdn.follow_site, 1);
+			sb_chr(&b, ' ');
+			sb_freq(&b, v->nxdn.follow_control_hz);
+		} else {
+			sb_str(&b, TR(HOME_STATE_P25T_HUNT, "Finding system"));
+			c = ui_col.dim;
+		}
+#endif
 	} else if (v->ch.rx_only) {
 		sb_str(&b, TR(WORD_RX_ONLY, "RX only"));
 		c = ui_col.warn;
@@ -1610,6 +1627,26 @@ static void draw_chips(const radio_view_t *v, const ui_state_t *s)
 		return;
 	}
 	if (v->ch.mode == RADIO_MODE_NXDN) {
+#if CONFIG_NXDN_TRUNK_C
+		if (v->ch.kind == CODEPLUG_KIND_NXDN_TRUNK_C) {
+			// Receive only: the sites announced next to those heard, as many as fit
+			char sites[8 * RADIO_NXDN_NEAR_MAX];
+			sbuf_t n;
+
+			sb_init(&n, sites, sizeof sites);
+			for (uint8_t i = 0; i < v->nxdn.near_count; i++) {
+				sb_str(&n, i ? " " : "+ ");
+				sb_u32(&n, v->nxdn.near_site[i], 1);
+			}
+			if (v->nxdn.near_count) {
+				char fit[sizeof sites];
+
+				gfx_text_fit(f, sites, w - x, fit, sizeof fit);
+				chip(f, x, y, fit, ui_col.fg);
+			}
+			return;
+		}
+#endif
 		// The same for NXDN: the power, the RAN sent and the rate
 		if (pw_temp)
 			x = chip(f, x, y, GLYPH_DOT, ui_col.warn);

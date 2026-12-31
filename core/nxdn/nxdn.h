@@ -128,8 +128,17 @@ typedef struct {
 	uint8_t type, call_type, voice_mode, ran;
 } nxdn_rcch_grant_t;
 
+// A site next to the one heard, from ADJ_SITE_INFO: its Location ID and its control channel's number
+#define NXDN_RCCH_ADJ 3
+typedef struct {
+	uint32_t location;
+	uint16_t channel;
+} nxdn_rcch_site_t;
+
 typedef struct {
 	uint32_t frames, crc_fail, sites, grants;
+	uint32_t adjs;				// ADJ_SITE_INFO messages; adj: the last one's (location 0: an empty place)
+	nxdn_rcch_site_t adj[NXDN_RCCH_ADJ];
 	uint32_t location;
 	uint16_t control, alternate;
 	uint8_t ran, site_ran;

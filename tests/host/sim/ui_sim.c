@@ -34,6 +34,9 @@
 //   nxdnrx:<src>,<dst>[,e|p]    an NXDN call: e scrambled and muted, p scrambled and played
 //   chkind:<n>,p25|nxdn|ysf|dstar|tmo|dmo[,<name>]  a stored P25, NXDN, YSF, D-STAR or TETRA channel, with an optional name
 //                       (_ = space)
+//   nxdnc:<site>[,<hz>[,<tg>[,<near>]]]  the channel on view is an NXDN Type-C one (CONFIG_NXDN_TRUNK_C builds), its
+//                       follower on that site's control channel (0 finding the system), following talk group tg, with
+//                       so many neighboring sites announced (2, 3...)
 //   p25t:<state>[,<tg>[,<reg>[,<tx>[,<why>[,<p2>]]]]]  the channel on view is a trunked P25 one (CONFIG_P25_TRUNK
 //                       builds), its follower in state 1 finding the system, 2 on the control channel, 3 following
 //                       talk group tg; reg the registration state (p25_reg_t, 8 blocked); tx 1 turns the transmit side
@@ -1049,6 +1052,9 @@ bool radio_p25_fits(void) { return p25_radio; }
 #if CONFIG_NXDN
 static bool nxdn_radio;		// below: the "nxdn" token
 bool radio_nxdn_fits(void) { return nxdn_radio; }
+#if CONFIG_NXDN_TRUNK_C
+bool radio_nxdn_trunk_fits(void) { return nxdn_radio; }
+#endif
 bool ui_svc_nxdn_rates(void) { return nxdn_radio; }
 static radio_view_t view;
 void ui_svc_nxdn_rate(bool rate9600)
@@ -4385,6 +4391,30 @@ static bool run_token(char *t, char *err, size_t len)
 		view.last_rx_ms = now_ms;
 		changed();
 		advance(200);
+		return true;
+	}
+#endif
+#if CONFIG_NXDN_TRUNK_C
+	if (strcmp(t, "nxdnc") == 0) {
+		unsigned site = 0, hz = 0, tg = 0, near = 0;
+		if (arg == NULL || sscanf(arg, "%u,%u,%u,%u", &site, &hz, &tg, &near) < 1 || near > RADIO_NXDN_NEAR_MAX) {
+			snprintf(err, len, "bad %s", t);
+			return false;
+		}
+		view.ch.mode = RADIO_MODE_NXDN;
+		view.ch.kind = CODEPLUG_KIND_NXDN_TRUNK_C;
+		view.ch.rx_only = true;
+		view.nxdn.flags = RADIO_NXDN_ON;
+		view.nxdn.follow_locked = site != 0;
+		view.nxdn.follow_site = (uint16_t)site;
+		view.nxdn.follow_control_hz = hz;
+		view.nxdn.follow_hz = tg ? hz : 0;
+		view.nxdn.follow_group = (uint16_t)tg;
+		view.nxdn.near_count = (uint8_t)near;
+		for (unsigned i = 0; i < near; i++)
+			view.nxdn.near_site[i] = (uint16_t)(i + 2);
+		changed();
+		advance(100);
 		return true;
 	}
 #endif

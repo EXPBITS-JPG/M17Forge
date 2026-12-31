@@ -64,7 +64,10 @@ void debuglink_view_nxdn(const radio_view_t *v, dl_text_t *t)
 	dl_text(t, "nxdn.rcch.grants=%u\n", (unsigned)rcch->grants);
 	dl_text(t, "nxdn.follow.location=%06x\nnxdn.follow.hz=%u\nnxdn.follow.channel=%u\nnxdn.follow.group=%u\n",
 		(unsigned)n->follow_location, (unsigned)n->follow_hz, n->follow_channel, n->follow_group);
-	dl_text(t, "nxdn.follow.control_hz=%u\n", (unsigned)n->follow_control_hz);
+	dl_text(t, "nxdn.follow.control_hz=%u\nnxdn.follow.locked=%u\nnxdn.follow.site=%u\n", (unsigned)n->follow_control_hz,
+		n->follow_locked, n->follow_site);
+	for (uint8_t i = 0; i < n->near_count; i++)
+		dl_text(t, "nxdn.near.%u=%u\n", i, n->near_site[i]);
 	dl_text(t, "nxdn.follow.calls=%u\nnxdn.follow.returns=%u\n", (unsigned)n->follows, (unsigned)n->returns);
 	for (unsigned i = 0; i < NXDN_RCCH_GRANT_LOG && i < rcch->grants; i++) {
 		unsigned seq = (unsigned)rcch->grants - i;

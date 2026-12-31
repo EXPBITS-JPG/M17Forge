@@ -11278,13 +11278,14 @@ static void test_nxdn_trunk(void)
 	send_nxdn_frame(dual_frame);	// mapped channel numbers, unselected groups
 	CHECK(hw.rx_hz == control && sm.view.nxdn.follows == 0);
 	send_nxdn_frame(listed_group_frame);
-	CHECK(hw.rx_hz == group_hz && sm.view.nxdn.follow_group == 9);
+	CHECK(hw.rx_hz == group_hz && sm.view.nxdn.follow_group == 9 && !sm.view.nxdn.follow_unit);
 	now += 2100;
 	radio_nxdn_poll(&sm.view.nxdn);
 	CHECK(hw.rx_hz == control && sm.view.nxdn.returns == 1);
 	send_nxdn_frame(site_frame);
 	send_nxdn_frame(private_frame);
 	CHECK(hw.rx_hz == private_hz && sm.view.nxdn.follow_group == 1234 && sm.view.nxdn.follows == 2);
+	CHECK(sm.view.nxdn.follow_unit);
 
 	nxdn_frame_begin(frame, NXDN_LICH(NXDN_RF_RTCH, NXDN_USC_SACCH_NS, NXDN_STEAL_BOTH, NXDN_DIR_OUTBOUND));
 	nxdn_sacch_put(frame, sacch);
@@ -11302,16 +11303,42 @@ static void test_nxdn_trunk(void)
 	send_nxdn_frame(frame);
 	CHECK(hw.rx_hz == control && sm.view.nxdn.returns == 2);
 
+	// The sites announced next to this one are learned, and tried after the stored control channels: one by the
+	// channel table, one by the channel plan
+	const uint32_t base = 443100000;
+	uint8_t learn[] = { 2, CODEPLUG_ENTRY_SITE, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0x6A, 0x18 };	// step 6250 Hz
+	for (unsigned i = 0; i < 4; i++)
+		learn[7 + i] = (uint8_t)(base >> (8 * i));
+	kv_t3_set(CODEPLUG_KEY_SYS_CHAN + 0, learn, sizeof learn);
+	send_nxdn_frame(adj_frame);
+	CHECK(sm.view.nxdn.near_count == 0);	// not before the site is known again
+	send_nxdn_frame(site_frame);
+	CHECK(sm.view.nxdn.follow_locked && sm.view.nxdn.follow_site == 8);
+	CHECK(sm.view.nxdn.near_count == 2 && sm.view.nxdn.near_site[0] == 9 && sm.view.nxdn.near_site[1] == 3);
+	send_nxdn_frame(adj_frame);
+	CHECK(sm.view.nxdn.near_count == 2);	// heard again: no second row
+	const uint32_t hunted[] = { private_hz, base + 494 * 6250, first, control, private_hz };
+	for (unsigned i = 0; i < sizeof hunted / sizeof hunted[0]; i++) {
+		now += 2100;
+		radio_nxdn_poll(&sm.view.nxdn);
+		CHECK(hw.rx_hz == hunted[i] && !sm.view.nxdn.follow_locked);
+	}
+	send_nxdn_frame(site_frame);	// site 8 on what should be site 9's control channel
+	CHECK(!sm.view.nxdn.follow_locked && sm.view.nxdn.follow_site == 9);
+
 	chans[3].dmr_id = 4321;
 	req(RREQ_RELOAD, 0);
 	req(RREQ_ZONE_POS, 2);
 	CHECK(radio_nxdn_in_force(&active) && active.unit_id == 4321);
+	radio_nxdn_poll(&sm.view.nxdn);
+	CHECK(sm.view.nxdn.near_count == 2);	// kept while the radio is on
 	// A channel plan: numbers the table doesn't list, a control channel given by its number only
 	uint8_t plan[] = { 2, CODEPLUG_ENTRY_SITE, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0x6A, 0x18 };	// step 6250 Hz
 	const uint32_t plan_hz = 160100000;
 	nxdn_trunk_system_t plan_sys;
 	nxdn_trunk_control_t found;
 	int at = -1;
+	kv_t3_set(CODEPLUG_KEY_SYS_CHAN + 0, site, sizeof site);
 	CHECK(nxdn_trunk_downlink(2, 0, 597) == 0);
 	for (unsigned i = 0; i < 4; i++)
 		plan[7 + i] = (uint8_t)(plan_hz >> (8 * i));

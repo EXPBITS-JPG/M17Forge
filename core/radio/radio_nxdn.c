@@ -61,8 +61,19 @@ static struct {
 	uint16_t groups[CODEPLUG_LIST_LEN + 1];
 	uint8_t system, group_count;
 	int control_entry;
-	bool all_groups;
+	uint32_t adjs;		// the neighbor announcements already taken
+	uint8_t near_next;	// past the stored control channels: the next learned one to try
+	bool all_groups, locked;
 } follow;
+
+// The sites the network announces next to its own (ADJ_SITE_INFO), kept until the radio is off or another system is
+// received. One the codeplug doesn't have is hunted too, after the stored ones, where the channel plan (or the
+// table) of the site that announced it gives its control channel's frequency
+static struct {
+	uint32_t prefix;	// the system's, as nxdn_trunk_system_t
+	uint8_t system, count;
+	nxdn_trunk_control_t site[RADIO_NXDN_NEAR_MAX];
+} near;
 
 static bool rx_frequency(uint32_t hz)
 {
@@ -75,6 +86,62 @@ static bool next_control(uint8_t system, const nxdn_trunk_system_t *cfg, int *at
 		if (rx_frequency(control->hz) && (radio_nxdn_fit(control->rate9600) & AIR_FIT_RX))
 			return true;
 	return false;
+}
+
+static void near_learn(const nxdn_rcch_view_t *rcch)
+{
+	const uint32_t site_mask = follow.system_cfg.site_max + 1u;
+
+	if (follow.adjs == rcch->adjs)
+		return;
+	follow.adjs = rcch->adjs;
+	for (uint8_t i = 0; i < NXDN_RCCH_ADJ; i++) {
+		uint32_t location = rcch->adj[i].location, site = location & site_mask;
+		uint8_t k = 0;
+
+		if ((location & ~site_mask) != follow.system_cfg.system_prefix || site == 0 || site == site_mask)
+			continue;	// an empty place, or another system's
+		while (k < near.count && near.site[k].location != location)
+			k++;
+		if (k == RADIO_NXDN_NEAR_MAX)
+			continue;
+		if (k == near.count)
+			near.count++;
+		near.site[k] = follow.control;	// its rate, and its site's channel plan
+		near.site[k].location = location;
+		near.site[k].ran = (uint8_t)(site & NXDN_CP_RAN_MAX);
+		near.site[k].hz = nxdn_trunk_downlink(follow.system, follow.control.group, rcch->adj[i].channel);
+	}
+}
+
+static bool stored_site(uint32_t location)
+{
+	nxdn_trunk_control_t c;
+	int at = -1;
+
+	while (next_control(follow.system, &follow.system_cfg, &at, &c))
+		if (c.location == location)
+			return true;
+	return false;
+}
+
+// The next control channel to try: the stored ones in their order, then the learned ones, and around
+static bool hunt_next(void)
+{
+	if (follow.near_next == 0 &&
+	    next_control(follow.system, &follow.system_cfg, &follow.control_entry, &follow.control))
+		return true;
+	while (follow.near_next < near.count) {
+		const nxdn_trunk_control_t *c = &near.site[follow.near_next++];
+
+		if (rx_frequency(c->hz) && !stored_site(c->location)) {
+			follow.control = *c;
+			return true;
+		}
+	}
+	follow.near_next = 0;
+	follow.control_entry = -1;
+	return next_control(follow.system, &follow.system_cfg, &follow.control_entry, &follow.control);
 }
 #endif
 
@@ -376,6 +443,11 @@ bool radio_nxdn_begin(const channel_t *ch, uint16_t number)
 			stats.begin_fails++;
 			return false;
 		}
+		if (near.system != follow.system || near.prefix != follow.system_cfg.system_prefix) {
+			memset(&near, 0, sizeof near);
+			near.system = follow.system;
+			near.prefix = follow.system_cfg.system_prefix;
+		}
 		follow.all_groups = len >= 1 && (b[0] & 1) != 0;
 		follow.group_count = (uint8_t)nxdn_trunk_groups(ch, follow.groups);
 		follow.until = hal_millis() + NXDN_FOLLOW_WAIT_MS;
@@ -542,9 +614,9 @@ static bool follow_tune(uint32_t hz, uint16_t dst, bool individual)
 
 static void follow_control(const nxdn_rcch_view_t *rcch, uint32_t now, bool hunt)
 {
-	if (hunt && !next_control(follow.system, &follow.system_cfg, &follow.control_entry, &follow.control)) {
-		follow.control_entry = -1;
-		if (!next_control(follow.system, &follow.system_cfg, &follow.control_entry, &follow.control)) {
+	if (hunt) {
+		follow.locked = false;
+		if (!hunt_next()) {
 			stats.begin_fails++;
 			radio_nxdn_end();
 			return;
@@ -605,6 +677,8 @@ static void follow_tick(const nxdn_engine_view_t *ev, uint32_t now)
 	}
 	if (!site_ok || follow.control.direct)
 		return;
+	follow.locked = true;
+	near_learn(rcch);
 	if (pending > NXDN_RCCH_GRANT_LOG)
 		pending = NXDN_RCCH_GRANT_LOG;
 	for (uint32_t i = pending; i > 0; i--) {
@@ -755,6 +829,12 @@ bool radio_nxdn_poll(radio_nxdn_view_t *v)
 	n.follow_hz = eng ? follow.traffic_hz : 0;
 	n.follow_channel = follow.channel;
 	n.follow_group = follow.group;
+	n.follow_locked = eng != NULL && follow.locked;
+	n.follow_unit = n.follow_hz != 0 && eng->rx.traffic_individual;
+	n.follow_site = (uint16_t)(follow.control.location & (follow.system_cfg.site_max + 1u));
+	n.near_count = eng != NULL && eng->cfg.trunk ? near.count : 0;
+	for (uint8_t i = 0; i < n.near_count; i++)
+		n.near_site[i] = (uint16_t)(near.site[i].location & (follow.system_cfg.site_max + 1u));
 	n.follows = follow.follows;
 	n.returns = follow.returns;
 #endif

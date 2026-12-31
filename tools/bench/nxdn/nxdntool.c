@@ -470,6 +470,9 @@ static void rcch_hook(const nxdn_rx_frame_t *f, void *ctx)
 		printf(",\"ran\":%u,\"type\":%u", g_rcch.ran, nxdn_msg_type(data + 1));
 		if (nxdn_msg_type(data + 1) == 0x18)
 			printf(",\"location\":%u,\"control\":%u", (unsigned)g_rcch.location, g_rcch.control);
+		for (int i = 0; nxdn_msg_type(data + 1) == 0x1B && i < NXDN_RCCH_ADJ; i++)
+			if (g_rcch.adj[i].location)
+				printf(",\"adj%d\":[%u,%u]", i, (unsigned)g_rcch.adj[i].location, g_rcch.adj[i].channel);
 		if (g_rcch.grants != grants)
 			printf(",\"channel\":%u", g_rcch.grant[(g_rcch.grants - 1) % NXDN_RCCH_GRANT_LOG].channel);
 	}

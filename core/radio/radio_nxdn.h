@@ -44,6 +44,8 @@ typedef struct {
 #define RADIO_NXDN_TALK_UNIT	0x40u	// PTT calls a unit, else a group (the settings' unit_call)
 #define RADIO_NXDN_9600		0x80u	// the rate in force is 9600 bit/s, else 4800
 
+#define RADIO_NXDN_NEAR_MAX	8u
+
 // The radio view's part (radio_view_t.nxdn): the call heard now, or the last one
 typedef struct {
 	uint8_t flags;		// RADIO_NXDN_*
@@ -71,6 +73,11 @@ typedef struct {
 	nxdn_rcch_view_t rcch;
 	uint32_t follow_location, follow_control_hz, follow_hz, follows, returns;
 	uint16_t follow_channel, follow_group;
+	bool follow_locked;	// the control channel's site is the one stored (or announced by a neighbor)
+	bool follow_unit;	// the call followed is to our unit ID, not to a group
+	uint16_t follow_site;	// its Site Code
+	uint8_t near_count;	// the sites next to those heard, by their announcements since power-on
+	uint16_t near_site[RADIO_NXDN_NEAR_MAX];
 #endif
 } radio_nxdn_view_t;
 

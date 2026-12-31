@@ -188,6 +188,17 @@ static void rcch_message(nxdn_rcch_view_t *view, const uint8_t *msg, bool dual)
 		view->location = (uint32_t)msg[1] << 16 | (uint32_t)msg[2] << 8 | msg[3];
 		view->control = (uint16_t)((msg[15] & 15) << 6 | msg[16] >> 2);
 		view->alternate = (uint16_t)((msg[16] & 3) << 8 | msg[17]);
+	} else if (type == 0x1B && !dual) {
+		// ADJ_SITE_INFO with channel numbers (6.4.3.4): Location ID, option (its low 4 bits number the place, 0 = empty)
+		// and channel, 5 octets each
+		for (uint8_t i = 0; i < NXDN_RCCH_ADJ; i++) {
+			const uint8_t *a = msg + 1 + 5 * i;
+			nxdn_rcch_site_t *site = &view->adj[i];
+
+			site->location = (a[3] >> 2 & 15) ? (uint32_t)a[0] << 16 | (uint32_t)a[1] << 8 | a[2] : 0;
+			site->channel = (uint16_t)((a[3] & 3) << 8 | a[4]);
+		}
+		view->adjs++;
 	} else if (type == 0x04 || type == 0x05) {
 		// VCALL_ASSGN and VCALL_ASSGN_DUP, figures 6.4-31 and 6.4-32.
 		nxdn_rcch_grant_t *grant = &view->grant[view->grants % NXDN_RCCH_GRANT_LOG];

@@ -75,7 +75,10 @@ Selecting a stored channel hunts its system's control candidates in entry
 order. The receiver checks the decoded Location ID and RAN against the
 selected site and resolves a numbered grant only against that site's channel
 map. It returns to the control channel on a matching DISC or after two
-seconds without matching call signaling. The `nxdn` debug view reports the
+seconds without matching call signaling. Sites the control channel announces
+as adjacent (ADJ_SITE_INFO) are kept until power-off and hunted after the
+stored candidates, on the downlink the announcing site's channel table or
+plan gives their control channel's number. The `nxdn` debug view reports the
 current control and traffic frequencies, the selected destination, and the
 follow and return counts. The experiment supports half-rate voice on
 numbered sites. Direct Frequency Assignment sites can be stored for future

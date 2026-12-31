@@ -488,6 +488,13 @@ static const flow_t flows[] = {
 	  "toast=Call_back:_DMR_only", 1, false },
 	// Dual watch with A on P25: the pane names the mode, no tone or bandwidth for it
 	{ "P25 dual watch: A in P25", "dlmode:p25", "quick 7", "dual=1 sel=A shows=P25 hides=No_tone hides=12.5k", 2, false },
+#if CONFIG_NXDN_TRUNK_C
+	// NXDN Type-C: the talk line says the site held, or the call followed; the sites announced next to it below
+	{ "NXDN trunked home: finding the system", "", "nxdnc:0", "screen=home shows=Finding_system hides=TG_", 0, false },
+	{ "NXDN trunked home: a site held", "", "nxdnc:5,446100000,0,2", "screen=home shows=Site_5_446.1 shows=+_2_3", 0, false },
+	{ "NXDN trunked home: following a call", "", "nxdnc:5,446100000,201", "screen=home shows=Following_TG_201 hides=Site_5",
+	  0, false },
+#endif
 #if CONFIG_P25_TRUNK
 	// A trunked channel: the talk line says what the follower does, never what PTT calls (it is receive only)
 	{ "P25 trunked home: finding the system", "dlmode:p25", "p25t:1", "screen=home shows=Finding_system hides=TG_1",

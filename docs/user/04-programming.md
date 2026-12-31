@@ -163,7 +163,9 @@ number. Add a Type-C channel, choose the system,
 and set its group contact and receive-group list. The optional system Unit ID
 selects individual calls to this radio. Select the stored channel on a
 firmware build with experimental Type-C support to begin receiving.
-The channel and system operate receive-only.
+The channel and system operate receive-only. The radio shows the site it holds
+and its control channel, then, after a +, the neighboring sites the network
+announces. It tries those too when the stored ones are lost.
 
 Pick **P25**, **P25 Trunking** or **NXDN** in the channel form's **Mode**. Using them on the radio:
 [Channels, zones and the VFO](07-channels-zones-vfo.md#p25-channels). The talk group is the channel's **TX contact**
