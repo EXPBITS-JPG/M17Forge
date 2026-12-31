@@ -11306,6 +11306,25 @@ static void test_nxdn_trunk(void)
 	req(RREQ_RELOAD, 0);
 	req(RREQ_ZONE_POS, 2);
 	CHECK(radio_nxdn_in_force(&active) && active.unit_id == 4321);
+	// A channel plan: numbers the table doesn't list, a control channel given by its number only
+	uint8_t plan[] = { 2, CODEPLUG_ENTRY_SITE, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0x6A, 0x18 };	// step 6250 Hz
+	const uint32_t plan_hz = 160100000;
+	nxdn_trunk_system_t plan_sys;
+	nxdn_trunk_control_t found;
+	int at = -1;
+	CHECK(nxdn_trunk_downlink(2, 0, 597) == 0);
+	for (unsigned i = 0; i < 4; i++)
+		plan[7 + i] = (uint8_t)(plan_hz >> (8 * i));
+	kv_t3_set(CODEPLUG_KEY_SYS_CHAN + 0, plan, sizeof plan);
+	CHECK(nxdn_trunk_downlink(2, 0, 597) == 163831250 && nxdn_trunk_downlink(2, 0, 1023) == 166493750);
+	CHECK(nxdn_trunk_downlink(2, 0, 511) == private_hz);	// the table goes first
+	CHECK(nxdn_trunk_downlink(2, 1, 597) == 0 && nxdn_trunk_downlink(2, 0, 0) == 0 && nxdn_trunk_downlink(2, 0, 1024) == 0);
+	trunk_nxdn_entry(1, 693, 0, true);
+	CHECK(nxdn_trunk_system(&chans[3], &plan_sys) && nxdn_trunk_control(2, &plan_sys, &at, &found) && found.hz == 164431250);
+	for (unsigned i = 0; i < 4; i++)
+		plan[7 + i] = 0xFF;		// past 32 bits: no channel
+	kv_t3_set(CODEPLUG_KEY_SYS_CHAN + 0, plan, sizeof plan);
+	CHECK(nxdn_trunk_downlink(2, 0, 597) == 0);
 	nxdn_trunk_system_t decoded;
 	channel_t no_override = chans[3];
 	no_override.dmr_id = 0;

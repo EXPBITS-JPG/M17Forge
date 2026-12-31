@@ -53,6 +53,25 @@ bool nxdn_trunk_system(const channel_t *ch, nxdn_trunk_system_t *out)
 	return true;
 }
 
+// The site's channel plan: base + channel x step, 0 without one (or past what a frequency holds)
+static uint32_t plan_downlink(uint8_t system, uint8_t group, uint16_t channel)
+{
+	codeplug_sys_entry_t e;
+	uint8_t b[9];
+	int at = -1;
+
+	while (codeplug_sys_entry_next(&at, system, CODEPLUG_ENTRY_SITE, &e, b, sizeof b) >= 0) {
+		if (e.group != group)
+			continue;
+		if (e.len < sizeof b)
+			return 0;
+		uint32_t base = read32(b + 3), up = (uint32_t)channel * read16(b + 7);
+
+		return base && up && base <= UINT32_MAX - up ? base + up : 0;
+	}
+	return 0;
+}
+
 static bool trunk_site(uint8_t system, uint8_t group, const nxdn_trunk_system_t *cfg, nxdn_trunk_control_t *out)
 {
 	codeplug_sys_entry_t e;
@@ -86,6 +105,9 @@ bool nxdn_trunk_control(uint8_t system, const nxdn_trunk_system_t *cfg, int *at,
 			continue;
 		uint32_t hz = read32(b + 2);
 
+		if (!hz)
+			hz = plan_downlink(system, e.group, read16(b));	// a control channel given by its number
+
 		if (hz && trunk_site(system, e.group, cfg, out)) {
 			out->hz = hz;
 			return true;
@@ -104,8 +126,8 @@ uint32_t nxdn_trunk_downlink(uint8_t system, uint8_t group, uint16_t channel)
 		return 0;
 	while (codeplug_sys_entry_next(&at, system, CODEPLUG_ENTRY_CHANNEL, &e, b, sizeof b) >= 0)
 		if (e.group == group && e.len >= sizeof b && read16(b) == channel)
-			return read32(b + 2);
-	return 0;
+			return read32(b + 2) ? read32(b + 2) : plan_downlink(system, group, channel);
+	return plan_downlink(system, group, channel);
 }
 
 unsigned nxdn_trunk_groups(const channel_t *ch, uint16_t groups[CODEPLUG_LIST_LEN + 1])

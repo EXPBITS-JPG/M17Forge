@@ -156,7 +156,10 @@ In **Systems**, choose **NXDN Trunking (Type C)** to prepare a Type-C
 codeplug. Enter the location category and System Code, then add the sites
 and their channel rows. Use the same site index in both tables. Mark the
 control-channel candidates and enter the numbered traffic downlinks for
-sites that announce channel numbers. Add a Type-C channel, choose the system,
+sites that announce channel numbers. Where the numbers follow a plan, give
+the site **Channel 0 frequency (plan)** and **Channel step (Hz)** instead: the
+radio then works out every channel, and the control channel needs only its
+number. Add a Type-C channel, choose the system,
 and set its group contact and receive-group list. The optional system Unit ID
 selects individual calls to this radio. Select the stored channel on a
 firmware build with experimental Type-C support to begin receiving.

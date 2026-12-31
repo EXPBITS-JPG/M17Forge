@@ -44,6 +44,13 @@ index. The site body's Site Code is the over-the-air identifier.
 |---|---|---|
 | 0 | 2 | Site Code |
 | 2 | 1 | Bit 0 selects 9,600 bit/s when set and 4,800 bit/s when clear. Bit 1 selects Direct Frequency Assignment when set and numbered assignments when clear. Bits 2–7 are reserved. |
+| 3 | 4 | Channel plan, optional: the frequency in Hz the numbering starts from (channel 0). 0 = no plan. |
+| 7 | 2 | Channel plan: Hz between consecutive channel numbers |
+
+A 3-byte body has no plan. With one, a channel's downlink is plan frequency +
+number × step, for every number the class 0 entries give no downlink for;
+an entry's own downlink goes first. A control candidate may then hold only
+its number, with a downlink of 0. The plan is M17Forge's addition.
 
 Class 0 entries use the generic channel body (channel number, downlink in
 Hz, optional uplink in Hz) and name the site by its group index. Set the

@@ -2,7 +2,7 @@
 // Copyright (c) 2026 The RadioFoundry Authors
 // NXDN Type-C system and site entries (docs/spec/nxdn-type-c-codeplug.md).
 
-import { grow, u8, u16, u24, put16, put24 } from "./modebytes.js";
+import { grow, u8, u16, u24, u32, put16, put24, put32 } from "./modebytes.js";
 import { UNIT_MAX } from "./mode_nxdn.js";
 
 // TS 1-A 6.5.2. The all-zero and all-one codes are reserved.
@@ -16,7 +16,12 @@ const categoryLetter = ["G", "L", "R"];
 const groupLabel = "editor.nxdnc.site_index";
 const channelMax = 1023;
 const inRange = (value, min, max) => Number.isInteger(value) && value >= min && value <= max;
-const readSite = (b) => ({ siteCode: u16(b, 0), rate9600: !!(u8(b, 2) & 1), direct: !!(u8(b, 2) & 2) });
+const stepMax = 65535;
+// planHz + number x planStep: the downlink of a channel the table doesn't list
+const readSite = (b) => ({
+	siteCode: u16(b, 0), rate9600: !!(u8(b, 2) & 1), direct: !!(u8(b, 2) & 2), planHz: u32(b, 3), planStep: u16(b, 7),
+});
+const hasPlan = (site) => !!(site && !site.direct && site.planHz && site.planStep);
 
 export const nxdnTypeCSystem = {
 	id: 15,
@@ -47,13 +52,17 @@ export const nxdnTypeCSystem = {
 				const groups = new Set(rows.map((e) => e.group));
 				let group = 0;
 				while (group < 254 && groups.has(group)) group++;
-				return { group, siteCode: 1, rate9600: false, direct: false };
+				return { group, siteCode: 1, rate9600: false, direct: false, planHz: 0, planStep: 6250 };
 			},
 			decode: readSite,
 			encode(e, body) {
-				const v = grow(body, 3);
+				const v = grow(body, e.planHz || body?.length >= 9 ? 9 : 3);
 				put16(v, 0, e.siteCode);
 				v[2] = (v[2] & ~3) | (e.rate9600 ? 1 : 0) | (e.direct ? 2 : 0);
+				if (v.length >= 9) {
+					put32(v, 3, e.planHz ?? 0);
+					put16(v, 7, e.planStep ?? 0);
+				}
 				return v;
 			},
 			fields: [
@@ -62,6 +71,8 @@ export const nxdnTypeCSystem = {
 					options: () => [[false, "editor.nxdn.rate4800"], [true, "editor.nxdn.rate9600"]] },
 				{ key: "direct", label: "editor.nxdnc.assignment", type: "select",
 					options: () => [[false, "editor.nxdnc.numbered"], [true, "editor.nxdnc.direct"]] },
+				{ key: "planHz", label: "editor.nxdnc.plan_base", type: "freq", zero: true },
+				{ key: "planStep", label: "editor.nxdnc.plan_step", type: "int", min: 0, max: stepMax },
 			],
 		},
 		{
@@ -72,7 +83,7 @@ export const nxdnTypeCSystem = {
 			fields: [
 				{ key: "control", label: "editor.nxdnc.control", type: "bool" },
 				{ key: "chan", label: "editor.nxdnc.channel_number", type: "int", min: 0, max: channelMax },
-				{ key: "rxHz", label: "editor.col.rx", type: "freq" },
+				{ key: "rxHz", label: "editor.col.rx", type: "freq", zero: true },
 				{ key: "txHz", label: "editor.col.tx", type: "freq", zero: true },
 			],
 		},
@@ -89,6 +100,9 @@ export const nxdnTypeCSystem = {
 			if (!limit || !inRange(site.siteCode, 1, limit.site))
 				problem.err("entries", "nxdnc_site_code", { max: limit?.site ?? 0 });
 			if (sites.has(site.group) || siteCodes.has(site.siteCode)) problem.err("entries", "nxdnc_site_duplicate");
+			if (site.planHz && (!inRange(site.planHz, 1, 0xFFFFFFFF - channelMax * stepMax) ||
+			    !inRange(site.planStep, 1, stepMax)))
+				problem.err("entries", "nxdnc_plan");
 			sites.set(site.group, site);
 			siteCodes.add(site.siteCode);
 		}
@@ -99,7 +113,7 @@ export const nxdnTypeCSystem = {
 			if (e.control) controls.add(e.group);
 			if (!inRange(e.chan, e.control || site?.direct ? 0 : 1, channelMax))
 				problem.err("entries", "nxdnc_channel_number");
-			if (!inRange(e.rxHz, 1, 0xFFFFFFFF) || !inRange(e.txHz ?? 0, 0, 0xFFFFFFFF))
+			if (!inRange(e.rxHz ?? 0, hasPlan(site) && e.chan ? 0 : 1, 0xFFFFFFFF) || !inRange(e.txHz ?? 0, 0, 0xFFFFFFFF))
 				problem.err("entries", "nxdnc_frequency");
 			if (e.chan) {
 				const key = `${e.group}:${e.chan}`;

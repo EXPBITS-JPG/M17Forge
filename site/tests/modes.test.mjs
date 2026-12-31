@@ -605,7 +605,7 @@ test("NXDN Type C: system identity, site and numbered channels round-trip with a
 	const s = newSystem(m, 15, "Georgia FleetTalk");
 	s.fields = { category: 1, systemCode: 15 };
 	s.entries = [
-		{ cls: 1, group: 0, flags: 0, control: false, siteCode: 8, rate9600: false, direct: false },
+		{ cls: 1, group: 0, flags: 0, control: false, siteCode: 8, rate9600: false, direct: false, planHz: 0, planStep: 0 },
 		{ cls: 0, group: 0, flags: 0, control: true, chan: 691, rxHz: 463206250, txHz: 0 },
 		{ cls: 0, group: 0, flags: 0, control: false, chan: 511, rxHz: 462081250, txHz: 0 },
 	];
@@ -654,6 +654,23 @@ test("NXDN Type C: site links, category limits, duplicate channels and Direct Fr
 	s.entries.push({ ...control, group: 1 }, { ...control });
 	assert.ok(has(validate(m), "nxdnc_channel_site"));
 	assert.ok(has(validate(m), "nxdnc_channel_duplicate"));
+});
+
+test("NXDN Type C: a site's channel plan round-trips, and a control channel needs only its number", () => {
+	const m = empty(), s = newSystem(m, 15, "Plan");
+	s.fields = { category: 1, systemCode: 15 };
+	const site = { cls: 1, group: 0, flags: 0, control: false, siteCode: 8, rate9600: false, direct: false, planHz: 160100000, planStep: 6250 };
+	const control = { cls: 0, group: 0, flags: 0, control: true, chan: 693, rxHz: 0, txHz: 0 };
+	s.entries = [site, control];
+	m.systems.push(s);
+	numberAll(m);
+	assert.ok(!validate(m).some((p) => p.code.startsWith("nxdnc_")));
+	const back = decode(encode(m)).systems[0].entries.map(({ raw, ...fields }) => fields);
+	assert.deepEqual(back, s.entries);
+	site.planStep = 0;
+	assert.ok(has(validate(m), "nxdnc_plan"));
+	site.planHz = 0;
+	assert.ok(has(validate(m), "nxdnc_frequency"), "no plan: the control channel needs its frequency");
 });
 
 test("NXDN conventional and Type-C channels can select only their own system types", () => {
