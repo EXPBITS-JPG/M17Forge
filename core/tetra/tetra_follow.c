@@ -7,8 +7,12 @@
 #define SHOWN_MS	400u		// traffic bursts of a call come every 57 ms: gone from this carrier
 #define SEEN_MS		1200u		// ... for the screen, that shouldn't blink at each hole in the reception
 #define CALL_MS		3000u		// a call is over this long after its marker last showed
+#define GONE_MS		1000u		// ... or this long, on its own carrier with the blocks around still read well: the
+					// next one is announced on the control carrier, and its marker may be given again
+#define GONE_GOOD	8u		// good blocks without the marker that make it sure
 #define FOLLOW_MAX_MS	900000u		// back to the control carrier now and then, whatever the call does
-#define LEFT_MS		8000u		// a call just left is not followed again at once
+#define LEFT_MS		8000u		// a call that never showed on its carrier, or lasted FOLLOW_MAX_MS, is not followed
+					// again at once; one that was heard and ended is: the next over comes the same way
 #define LEFT_ENC_MS	30000u		// ... nor an encrypted one for longer, unless said to be clear (or decrypted) now
 #define SETUP_MS	30000u		// a private call rings this long before it has a channel
 #define TRY_MS		3000u		// a cell sends a BSCH at least every second
@@ -211,15 +215,16 @@ bool tetra_follow_shows(const tetra_follow_t *f, const tetra_call_t *c)
 
 static bool same_hz(uint32_t a, uint32_t b) { return (a > b ? a - b : b - a) <= 3000u; }
 
-static void follow_end(tetra_follow_t *f)
+// ended: its marker showed here and is gone
+static void follow_end(tetra_follow_t *f, bool ended)
 {
 	const tetra_call_t *c = call_of(f, f->follow_um);
 
 	f->call_dbm = 0;
 	f->speech_weak = 0;
 
-	f->left_ssi = c ? c->ssi : 0;
 	f->left_enc = c && c->enc;
+	f->left_ssi = c && (f->left_enc || !ended) ? c->ssi : 0;
 	f->left_ms = f->now;
 	f->follow_um = 0;
 	go(f, f->cell_hz, TETRA_CAMPED, true);
@@ -232,7 +237,7 @@ static void changed(tetra_follow_t *f)
 	if (f->play_um && !tetra_follow_wants(f, call_of(f, f->play_um)))
 		f->play_um = 0;
 	if (f->state == TETRA_FOLLOWING && !tetra_follow_wants(f, call_of(f, f->follow_um)))
-		follow_end(f);
+		follow_end(f, false);
 }
 
 void tetra_follow_groups(tetra_follow_t *f, const uint32_t *ssi, uint8_t n)
@@ -338,7 +343,9 @@ void tetra_follow_res(void *follow, const tetra_res_t *r)
 	}
 	f->follow_um = c->um;
 	f->alive = f->now;
+	f->alive_seen = false;
 	go(f, hz, TETRA_FOLLOWING, true);
+	f->alive_good = f->dl->crc_good;
 }
 
 // The call that shows of the group highest in the list, above the place top in it
@@ -734,8 +741,11 @@ void tetra_follow_tick(tetra_follow_t *f, uint32_t now_ms, int16_t rssi_dbm)
 		} else if (now_ms - c->ms > CALL_MS && c->um != f->follow_um)
 			c->um = 0;
 	}
-	if (f->state == TETRA_FOLLOWING && (d->um_seen[f->follow_um >> 5] & (1u << (f->follow_um & 31u))))
+	if (f->state == TETRA_FOLLOWING && (d->um_seen[f->follow_um >> 5] & (1u << (f->follow_um & 31u)))) {
 		f->alive = now_ms;
+		f->alive_good = d->crc_good;
+		f->alive_seen = true;
+	}
 	d->um_seen[0] = d->um_seen[1] = 0;
 
 	if (f->ask && !f->look) {
@@ -760,9 +770,12 @@ void tetra_follow_tick(tetra_follow_t *f, uint32_t now_ms, int16_t rssi_dbm)
 		}
 		// Known only here not to be one to hear (encrypted, mostly): waiting for its end would miss the clear ones
 		if (!f->play_um && !f->held_um && call_of(f, f->follow_um) && !tetra_follow_wants(f, call_of(f, f->follow_um)))
-			follow_end(f);
-		else if (now_ms - f->alive > CALL_MS || now_ms - f->since > FOLLOW_MAX_MS)
-			follow_end(f);
+			follow_end(f, false);
+		else if (now_ms - f->alive > CALL_MS ||
+			 (f->alive_seen && now_ms - f->alive > GONE_MS && d->crc_good - f->alive_good >= GONE_GOOD))
+			follow_end(f, f->alive_seen);
+		else if (now_ms - f->since > FOLLOW_MAX_MS)
+			follow_end(f, false);
 		break;
 	case TETRA_MEASURING:
 		if (now_ms - f->since < MEASURE_MS)

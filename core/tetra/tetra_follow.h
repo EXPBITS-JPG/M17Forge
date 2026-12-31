@@ -63,6 +63,8 @@ typedef struct {
 	int16_t cand_dbm[TETRA_NB_MAX];
 	int16_t cell_dbm;
 	bool left_enc;			// left_ssi's call was encrypted
+	bool alive_seen;		// the call followed showed on its carrier, last at alive, with alive_good blocks read
+	uint32_t alive_good;
 	uint8_t held_um;		// the last one heard, while its place is kept
 	uint8_t cand_n, cand_at, follow_um, weak;	// weak: two a bad window, less one a good one
 	uint8_t failing;		// windows in a row without a good block
