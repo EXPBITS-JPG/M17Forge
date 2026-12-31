@@ -450,6 +450,33 @@ static void frame_hook(const nxdn_rx_frame_t *f, void *ctx)
 	g_call_frame(f, ctx);
 }
 
+#if CONFIG_NXDN_TRUNK_C
+// --trunk: a Type-C control channel, each CAC's message type and what the follower takes from it
+static nxdn_rcch_view_t g_rcch;
+static void rcch_hook(const nxdn_rx_frame_t *f, void *ctx)
+{
+	static nxdn_fec_work_t w;
+	uint8_t data[NXDN_CAC_BYTES];
+	int r = nxdn_cac_get(f->hard, f->soft, &w, data);
+	uint32_t grants = g_rcch.grants;
+
+	(void)ctx;
+	g_rcch.frames++;
+	printf("{\"ev\":\"cac\",\"i\":%u,\"t_us\":%u,\"errs\":%d", g_frames++, f->t_us, r);
+	if (r < 0) {
+		g_rcch.crc_fail++;
+	} else {
+		nxdn_rcch_record(&g_rcch, data);
+		printf(",\"ran\":%u,\"type\":%u", g_rcch.ran, nxdn_msg_type(data + 1));
+		if (nxdn_msg_type(data + 1) == 0x18)
+			printf(",\"location\":%u,\"control\":%u", (unsigned)g_rcch.location, g_rcch.control);
+		if (g_rcch.grants != grants)
+			printf(",\"channel\":%u", g_rcch.grant[(g_rcch.grants - 1) % NXDN_RCCH_GRANT_LOG].channel);
+	}
+	printf("}\n");
+}
+#endif
+
 static void call_json(const char *ev, const nxdn_call_t *c)
 {
 	printf("{\"ev\":\"%s\",\"ran\":%u,\"late\":%s,\"have_vcall\":%s,\"iv\":%s,\"vcall\":", ev, c->ran,
@@ -490,6 +517,15 @@ static void rx_setup(const opts_t *o)
 	nxdn_call_rx_init(&g_call, (uint8_t)opt_long(o, "--ran", NXDN_RAN_ANY), &sink, NULL);
 	g_call_frame = g_call.rx.frame;
 	g_call.rx.frame = frame_hook;
+#if CONFIG_NXDN_TRUNK_C
+	if (flag(o, "--trunk")) {
+		g_call.rx.frame = rcch_hook;
+		g_call.rx.monitor = true;
+	} else if (opt_long(o, "--traffic", 0)) {
+		g_call.rx.traffic = true;
+		g_call.traffic_dst = (uint16_t)opt_long(o, "--traffic", 0);
+	}
+#endif
 	air_framer_init(&g_fr, g_mode, &g_call.rx, hard, soft, NXDN_FRAME_SYMS);
 }
 

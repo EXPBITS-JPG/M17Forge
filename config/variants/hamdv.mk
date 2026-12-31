@@ -10,5 +10,6 @@
 CONFIG_P25 ?= n
 # NXDN: business radio systems
 CONFIG_NXDN ?= n
+CONFIG_NXDN_TRUNK_C ?= n
 # dPMR: business radio; it runs on NXDN's engine
 CONFIG_DPMR ?= n

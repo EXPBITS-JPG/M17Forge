@@ -56,6 +56,8 @@ CONFIG_DSTAR ?= y
 CONFIG_YSF ?= y
 # TETRA receive (docs/spec/tetra.md), in the same idle memory: this radio's discriminator copy runs wide enough for it
 CONFIG_TETRA ?= y
+# NXDN Type-C trunking, receive only (docs/spec/nxdn-type-c-codeplug.md)
+CONFIG_NXDN_TRUNK_C ?= y
 # POCSAG paging and Tools > Pager (docs/spec/pocsag.md), in the DMR vocoder's memory
 CONFIG_POCSAG ?= y
 # OOK remote controls (Tools > OOK remote, docs/spec/ook.md): the PA select keys the carrier. Their flash and the
